@@ -1730,6 +1730,15 @@ ol.act > li[hidden],p.actg[hidden],ol.act[hidden],.actmore[hidden]{display:none!
 .pc-club img{width:100%;height:100%;object-fit:contain;display:block}
 .ppcardw{display:flex;flex-direction:column;align-items:center;gap:10px}
 .ppsave{display:inline-flex;align-items:center;gap:6px;font-style:normal}
+.pctiles{gap:14px}
+.pctile{display:flex;flex-direction:column;align-items:center;gap:6px;width:min-content}
+.pct-cap{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12.5px;line-height:1.3;width:100%}
+.pct-cap .vd{font-size:10.5px;padding:3px 8px;white-space:nowrap}
+.pct-own{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pct-own .tlogo{width:16px;height:16px;vertical-align:-3px}
+.pct-k{color:var(--ink-2)}
+.pct-k b{color:var(--ink)}
+[hidden].clv-cards,[hidden].clv-table{display:none!important}
 </style>
 </head>
 <body>
@@ -4891,11 +4900,14 @@ function clubAnalysisHtml(c){
     '</dl>' + anItems(items) + '<p class="note">FPTS per rungtynes. Klubo žaidėjai: kiek kartu surenka šio klubo žaidėjai. Leidžia: kiek prieš šį klubą surenka varžovų žaidėjai, iš viso ir pagal poziciją (1 vieta: leidžia daugiausiai).</p>' +
     (x.adv ? '<h4 class="sub-h">Komandos žaidimas</h4>' + teamAdvStrip(c) : '') + '</section>';
   var list = ps.filter(function(p){ return p.cur || A.P[p.id].n > 0; }).sort(function(a, b){ return A.P[b.id].proj - A.P[a.id].proj || (b.avg || 0) - (a.avg || 0) || (a.name < b.name ? -1 : 1); });
-  h += '<section><h3 class="sect">Klubo žaidėjai fantasy lygoje</h3><div class="tbl"><table class="ag"><thead><tr><th>Žaidėjas</th><th class="num">Prognozė</th><th>Verdiktas</th><th>Komanda</th><th class="num">Vid.</th><th class="num">Forma 3 t.</th><th class="num">Min.</th><th class="num">' + L + ' t.</th></tr></thead><tbody>' +
+  h += '<section><h3 class="sect">Klubo žaidėjai fantasy lygoje</h3><div class="toggles" role="group" aria-label="Rodinys"><button type="button" class="tog" data-clv="cards" aria-pressed="' + (S.clv !== 'table') + '">Kortelės</button><button type="button" class="tog" data-clv="table" aria-pressed="' + (S.clv === 'table') + '">Lentelė</button></div>' +
+    '<div class="pcgrid pctiles clv-cards"' + (S.clv === 'table' ? ' hidden' : '') + '>' + list.map(function(p){ var a = A.P[p.id];
+      return '<div class="pctile">' + playerCard(p, {sm: 1, link: 1}) + '<div class="pct-cap">' + verdictTag(a.vk) + '<span class="pct-own">' + (p.cur ? teamLink(p.cur) : '<span class="muted">laisvas</span>') + '</span><span class="pct-k"><b>' + nf1(a.proj) + '</b> progn. · ' + nf1(a.avg) + ' vid.</span></div></div>'; }).join('') + '</div>' +
+    '<div class="clv-table"' + (S.clv === 'table' ? '' : ' hidden') + '>' + '<div class="tbl"><table class="ag"><thead><tr><th>Žaidėjas</th><th class="num">Prognozė</th><th>Verdiktas</th><th>Komanda</th><th class="num">Vid.</th><th class="num">Forma 3 t.</th><th class="num">Min.</th><th class="num">' + L + ' t.</th></tr></thead><tbody>' +
     list.map(function(p){
       var a = A.P[p.id];
       return '<tr><td class="tm"><a class="cl" href="#zaidejas-' + p.id + '">' + esc(p.name) + '</a><span class="sub">' + POS[p.pos] + '</span></td><td class="num"><b>' + nf1(a.proj) + '</b></td><td>' + verdictTag(a.vk) + (p.status && p.status !== "out" ? '<span class="sub">' + STATUS[p.status] + '</span>' : '') + '</td><td>' + ownerCell(p) + '</td><td class="num">' + nf1(a.avg) + '</td><td class="num">' + nf1(a.f3) + '</td><td class="num">' + nf1(a.mpg) + '</td><td class="num">' + (p.pts[L - 1] == null ? '<span class="muted">·</span>' : NF.format(p.pts[L - 1])) + '</td></tr>';
-    }).join("") + '</tbody></table></div><p class="note">Visi šio klubo žaidėjai, kurie yra mūsų lygos komandose arba šį sezoną žaidė. Rikiuota pagal prognozę ' + el.next_round + ' turui. Min.: vidutinės minutės per rungtynes. Verdiktai ir prognozė paaiškinti skiltyje <a href="#eurolyga-analize">Fantasy analizė</a>.</p></section>';
+    }).join("") + '</tbody></table></div></div><p class="note">Visi šio klubo žaidėjai, kurie yra mūsų lygos komandose arba šį sezoną žaidė. Rikiuota pagal prognozę ' + el.next_round + ' turui. Min.: vidutinės minutės per rungtynes. Verdiktai ir prognozė paaiškinti skiltyje <a href="#eurolyga-analize">Fantasy analizė</a>.</p></section>';
   return h;
 }
 /* the hub page */
@@ -7411,7 +7423,7 @@ function ppShow(k, scroll){
   var view = document.getElementById('view'), kind = ppKind(); S.ppTab = S.ppTab || {}; S.ppTab[kind] = k;
   view.querySelectorAll('.pptabs button').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-k') === k ? 'true' : 'false'); });
   view.querySelectorAll('.pppanel').forEach(function(p){ p.hidden = p.getAttribute('data-k') !== k; });
-  ppRedraw();
+  ppRedraw(); try { fitText(); } catch (e){}
   view.querySelectorAll('.pppanel:not([hidden]) .tbl').forEach(function(t){ t.classList.toggle('scrx', t.scrollWidth > t.clientWidth + 4); });
   if (scroll){ var bar = view.querySelector('.pptabs'); if (bar && bar.getBoundingClientRect().top < 0) window.scrollTo({top: window.scrollY + bar.getBoundingClientRect().top - 10}); }
 }
@@ -7738,7 +7750,7 @@ function secLong(sec){
   });
 }
 function secOpen(el){ var s = el && el.closest && el.closest('section.scol'); if (s && !s.classList.contains('open')){ s.classList.add('open'); var h = s.querySelector(':scope > h3.sect'); if (h) h.setAttribute('aria-expanded', 'true'); SC_OPEN[current() + '|' + s.id] = true; secLong(s); } }
-document.addEventListener('click', function(e){ var sv = e.target.closest && e.target.closest('[data-save]'); if (sv){ var pp = PIDX[sv.getAttribute('data-save')]; if (pp) saveCard(pp, sv); return; } var j = e.target.closest && e.target.closest('a[data-jump]'); if (j) secOpen(document.getElementById(j.getAttribute('data-jump'))); }, true);
+document.addEventListener('click', function(e){ var cv = e.target.closest && e.target.closest('[data-clv]'); if (cv){ S.clv = cv.getAttribute('data-clv'); var sec = cv.closest('section'); sec.querySelectorAll('[data-clv]').forEach(function(x){ x.setAttribute('aria-pressed', x === cv ? 'true' : 'false'); }); sec.querySelector('.clv-cards').hidden = S.clv === 'table'; sec.querySelector('.clv-table').hidden = S.clv !== 'table'; return; } var sv = e.target.closest && e.target.closest('[data-save]'); if (sv){ var pp = PIDX[sv.getAttribute('data-save')]; if (pp) saveCard(pp, sv); return; } var j = e.target.closest && e.target.closest('a[data-jump]'); if (j) secOpen(document.getElementById(j.getAttribute('data-jump'))); }, true);
 /* activity feed: type filter and paging by round */
 var ACT = {t: 'all', n: 6};
 function actTidy(){
@@ -7769,7 +7781,27 @@ function actTidy(){
   more.addEventListener('click', function(){ ACT.n += 8; apply(); });
   apply();
 }
+/* shrink big numbers/words that do not fit their tile */
+function fitText(root){
+  (root || document).querySelectorAll('.strip dd, .an-kpi b, .tmc-k b, .kpi b, .lv-k b').forEach(function(el){
+    el.style.fontSize = ''; el.style.whiteSpace = '';
+    var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize), min = 13, box = el.parentElement, guard = 0;
+    var avail = function(){ var b = box.getBoundingClientRect(), p = getComputedStyle(box); return b.width - parseFloat(p.paddingLeft) - parseFloat(p.paddingRight); };
+    var widest = function(){ var w = 0; Array.prototype.forEach.call(el.childNodes, function(n){ if (n.nodeType === 3 && n.textContent.trim()){ var r = document.createRange(); r.selectNodeContents(n); var rs = r.getClientRects(); for (var i = 0; i < rs.length; i++) w = Math.max(w, rs[i].width); } }); return Math.max(w, el.scrollWidth > el.clientWidth + 1 ? el.scrollWidth : 0); };
+    var A = avail(); if (!(A > 0)) return;
+    var longest = 0; (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : '').split(/\s+/).forEach(function(w){ longest = Math.max(longest, w.length); });
+    while (guard++ < 40 && fs > min && (widest() > A + 0.5 || wordOver(el, A))){ fs -= 1; el.style.fontSize = fs + 'px'; }
+  });
+}
+function wordOver(el, A){
+  var t = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : ''; if (!t.trim()) return false;
+  var c = wordOver.c || (wordOver.c = document.createElement('canvas').getContext('2d')), cs = getComputedStyle(el);
+  c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  return t.split(/\s+/).some(function(w){ return c.measureText(w).width > A + 0.5; });
+}
+var _fitT = null; window.addEventListener('resize', function(){ clearTimeout(_fitT); _fitT = setTimeout(function(){ fitText(); }, 150); });
 function postRender(r){
+  setTimeout(function(){ try { fitText(); } catch (e){} }, 0);
   try { aiInit(); } catch (e){}
   if (!/^(zaidejas|klubas|komanda)-/.test(r)){ var vv = document.getElementById('view'); if (vv) vv.classList.remove('pp'); if (PPMO){ PPMO.disconnect(); PPMO = null; } }
   try { hotBar(); } catch (e){}
@@ -8264,7 +8296,7 @@ function pageELT(code, tid){
   h += '<div class="toggles hychips">' + other.map(function(yy){ return '<a class="tog" href="#elt-' + yCode(yy) + '-' + tid + '" aria-pressed="' + (yy === y) + '">' + yy + '</a>'; }).join('') + '</div>';
   var ft = rows.reduce(function(a, r){ return a + r[4]; }, 0), g = t[1] + t[2];
   h += '<dl class="strip"><div><dt>Rezultatas</dt><dd>' + t[1] + '–' + t[2] + (s.champ === t[0] ? '<small>čempionai 🏆</small>' : '') + '</dd></div><div><dt>Taškai per rungtynes</dt><dd>' + (g && t[3] ? nf1(t[3] / g) + '<small>praleido ' + nf1(t[4] / g) + '</small>' : '–') + '</dd></div><div><dt>Žaidėjų FPTS per rungtynes</dt><dd>' + (s.g ? nf1(ft / (g || s.g)) : '–') + '</dd></div><div><dt>Žaidėjų</dt><dd>' + rows.length + '</dd></div></dl>';
-  h += sect('Sudėties kortelės', '', '<div class="pcgrid">' + rows.slice(0, 14).map(function(r){ return hCard(r[0], y, {sm: 1, link: 1}); }).join('') + '</div>');
+  h += sect('Sudėties kortelės', rows.length + ' žaidėjai', '<div class="pcgrid">' + rows.map(function(r){ return hCard(r[0], y, {sm: 1, link: 1}); }).join('') + '</div>');
   h += sect('Sudėtis per fantasy prizmę', '', '<div class="tbl"><table class="ag"><thead><tr><th>Žaidėjas</th>' + H_HEAD + '<th style="min-width:200px">FPTS sudėtis</th></tr></thead><tbody>' +
     rows.map(function(r){ var p = j.players[r[0]]; return '<tr><td class="nw">' + hPhoto(r[0], 26) + ' ' + hPL(r[0]) + ' <span class="muted">' + esc(p && p[1] ? p[1][0] : '') + '</span></td>' + hStatRow(r, {team: 1}) + '<td>' + hBreak(r) + '</td></tr>'; }).join('') + '</tbody></table></div>' + hLegend() +
     '<p class="note">Komandos sudėtis pagal Sofascore: žaidėjai, kurie tą sezoną žaidė Eurolygos reguliariajame sezone. Jei žaidėjas sezono viduryje keitė komandą, Sofascore jį priskiria paskutinei komandai.</p>');
@@ -8459,6 +8491,8 @@ function pageELC(tid){
   ys.forEach(function(y){ (j.seasons[y].byTeam[tid] || []).forEach(function(r){ var a = agg[r[0]] = agg[r[0]] || [r[0], 0, 0, 0, []]; a[1] += r[8]; a[2] += r[4]; a[3]++; a[4].push(y); }); });
   var pl = Object.keys(agg).map(function(k){ return agg[k]; });
   var byTot = pl.slice().sort(function(a, b){ return b[2] - a[2]; }).slice(0, 25);
+  var lc = byTot.slice(0, 15).map(function(a){ var by = null; a[4].forEach(function(yy){ var ss = j.seasons[yy], r = ss && (ss.byTeam[tid] || []).filter(function(x){ return x[0] === a[0]; })[0]; if (r && (!by || r[3] > by[1])) by = [yy, r[3]]; }); return by ? hCard(a[0], by[0], {sm: 1, link: 1}) : ''; }).join('');
+  if (lc) h += sect('Klubo legendos', 'geriausias kiekvieno sezonas klube', '<div class="pcgrid">' + lc + '</div><p class="note">15 daugiausiai FPTS klube surinkusių žaidėjų. Kortelėje jų geriausias sezonas šiame klube.</p>');
   h += sect('Visų laikų klubo fantasy lyderiai', 'pagal surinktus FPTS', '<div class="tbl"><table class="ag"><thead><tr><th>#</th><th>Žaidėjas</th><th class="num">Sezonai</th><th class="num">Rungt.</th><th class="num">FPTS iš viso</th><th class="num">FPTS vid.</th></tr></thead><tbody>' +
     byTot.map(function(a, i){ return '<tr><td class="num">' + (i + 1) + '</td><td class="nw">' + hPhoto(a[0], 22) + ' ' + hPL(a[0]) + '</td><td class="num">' + a[3] + '<small class="muted"> ' + a[4][0] + (a[4].length > 1 ? '–' + a[4][a[4].length - 1] : '') + '</small></td><td class="num">' + a[1] + '</td><td class="num"><b>' + NF.format(Math.round(a[2])) + '</b></td><td class="num">' + nf1(a[2] / Math.max(1, a[1])) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">Reguliariojo sezono duomenys iš Sofascore. Atskiro sezono sudėtį ir rungtynes rasi paspaudęs sezoną.</p>');
   var gl = j.gl;
