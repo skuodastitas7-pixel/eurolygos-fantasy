@@ -1726,6 +1726,10 @@ ol.act > li[hidden],p.actg[hidden],ol.act[hidden],.actmore[hidden]{display:none!
 .ppai .tog{font-style:normal;text-align:left;white-space:normal;border-color:color-mix(in srgb,#7c3aed 35%,var(--rule))}
 .aitoast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483001;background:var(--ink);color:var(--paper);padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #aibtn{text-decoration:none}
+.pc-club{background:rgba(255,255,255,.92)!important;padding:calc(var(--w) * .02)!important;border-radius:50%!important;width:calc(var(--w) * .17);height:calc(var(--w) * .17);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3);box-sizing:border-box}
+.pc-club img{width:100%;height:100%;object-fit:contain;display:block}
+.ppcardw{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ppsave{display:inline-flex;align-items:center;gap:6px;font-style:normal}
 </style>
 </head>
 <body>
@@ -2291,10 +2295,52 @@ function playerCard(p, opt){
   return '<' + tag + ' class="mtc t-' + t[1] + (opt.sm ? ' sm' : '') + '" aria-label="' + esc((p.full || p.name) + ', reitingas ' + o + ', ' + t[2]) + '">' +
     '<span class="pc-bg"></span><span class="pc-shine"></span>' + img +
     '<span class="pc-ovr"><b>' + o + '</b><i>' + (POS_EN[p.pos] || p.pos) + '</i></span>' +
-    '<span class="pc-club">' + esc(p.club) + '</span>' +
+    '<span class="pc-club"><img src="clubs/' + clubSlug(p.club) + '.webp" alt="' + esc(p.club) + '" title="' + esc(p.club) + '"></span>' +
     '<span class="pc-name">' + (first && !opt.sm ? '<small>' + esc(first) + '</small>' : '') + '<b>' + esc(opt.sm ? p.name : last) + '</b></span>' +
     (opt.sm ? '' : '<span class="pc-stats"><span><b>' + (p.avg == null ? '–' : nf1(p.avg)) + '</b>VID</span><span><b>' + (a.f3 == null ? '–' : nf1(a.f3)) + '</b>FORMA</span><span><b>' + (a.proj == null ? '–' : nf1(a.proj)) + '</b>PROGN.</span></span>') +
     '</' + (opt.link ? 'a' : 'div') + '>';
+}
+/* save a player card as PNG */
+var CARD_STOPS = {em: ['#022c22', '#059669', '#34d399', '#064e3b'], sa: ['#0b1d51', '#1d4ed8', '#60a5fa', '#172554'], ru: ['#450a0a', '#b91c1c', '#f87171', '#7f1d1d'], am: ['#2e1065', '#7e22ce', '#c084fc', '#3b0764'],
+  di: ['#0c4a6e', '#38bdf8', '#e0f2fe', '#075985'], pd: ['#500724', '#db2777', '#fbcfe8', '#831843'], go: ['#1e1b4b', '#4c1d95', '#ec4899', '#0f172a'], dm: ['#000000', '#111827', '#7c3aed', '#000000']};
+function cardImg(src){ return new Promise(function(ok){ if (!src) return ok(null); var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ ok(null); }; i.src = src; }); }
+function saveCard(p, btn){
+  var W = 720, H = 1008, o = ovrTable()[p.id] || 60, t = tierOf(o), a = (analysis().P || {})[p.id] || {}, st = CARD_STOPS[t[1]] || CARD_STOPS.em;
+  var ff = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  if (btn){ btn.disabled = true; btn.lastChild.textContent = 'Ruošiama...'; }
+  Promise.all([cardImg(p.cd ? 'cards/' + p.id + '.webp' : null), cardImg('clubs/' + clubSlug(p.club) + '.webp'), document.fonts ? document.fonts.ready : null]).then(function(r){
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'), R = 50;
+    x.beginPath(); x.moveTo(R, 0); x.arcTo(W, 0, W, H, R); x.arcTo(W, H, 0, H, R); x.arcTo(0, H, 0, 0, R); x.arcTo(0, 0, W, 0, R); x.closePath(); x.clip();
+    var g = x.createLinearGradient(0, 0, W * 0.75, H); g.addColorStop(0, st[0]); g.addColorStop(0.45, st[1]); g.addColorStop(0.6, st[2]); g.addColorStop(1, st[3]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 3; for (var k = -H; k < W; k += 70){ x.beginPath(); x.moveTo(k, H); x.lineTo(k + H * 0.45, 0); x.stroke(); }
+    if (r[0]){ var iw = Math.round(W * 0.92), ih = Math.round(iw * r[0].height / r[0].width), iy = H * 0.85 - ih;
+      var pc = document.createElement('canvas'); pc.width = iw; pc.height = ih; var px = pc.getContext('2d'); px.drawImage(r[0], 0, 0, iw, ih);
+      px.globalCompositeOperation = 'destination-in'; var m = px.createLinearGradient(0, 0, 0, ih); m.addColorStop(0.72, 'rgba(0,0,0,1)'); m.addColorStop(0.98, 'rgba(0,0,0,0)'); px.fillStyle = m; px.fillRect(0, 0, iw, ih);
+      x.drawImage(pc, (W - iw) / 2, iy); }
+    var bg = x.createLinearGradient(0, H * 0.62, 0, H); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,.7)'); x.fillStyle = bg; x.fillRect(0, H * 0.62, W, H * 0.38);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12;
+    x.font = '800 ' + Math.round(W * 0.2) + 'px ' + ff; x.fillText(String(o), W * 0.17, H * 0.19);
+    x.font = '800 ' + Math.round(W * 0.06) + 'px ' + ff; x.fillText(POS_EN[p.pos] || p.pos, W * 0.17, H * 0.25);
+    x.shadowBlur = 0;
+    if (r[1]){ var ls = W * 0.13, cx0 = W * 0.84, cy0 = H * 0.11; x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(cx0, cy0, ls * 0.68, 0, 7); x.fill(); x.drawImage(r[1], cx0 - ls / 2, cy0 - ls / 2, ls, ls); }
+    var nm = String(p.full || p.name).split(/\s+/), last = nm.length > 1 ? nm.slice(1).join(' ') : nm[0], first = nm.length > 1 ? nm[0] : '';
+    x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 10;
+    if (first){ x.font = '600 ' + Math.round(W * 0.052) + 'px ' + ff; x.globalAlpha = .88; x.fillText(first, W / 2, H * 0.80); x.globalAlpha = 1; }
+    var fs = W * 0.095; x.font = '800 ' + Math.round(fs) + 'px ' + ff; while (x.measureText(last.toUpperCase()).width > W * 0.88 && fs > 20){ fs -= 2; x.font = '800 ' + Math.round(fs) + 'px ' + ff; }
+    x.fillText(last.toUpperCase(), W / 2, H * 0.865); x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(W * 0.06, H * 0.888); x.lineTo(W * 0.94, H * 0.888); x.stroke();
+    [[p.avg, 'VID'], [a.f3, 'FORMA'], [a.proj, 'PROGN.']].forEach(function(v, i){ var cx = W * (0.17 + 0.33 * i);
+      x.font = '800 ' + Math.round(W * 0.07) + 'px ' + ff; x.fillText(v[0] == null ? '–' : nf1(v[0]), cx, H * 0.945);
+      x.font = '700 ' + Math.round(W * 0.034) + 'px ' + ff; x.fillText(v[1], cx, H * 0.978); });
+    c.toBlob(function(b){
+      var fn = (p.id || 'zaidejas') + '-kortele.png', file = null;
+      try { file = new File([b], fn, {type: 'image/png'}); } catch (e){}
+      var done = function(){ if (btn){ btn.disabled = false; btn.lastChild.textContent = 'Išsaugoti kortelę'; } };
+      if (file && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare({files: [file]})){
+        navigator.share({files: [file], title: p.full || p.name}).catch(function(){}).then(done); return; }
+      var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); done();
+    }, 'image/png');
+  });
 }
 function playerPhoto(p, px){
   var s = px || 40;
@@ -5549,7 +5595,7 @@ function pagePlayer(pid){
   var dr = (d.draft || []).filter(function(x){ return x.name === p.name && x.club === p.club; })[0];
   var lastOwn = null;
   p.own.forEach(function(o, k){ if (o) lastOwn = [o, k + 1]; });
-  var h = '<p class="kicker"><a href="#zaidejai">Žaidėjai</a> · ' + (p.cur ? teamLink(p.cur) : '<a href="#agentai">Laisvasis agentas</a>') + '</p><div class="pphead">' + playerCard(p) + '<div><h2 class="page">' + esc(p.full) + '</h2>' +
+  var h = '<p class="kicker"><a href="#zaidejai">Žaidėjai</a> · ' + (p.cur ? teamLink(p.cur) : '<a href="#agentai">Laisvasis agentas</a>') + '</p><div class="pphead"><div class="ppcardw">' + playerCard(p) + '<button type="button" class="tog ppsave" data-save="' + p.id + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 3h2v10.2l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3zM5 19h14v2H5z"/></svg><span>Išsaugoti kortelę</span></button></div><div><h2 class="page">' + esc(p.full) + '</h2>' +
     '<p class="deck">' + clubLink(p.club, d.clubs[p.club] || p.club) + ', ' + POS[p.pos].toLowerCase() + '. ' + (nextInfo(p.club) ? 'Kitos rungtynės: ' + esc(nextInfo(p.club).title) + '. ' : '') +
     (p.cur ? 'Fantasy komanda: ' + esc(team(p.cur)) + ', ' + esc(who(p.cur)) + '. ' : 'Laisvasis agentas, dabar nėra nė vienoje lygos komandoje' + (lastOwn ? '. Paskutinį kartą buvo ' + esc(genitive(lastOwn[0])) + ' komandoje ' + lastOwn[1] + ' ture' : '') + '. ') +
     (dr ? 'Drafte jį ' + dr.pick + ' šaukimu ' + (dr.auto ? 'automatiškai ' : '') + 'pasirinko ' + esc(M[dr.id].first) + '.' : 'Drafte jo niekas nepasirinko.') + '</p>';
@@ -7692,7 +7738,7 @@ function secLong(sec){
   });
 }
 function secOpen(el){ var s = el && el.closest && el.closest('section.scol'); if (s && !s.classList.contains('open')){ s.classList.add('open'); var h = s.querySelector(':scope > h3.sect'); if (h) h.setAttribute('aria-expanded', 'true'); SC_OPEN[current() + '|' + s.id] = true; secLong(s); } }
-document.addEventListener('click', function(e){ var j = e.target.closest && e.target.closest('a[data-jump]'); if (j) secOpen(document.getElementById(j.getAttribute('data-jump'))); }, true);
+document.addEventListener('click', function(e){ var sv = e.target.closest && e.target.closest('[data-save]'); if (sv){ var pp = PIDX[sv.getAttribute('data-save')]; if (pp) saveCard(pp, sv); return; } var j = e.target.closest && e.target.closest('a[data-jump]'); if (j) secOpen(document.getElementById(j.getAttribute('data-jump'))); }, true);
 /* activity feed: type filter and paging by round */
 var ACT = {t: 'all', n: 6};
 function actTidy(){
@@ -8918,7 +8964,7 @@ function fixInk(root){
   for (var n = 0; n < els.length && n < 4000; n++){
     var e = els[n], has = false;
     for (var k = 0; k < e.childNodes.length; k++) if (e.childNodes[k].nodeType === 3 && e.childNodes[k].textContent.trim()){ has = true; break; }
-    if (!has || e.closest('svg') || e.hasAttribute('data-ink')) continue;
+    if (!has || e.closest('svg,.mtc,.pfx') || e.hasAttribute('data-ink')) continue;
     var cs = getComputedStyle(e); if (+cs.opacity < 1) continue;
     var fg = inkParse(cs.color); if (!fg || fg[3] < .9) continue;
     var bg = inkBg(e); if (!bg) continue;
