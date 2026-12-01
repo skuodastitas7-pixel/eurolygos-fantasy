@@ -1795,6 +1795,20 @@ section.entry > .snapb.fl{top:8px;right:40px}
 .snapstage .snl{display:block;height:2px;margin:12px 20px 0;border-radius:2px;background:linear-gradient(90deg,var(--cv-v,#7c3aed),var(--cv-v2,#a78bfa) 45%,transparent)}
 .snapstage .snf{display:flex;justify-content:space-between;gap:10px;margin:0 20px 16px;padding-top:12px;font:600 12px/1.2 var(--f-data,inherit);color:var(--ink-2);letter-spacing:.02em}
 @media print{.snapb{display:none!important}}
+#snap-sheet{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,8,18,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .2s}
+#snap-sheet.on{opacity:1}
+#snap-sheet .sns-card{width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.4);transform:translateY(24px);transition:transform .2s}
+#snap-sheet.on .sns-card{transform:none}
+@media (min-width:720px){#snap-sheet{align-items:center}#snap-sheet .sns-card{border-radius:22px;padding-bottom:16px}}
+#snap-sheet .sns-h{display:flex;align-items:center;justify-content:space-between}#snap-sheet .sns-h b{font-size:17px}
+#snap-sheet .sns-x{width:34px;height:34px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink-2);font-size:22px;line-height:1;cursor:pointer}
+#snap-sheet .sns-img{min-height:0;flex:1;overflow:auto;border-radius:14px;border:1px solid var(--rule);background:var(--paper);-webkit-overflow-scrolling:touch}
+#snap-sheet .sns-img img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+#snap-sheet .sns-n{margin:0;font-size:12.5px;color:var(--ink-2)}
+#snap-sheet .sns-a{display:flex;gap:10px}
+#snap-sheet .sns-save{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:14px;background:linear-gradient(160deg,var(--cv-v2,#a78bfa),var(--cv-v,#7c3aed));color:#fff;font:700 16px/1 var(--f-data,inherit);cursor:pointer;box-shadow:0 8px 20px color-mix(in srgb,var(--cv-v,#7c3aed) 35%,transparent)}
+#snap-sheet .sns-save:disabled{opacity:.6}
+#snap-sheet .sns-close{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:600 15px/1 var(--f-data,inherit);cursor:pointer}
 </style>
 </head>
 <body>
@@ -2398,12 +2412,9 @@ function saveCard(p, btn){
       x.font = '800 ' + Math.round(W * 0.07) + 'px ' + ff; x.fillText(v[0] == null ? '–' : nf1(v[0]), cx, H * 0.945);
       x.font = '700 ' + Math.round(W * 0.034) + 'px ' + ff; x.fillText(v[1], cx, H * 0.978); });
     c.toBlob(function(b){
-      var fn = (p.id || 'zaidejas') + '-kortele.png', file = null;
-      try { file = new File([b], fn, {type: 'image/png'}); } catch (e){}
-      var done = function(){ if (btn){ btn.disabled = false; btn.lastChild.textContent = 'Išsaugoti kortelę'; } };
-      if (file && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare({files: [file]})){
-        navigator.share({files: [file], title: p.full || p.name}).catch(function(){}).then(done); return; }
-      var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); done();
+      var fn = (p.id || 'zaidejas') + '-kortele.png';
+      if (btn){ btn.disabled = false; btn.lastChild.textContent = 'Išsaugoti kortelę'; }
+      blobOut(b, fn, p.full || p.name);
     }, 'image/png');
   });
 }
@@ -7864,10 +7875,31 @@ function snapLib(){
   if (!SNAP_LIB) SNAP_LIB = new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'h2i.js'; s.onload = function(){ ok(window.htmlToImage); }; s.onerror = function(){ SNAP_LIB = null; no(new Error('h2i')); }; document.head.appendChild(s); });
   return SNAP_LIB;
 }
-function blobOut(b, fn, title, done){
+var DLNS = null;
+(function(){ try { if (window.claude && claude.use) claude.use('downloads').then(function(n){ DLNS = n; }).catch(function(){}); } catch (e){} })();
+function blobLocal(b, fn, title){
   var file = null; try { file = new File([b], fn, {type: 'image/png'}); } catch (e){}
-  if (file && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare({files: [file]})){ navigator.share({files: [file], title: title}).catch(function(){}).then(done); return; }
-  var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); done();
+  if (file && navigator.canShare && navigator.canShare({files: [file]}) && /Android|iPhone|iPad|Macintosh/i.test(navigator.userAgent) && 'ontouchend' in document){ return navigator.share({files: [file], title: title}).then(function(){ return true; }, function(e){ return e && e.name === 'AbortError' ? false : dlLink(); }); }
+  return Promise.resolve(dlLink());
+  function dlLink(){ var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); return true; }
+}
+function blobOut(b, fn, title, done){
+  var old = document.getElementById('snap-sheet'); if (old) old.remove();
+  var u = URL.createObjectURL(b), sh = document.createElement('div'); sh.id = 'snap-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Nuotrauka');
+  sh.innerHTML = '<div class="sns-card"><div class="sns-h"><b>Nuotrauka paruošta</b><button type="button" class="sns-x" aria-label="Uždaryti">×</button></div><div class="sns-img"><img alt=""></div><p class="sns-n">Telefone taip pat gali palaikyti nuotrauką pirštu ir pasirinkti įrašymą į nuotraukas.</p><div class="sns-a"><button type="button" class="sns-save"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Išsaugoti</button><button type="button" class="sns-close">Uždaryti</button></div></div>';
+  sh.querySelector('img').src = u; sh.querySelector('img').alt = title;
+  var close = function(){ sh.classList.remove('on'); setTimeout(function(){ sh.remove(); URL.revokeObjectURL(u); }, 200); document.removeEventListener('keydown', esc1); if (done) done(); };
+  var esc1 = function(e){ if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc1);
+  sh.addEventListener('click', function(e){ if (e.target === sh || e.target.closest('.sns-x,.sns-close')) close(); });
+  var sv = sh.querySelector('.sns-save');
+  sv.addEventListener('click', function(){
+    sv.disabled = true;
+    var fin = function(ok){ sv.disabled = false; if (ok){ snapToast('Nuotrauka išsaugota', true); close(); } };
+    if (DLNS) DLNS.save({filename: fn, data: b}).then(function(){ fin(true); }, function(e){ var c = e && e.code; if (c === 'declined' || c === 'rate_limited') fin(false); else blobLocal(b, fn, title).then(fin); });
+    else blobLocal(b, fn, title).then(fin);
+  });
+  document.body.appendChild(sh); requestAnimationFrame(function(){ sh.classList.add('on'); sv.focus(); });
 }
 function snapName(t){ return (String(t || 'skiltis').toLowerCase().replace(/[ąčęėįšųūž]/g, function(c){ return 'aceeisuuz'['ąčęėįšųūž'.indexOf(c)]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'skiltis') + '.png'; }
 function snapTitle(el){
@@ -7914,7 +7946,7 @@ function snapTake(el, btn){
     var o = {backgroundColor: bg, pixelRatio: pr, width: W, height: h, style: {position: 'static', left: '0', top: '0'}};
     var fc = SNAP_FONTS ? Promise.resolve(SNAP_FONTS) : L.getFontEmbedCSS(st).then(function(c){ SNAP_FONTS = c; return c; });
     return fc.then(function(c){ o.fontEmbedCSS = c; var p = L.toBlob(st, o); return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|CriOS/.test(navigator.userAgent) ? p.then(function(){ return L.toBlob(st, o); }) : p; });
-  }).then(function(b){ if (!b) throw new Error('tuščia'); restore(); snapToast('Nuotrauka paruošta', true); blobOut(b, snapName(title), title, function(){}); })
+  }).then(function(b){ if (!b) throw new Error('tuščia'); restore(); var tn = document.getElementById('snap-toast'); if (tn) tn.classList.remove('on'); blobOut(b, snapName(title), title, function(){}); })
     .catch(function(e){ console.error(e); restore(); snapToast('Nepavyko padaryti nuotraukos', false); });
 }
 function snapBtn(cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'snapb' + (cls ? ' ' + cls : ''); b.title = 'Nuotrauka'; b.setAttribute('aria-label', 'Išsaugoti skilties nuotrauką'); b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; return b; }
@@ -8824,10 +8856,10 @@ function tphOpen(id){
     box.addEventListener('click', function(e){
       if (e.target.closest('[data-tphclose]')){ box.hidden = true; return; }
       var mb = e.target.closest('[data-tphmode]'); if (mb){ TPH.mode = mb.getAttribute('data-tphmode'); tphRender(); return; }
-      if (e.target.closest('[data-tphsave]') && TPH.cv){ var a = document.createElement('a'); a.download = (team(TPH.id) + (TPH.mode === 'round' ? ' ' + TPH.r + ' turas' : ' sudetis')).replace(/[^\wąčęėįšųūž -]/gi, '') + '.png'; a.href = TPH.cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); return; }
-      if (e.target.closest('[data-tphshare]') && TPH.cv){ TPH.cv.toBlob(function(b){ var f = new File([b], 'komanda.png', {type: 'image/png'});
-        if (navigator.canShare && navigator.canShare({files: [f]})) navigator.share({files: [f], title: team(TPH.id)}).catch(function(){});
-        else box.querySelector('[data-tphsave]').click(); }, 'image/png'); }
+      if (e.target.closest('[data-tphsave],[data-tphshare]') && TPH.cv){ var fn = (team(TPH.id) + (TPH.mode === 'round' ? ' ' + TPH.r + ' turas' : ' sudetis')).replace(/[^\wąčęėįšųūž -]/gi, '') + '.png';
+        TPH.cv.toBlob(function(b){ var ok = function(){ snapToast('Nuotrauka išsaugota', true); };
+          if (DLNS) DLNS.save({filename: fn, data: b}).then(ok, function(er){ var c = er && er.code; if (c !== 'declined' && c !== 'rate_limited') blobLocal(b, fn, team(TPH.id)); });
+          else blobLocal(b, fn, team(TPH.id)); }, 'image/png'); }
     });
     box.addEventListener('change', function(e){ if (e.target.id === 'tph-r'){ TPH.r = +e.target.value; tphRender(); } });
     box.addEventListener('keydown', function(e){ if (e.key === 'Escape') box.hidden = true; });
