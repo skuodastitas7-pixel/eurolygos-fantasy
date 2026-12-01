@@ -1836,6 +1836,33 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 #view h3.sect > .anch{position:absolute;top:1px;right:46px;margin:0;font-size:15px}#view h3.sect:has(> .csvb) > .anch{right:104px}#view h3.sect:not(:has(> .snapb)) > .anch{right:0}#view h3.sect:has(> .csvb):has(> .snapb){padding-right:126px}#view h3.sect:has(> .snapb){padding-right:70px}
 @media (hover:none){#view h3.sect > .anch{display:none}#view h3.sect:has(> .snapb){padding-right:46px}#view h3.sect:has(> .csvb):has(> .snapb){padding-right:104px}}
 #view h3.sect > .tlogo{vertical-align:middle;margin-right:6px}
+.ig-prof{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;position:relative;overflow:hidden;background:radial-gradient(90% 120% at 100% 0,rgba(225,48,108,.18),transparent 60%),radial-gradient(70% 100% at 0 100%,rgba(252,175,69,.12),transparent 60%),var(--card)!important}
+.ig-av{width:84px;height:84px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);display:grid;place-items:center}
+.ig-av > svg{width:72px;height:72px;border-radius:50%;background:var(--card);padding:8px;box-sizing:border-box}
+.ig-pt{display:flex;flex-direction:column;gap:3px}.ig-pt > b{font-size:19px}.ig-pt > a{color:var(--ink-2);font:600 13px/1.2 var(--f-data,inherit);text-decoration:none}.ig-pt p{margin:4px 0 2px;font-size:14px;color:var(--ink)}.ig-st{font-size:13px;color:var(--ink-2)}.ig-st b{color:var(--ink)}
+.ig-follow,.ig-ft a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:linear-gradient(120deg,#f58529,#dd2a7b 55%,#8134af);color:#fff!important;font:700 14px/1 var(--f-data,inherit);text-decoration:none;white-space:nowrap;box-shadow:0 8px 20px rgba(221,42,123,.3)}
+@media (max-width:640px){.ig-prof{grid-template-columns:auto minmax(0,1fr)}.ig-follow{grid-column:1/-1;justify-content:center}}
+.ig-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (max-width:520px){.ig-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ig-cell{position:relative;display:block;padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--paper-2);cursor:pointer}
+.ig-cell img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.ig-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.45);color:#fff;font:700 15px/1 var(--f-data,inherit);opacity:0;transition:opacity .2s}
+.ig-cell:hover img{transform:scale(1.04)}.ig-cell:hover .ig-ov,.ig-cell:focus-visible .ig-ov{opacity:1}
+.ig-cell:focus-visible{outline:3px solid var(--cv-v);outline-offset:2px}
+#ig-lb{position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(4,6,14,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ig-lb.on{display:flex}
+#ig-lb .ig-card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);width:min(1040px,100%);max-height:min(86vh,720px);background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#ig-lb .ig-media{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:0}
+#ig-lb .ig-media img{display:block;width:100%;height:100%;max-height:min(86vh,720px);object-fit:contain}
+#ig-lb .ig-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font-size:26px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#ig-lb .ig-nav.prev{left:10px}#ig-lb .ig-nav.next{right:10px}
+#ig-lb .ig-side{display:flex;flex-direction:column;min-height:0}
+#ig-lb .ig-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--rule)}#ig-lb .ig-hd span{display:flex;flex-direction:column;flex:1}#ig-lb .ig-hd small{color:var(--ink-2);font-size:12px}
+#ig-lb .ig-x{width:36px;height:36px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#ig-lb .ig-txt{flex:1;overflow:auto;padding:14px 16px;font-size:14.5px;line-height:1.55;overscroll-behavior:contain}
+.ig-tag{color:#4f8bff;font-weight:600}
+#ig-lb .ig-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);font:600 13px/1 var(--f-data,inherit);color:var(--ink-2)}
+@media (max-width:760px){#ig-lb{padding:0;align-items:stretch}#ig-lb .ig-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);max-height:none;height:100%;border-radius:0;border:0}#ig-lb .ig-media img{max-height:58vh}#ig-lb .ig-nav{width:36px;height:36px}}
 </style>
 </head>
 <body>
@@ -1878,6 +1905,7 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
       <a href="#eurolyga" data-sec="eurolyga">Eurolyga</a>
       <a href="#eurolyga-istorija" data-sec="elistorija">Eurolygos istorija</a>
       <span class="navg">Kita</span>
+      <a href="#instagram" data-sec="instagram">Instagram</a>
       <a href="#taisykles" data-sec="taisykles">Taisyklės</a>
     </nav>
     <div class="tools"><label>Mano komanda<select id="me-sel"></select></label><button type="button" class="tog tools-tg" id="tools-tg" aria-expanded="false">Įrankiai ▾</button><button type="button" class="tog" id="theme-btn">Tamsus režimas</button><div class="tbtns"><a class="tog" href="#kalendorius">Rungtynių kalendorius</a><button type="button" class="tog" data-act="story">Turo paveikslėlis</button><button type="button" class="tog" data-act="story-table">Lentelės paveikslėlis</button><button type="button" class="tog" data-act="story-both">Turo ir lentelės paveikslėlis</button><button type="button" class="tog" data-act="print">Spausdinti</button><button type="button" class="tog" id="inst-btn" hidden>Įdiegti programėlę</button></div></div>
@@ -2681,6 +2709,7 @@ function render(keepScroll){
   else if (r === "zaidejai" || (r.indexOf("zaidejai-") === 0 && M[r.slice(9)])) html = pagePlayers(r.slice(9));
   else if (r === "apzvalgos") html = pageReviews();
   else if (r.indexOf("apzvalga-") === 0){ html = pageReview(r.slice(9)); if (html) html = reviewX5(html, r.slice(9)); }
+  else if (r === "instagram") html = pageInstagram();
   else if (r === "taisykles") html = pageRules();
   else if (r === "salygos") html = pageTerms();
   else if (r === "privatumas") html = pagePrivacy();
@@ -6606,7 +6635,7 @@ var SR_PAGES = [
   ["agentai", "Laisvieji agentai", "Laisvi žaidėjai ir įsigijimai", pageFreeAgents], ["draftas", "Draftas", "Drafto lenta ir pervertinimas", pageDraft],
   ["eurolyga", "Eurolygos lentelė", "Eurolyga", pageEL], ["eurolyga-kitas", "Kitas turas", "Eurolyga: rungtynės ir mūsų žaidėjai", pageELNext], ["eurolyga-tvarkarastis", "Tvarkaraščio sunkumas", "Eurolyga: artimiausi 5 turai", pageELSchedule],
   ["eurolyga-analize", "Fantasy analizė", "Eurolyga: kapitonai, laisvieji agentai, forma", pageELAnalysis], ["eurolyga-traumos", "Traumos ir naujienos", "Eurolyga: traumų sąrašas", pageELInjuries],
-  ["kalendorius", "Rungtynių kalendorius", "Mūsų žaidėjų rungtynės", pageCalendar], ["apzvalgos", "Apžvalgos", "Turų apžvalgos", null], ["taisykles", "Taisyklės", "FPTS skaičiavimas ir lygos taisyklės", pageRules],
+  ["kalendorius", "Rungtynių kalendorius", "Mūsų žaidėjų rungtynės", pageCalendar], ["apzvalgos", "Apžvalgos", "Turų apžvalgos", null], ["instagram", "Instagram", "Rejectų gaujos Instagram įrašai", null], ["taisykles", "Taisyklės", "FPTS skaičiavimas ir lygos taisyklės", pageRules],
   ["analitika-sudetys", "Analitika: Sudėtys", "Suolas, efektyvumas, geriausia sudėtis", function(){ return pageLab('sudetys'); }], ["analitika-kapitonai", "Analitika: Kapitonai", "Kapitonų taiklumas ir rekordai", function(){ return pageLab('kapitonai'); }],
   ["analitika-kortos", "Analitika: Kortos", "Triple Captain ir Bench Boost", function(){ return pageLab('kortos'); }], ["analitika-lenteles", "Analitika: Alternatyvios lentelės", "Lentelė pagal kitas taisykles", function(){ return pageLab('lenteles'); }],
   ["analitika-turai", "Analitika: Turų statistika", "Turų herojai ir skirtumai", function(){ return pageLab('turai'); }], ["analitika-vietos", "Analitika: Vietos ir serijos", "Vietos, serijos, laiko mašina", function(){ return pageLab('vietos'); }],
@@ -7994,6 +8023,42 @@ function snapTarget(b){
 var SNAP_MO = null, SNAP_T = 0;
 function snapWatch(){ var v = document.getElementById('view'); if (!v || SNAP_MO || !window.MutationObserver) return; SNAP_MO = new MutationObserver(function(){ clearTimeout(SNAP_T); SNAP_T = setTimeout(function(){ try { snapInit(); } catch (e){} }, 250); }); SNAP_MO.observe(v, {childList: true, subtree: true}); }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.snapb'); if (!b) return; e.preventDefault(); e.stopPropagation(); snapTake(snapTarget(b), b); }, true);
+
+/* Instagram: @fantasy.cempionas įrašai (kopijos svetainėje, nes Instagram rėmeliai čia neleidžiami) */
+var IG_LOADING = false;
+function IGJ(){
+  if (S.ig) return S.ig;
+  if (!IG_LOADING){ IG_LOADING = true; fetch('ig.json').then(function(r){ return r.json(); }).then(function(j){ S.ig = j; render(true); }).catch(function(){ IG_LOADING = false; S.igErr = 1; render(true); }); }
+  return null;
+}
+function igCap(t){ return esc(t).replace(/(^|\s)(#[\wąčęėįšųūžĄČĘĖĮŠŲŪŽ]+)/g, '$1<span class="ig-tag">$2</span>').replace(/\n/g, '<br>'); }
+function igDate(d){ var p = d.split('-'); return MONTHS[+p[1] - 1] + ' ' + (+p[2]) + ' d.'; }
+var IG_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
+function pageInstagram(){
+  var j = IGJ(), h = '<p class="kicker">Instagram</p><h2 class="page">Rejectų gaujos Instagramas</h2>';
+  if (!j) return h + (S.igErr ? '<p class="data">Nepavyko įkelti įrašų. Perkrauk puslapį.</p>' : '<p class="data muted">Kraunami įrašai…</p>');
+  var u = 'https://www.instagram.com/' + j.user + '/';
+  h += '<section class="ig-prof"><div class="ig-av">' + teamLogo(j.team, 64) + '</div><div class="ig-pt"><b>' + esc(j.name) + '</b><a href="' + u + '" rel="noopener" target="_blank">@' + esc(j.user) + '</a><p>' + esc(j.bio) + '</p><span class="ig-st"><b>' + j.posts.length + '</b> įrašai svetainėje · komanda ' + teamLink(j.team) + '</span></div><a class="ig-follow" href="' + u + '" rel="noopener" target="_blank">' + IG_SVG + 'Atidaryti Instagram</a></section>';
+  h += '<section><h3 class="sect">Įrašai <small>naujausi viršuje · atnaujinta ' + igDate(j.updated) + '</small></h3><div class="ig-grid">' + j.posts.map(function(p, i){
+    return '<button type="button" class="ig-cell" data-ig="' + i + '" aria-label="' + esc(igDate(p.d) + (p.t ? ': ' + p.t.slice(0, 80) : '')) + '"><img src="' + p.img + '" alt="" loading="lazy" width="' + p.w + '" height="' + p.h + '"><span class="ig-ov"><span>♥ ' + p.l + '</span>' + (p.c ? '<span>💬 ' + p.c + '</span>' : '') + '</span></button>';
+  }).join('') + '</div><p class="note">Įrašų kopijos rodomos svetainėje, nes Claude programėlė neleidžia įterpti paties Instagram. Komentarai ir naujausi įrašai: <a href="' + u + '" rel="noopener" target="_blank">Instagram paskyroje</a>.</p></section>';
+  return h;
+}
+function igOpen(i){
+  var j = S.ig; if (!j) return; var n = j.posts.length; i = (i + n) % n; var p = j.posts[i];
+  var box = document.getElementById('ig-lb');
+  if (!box){ box = document.createElement('div'); box.id = 'ig-lb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); document.body.appendChild(box);
+    box.addEventListener('click', function(e){ var b = e.target.closest('[data-igm]'); if (b){ igOpen(+box.getAttribute('data-i') + (+b.getAttribute('data-igm'))); return; } if (e.target === box || e.target.closest('.ig-x')) igClose(); });
+    document.addEventListener('keydown', function(e){ if (!box.classList.contains('on')) return; if (e.key === 'Escape') igClose(); else if (e.key === 'ArrowRight') igOpen(+box.getAttribute('data-i') + 1); else if (e.key === 'ArrowLeft') igOpen(+box.getAttribute('data-i') - 1); });
+    var sx = null; box.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, {passive: true}); box.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && !e.target.closest('.ig-txt')) igOpen(+box.getAttribute('data-i') + (dx < 0 ? 1 : -1)); });
+  }
+  box.setAttribute('data-i', i); box.setAttribute('aria-label', 'Įrašas ' + (i + 1) + ' iš ' + n);
+  box.innerHTML = '<div class="ig-card"><div class="ig-media"><img src="' + p.img + '" alt=""><button type="button" class="ig-nav prev" data-igm="-1" aria-label="Ankstesnis">‹</button><button type="button" class="ig-nav next" data-igm="1" aria-label="Kitas">›</button></div><div class="ig-side"><div class="ig-hd">' + teamLogo(j.team, 30) + '<span><b>' + esc(j.user) + '</b><small>' + igDate(p.d) + ' · ' + (i + 1) + ' / ' + n + '</small></span><button type="button" class="ig-x" aria-label="Uždaryti">×</button></div><div class="ig-txt">' + (p.t ? igCap(p.t) : '<span class="muted">Be aprašymo.</span>') + '</div><div class="ig-ft"><span>♥ ' + p.l + ' · 💬 ' + p.c + '</span><a href="https://www.instagram.com/p/' + p.sc + '/" rel="noopener" target="_blank">' + IG_SVG + 'Žiūrėti Instagram</a></div></div></div>';
+  if (!box.classList.contains('on')){ box.classList.add('on'); document.documentElement.style.overflow = 'hidden'; }
+  var x = box.querySelector('.ig-x'); if (x) x.focus({preventScroll: true});
+}
+function igClose(){ var b = document.getElementById('ig-lb'); if (b){ b.classList.remove('on'); b.innerHTML = ''; } document.documentElement.style.overflow = ''; var c = document.querySelector('[data-ig="' + (b && b.getAttribute('data-i')) + '"]'); if (c) c.focus({preventScroll: true}); }
+document.addEventListener('click', function(e){ var c = e.target.closest && e.target.closest('[data-ig]'); if (c){ igOpen(+c.getAttribute('data-ig')); } });
 function postRender(r){
   setTimeout(function(){ try { fitText(); } catch (e){} }, 0);
   try { aiInit(); } catch (e){}
