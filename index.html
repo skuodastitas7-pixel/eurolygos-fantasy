@@ -2340,10 +2340,15 @@ function everOwners(p){
 }
 var FORM_WINS = [3, 5, 10];
 function formWin(k, L){ return Math.max(1, Math.min(k || 3, L)); }
-function formOf(p, k){ var v = p.pts.slice(-formWin(k, p.pts.length)).filter(function(x){ return x != null; }); return v.length ? v.reduce(function(a, x){ return a + x; }, 0) / v.length : null; }
+function formOf(p, k){ var w = p.pts.slice(-formWin(k, p.pts.length)), v = w.filter(function(x){ return x != null; }), n = w.length;
+  if (!v.length) return null;
+  /* form needs a real recent sample: at least 60 % of the window and one of the last two rounds */
+  if (n >= 3 && (v.length < Math.ceil(n * 0.6) || (w[n - 1] == null && w[n - 2] == null))) return null;
+  if (w[n - 1] == null && p.inj && /^(Out|Doubtful)$/.test(p.inj.status)) return null;
+  return v.reduce(function(a, x){ return a + x; }, 0) / v.length; }
 function formNote(L, k){
   k = formWin(k, L);
-  return 'Forma: žaidėjo FPTS vidurkis per paskutinius ' + k + ' ' + plural(k, 'turą', 'turus', 'turų') + ' (' + (k === 1 ? L : (L - k + 1) + '–' + L) + '), skaičiuojamas tik iš tų turų, kuriuose jis žaidė. Rikiuojant pagal formą galima pasirinkti 3, 5 arba 10 turų imtį. Imami paties žaidėjo taškai, be kapitono ir suolo daugiklių. Kas per šiuos turus nežaidė nė karto, formos neturi ir atsiduria sąrašo gale. Lygios formos žaidėjai rikiuojami abėcėlės tvarka.';
+  return 'Forma: žaidėjo FPTS vidurkis per paskutinius ' + k + ' ' + plural(k, 'turą', 'turus', 'turų') + ' (' + (k === 1 ? L : (L - k + 1) + '–' + L) + '), skaičiuojamas tik iš tų turų, kuriuose jis žaidė. Forma nerodoma, jei žaidėjas sužaidė mažiau nei 60 % imties turų arba nežaidė nė viename iš paskutinių dviejų. Rikiuojant pagal formą galima pasirinkti 3, 5 arba 10 turų imtį. Imami paties žaidėjo taškai, be kapitono ir suolo daugiklių. Kas per šiuos turus nežaidė nė karto, formos neturi ir atsiduria sąrašo gale. Lygios formos žaidėjai rikiuojami abėcėlės tvarka.';
 }
 function winToggles(attr, id, cur, shown){
   return '<div class="toggles" role="group" aria-label="Formos imtis" id="' + id + '"' + (shown ? '' : ' hidden') + '>' + FORM_WINS.map(function(k){ return '<button type="button" class="tog" ' + attr + '="' + k + '" aria-pressed="' + (cur === k) + '">' + k + ' turų imtis</button>'; }).join("") + '</div>';
@@ -3685,7 +3690,8 @@ function drawPlayers(){
   window.addEventListener("scroll", hide, {passive: true});
 })();
 
-function bestPlayer(id){ return S.data.rosters[id][0]; }
+function longOut(p){ var e = p.inj, R = EL().next_round; if (!e) return false; if (/season|roster|indefinite/.test(e.kind || '')) return true; if (e.back && e.back > R + 2) return true; return !!(p.proj && p.proj.rr && p.proj.rr.slice(0, 4).every(function(v){ return !v; })); }
+function bestPlayer(id){ var r = S.data.rosters[id], ok = r.filter(function(p){ return !longOut(p); }); return (ok.length ? ok : r).slice().sort(function(a, b){ return (b.avg || 0) - (a.avg || 0); })[0]; }
 function missing(id){ return S.data.rosters[id].filter(function(p){ return p.status === "out" || p.status === "uncertain" || p.status === "doubtful" || p.status === "gametime"; }).length; }
 function pageTeams(){
   var d = S.data;
