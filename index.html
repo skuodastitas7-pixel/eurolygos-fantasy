@@ -1739,6 +1739,46 @@ ol.act > li[hidden],p.actg[hidden],ol.act[hidden],.actmore[hidden]{display:none!
 .pct-k{color:var(--ink-2)}
 .pct-k b{color:var(--ink)}
 [hidden].clv-cards,[hidden].clv-table{display:none!important}
+
+/* Eurolygos istorija: Eurolygos ir krepšinio spalvos */
+#view.hist{--cv-v:#ff6b00;--cv-v2:#ffb347;--red:#ff6b00;--eo:#ff6b00;--eo2:#ffb347;--navy:#0a1a44}
+#view.hist h2.page::before{content:"";display:inline-block;vertical-align:-.08em;margin-right:.28em;width:.82em;height:.82em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2246%22%20fill%3D%22%23e8702a%22%20stroke%3D%22%231a0d05%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M50%204v92M4%2050h92M18%2018c18%2016%2018%2048%200%2064M82%2018c-18%2016-18%2048%200%2064%22%20fill%3D%22none%22%20stroke%3D%22%231a0d05%22%20stroke-width%3D%224%22/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 3px 8px rgba(255,107,0,.45))}
+#view.hist .hnav-t{border-bottom-color:color-mix(in srgb,var(--eo) 35%,var(--rule))}
+#view.hist .hnav-t a[aria-current]{color:var(--ink);border-bottom-color:var(--eo);background:linear-gradient(0deg,color-mix(in srgb,var(--eo) 14%,transparent),transparent)}
+#view.hist .hnav-t a:hover{color:var(--eo)}
+#view.hist .strip div{background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--eo) 16%,transparent),transparent 60%),var(--card);border-color:color-mix(in srgb,var(--eo) 28%,var(--rule));box-shadow:inset 4px 0 0 var(--eo)}
+#view.hist .strip div::after{content:"";position:absolute;right:-18px;bottom:-18px;width:78px;height:78px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ff7a1a%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2246%22/%3E%3Cpath%20d%3D%22M50%204v92M4%2050h92M18%2018c18%2016%2018%2048%200%2064M82%2018c-18%2016-18%2048%200%2064%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.18;pointer-events:none}
+#view.hist .hf{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--eo) 30%,var(--rule));border-left:5px solid var(--eo);background:linear-gradient(120deg,var(--navy) 0%,color-mix(in srgb,var(--navy) 70%,var(--eo)) 140%);color:#fff;border-radius:12px}
+#view.hist .hf::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ff7a1a%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M400%2020H330a80%2080%200%200%200%200%20160h70%22/%3E%3Crect%20x%3D%22290%22%20y%3D%2270%22%20width%3D%22110%22%20height%3D%2260%22/%3E%3Ccircle%20cx%3D%22290%22%20cy%3D%22100%22%20r%3D%2230%22/%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22100%22%20r%3D%2240%22/%3E%3Cpath%20d%3D%22M0%200v200%22/%3E%3C/g%3E%3C/svg%3E") right center/auto 100% no-repeat;opacity:.22;pointer-events:none}
+#view.hist .hf .hf-k,#view.hist .hf .hf-f{color:#ffc58a}#view.hist .hf span{color:#e9eefc}#view.hist .hf b{color:#fff}
+#view.hist .hf + .hf{border-left-color:#f5b301}
+#view.hist .hf:hover{border-color:var(--eo)}
+#view.hist .hychips .tog:hover,#view.hist .hychips .tog:focus{border-color:var(--eo);color:var(--eo)}
+#view.hist .hychips .tog:first-child{background:var(--eo);border-color:var(--eo);color:#1a0d05;font-weight:700}
+#view.hist .htile{border-top:3px solid var(--eo);background:linear-gradient(180deg,color-mix(in srgb,var(--eo) 9%,var(--paper)),var(--paper) 55%)}
+#view.hist .htile.live{border-top-color:#22c55e}
+#view.hist .htile:hover,#view.hist .hgo a:hover,#view.hist .hclubs a:hover{border-color:var(--eo)}
+#view.hist .hgo a{border-left:4px solid var(--eo)}#view.hist .hgo b:after{color:var(--eo)}
+#view.hist .hmini li:before{color:var(--eo);font-weight:800}
+#view.hist table.ag thead th{border-bottom-color:color-mix(in srgb,var(--eo) 55%,var(--rule))!important}
+#view.hist .hcrumb a{color:var(--eo)}
+
+.snapb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin-left:6px;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--ink-2);cursor:pointer;vertical-align:middle;font-style:normal;flex:none;opacity:.55;transition:opacity .15s,color .15s,border-color .15s}
+.snapb:hover,.snapb:focus-visible{opacity:1;color:var(--ink);border-color:var(--ink-2)}
+h3.sect > .snapb{margin-left:auto;align-self:center}h3.sect > .csvb + .snapb,h3.sect > .anch + .snapb{margin-left:6px}
+.snapb.fl{position:absolute;top:6px;right:6px;z-index:3;opacity:0}
+section.entry:hover > .snapb.fl,dl.strip:hover > .snapb.fl,.hfeat:hover > .snapb.fl,.lead:hover > .snapb.fl,.pctiles:hover > .snapb.fl,.snapb.fl:focus-visible{opacity:.85}
+section.entry > .snapb.fl{right:40px}
+dl.strip > .snapb.fl,.hfeat > .snapb.fl,.pctiles > .snapb.fl{top:-34px;right:0}
+@media (hover:none){.snapb{opacity:.6}.snapb.fl{opacity:.5}}
+@media (pointer:coarse){.snapb{width:34px;height:34px}}
+.snapb.busy{opacity:1;animation:snapP 0.8s ease-in-out infinite}@keyframes snapP{50%{opacity:.3}}
+.snapb[aria-label="Nepavyko"]{color:#ef4444;border-color:#ef4444;opacity:1}
+.snapping{max-height:none!important;overflow:visible!important}.snapping .tbl{overflow:visible!important}
+#view.snapping{padding:16px;background:var(--paper)}.snapft{display:none}
+.snapping > .snapft{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);font:500 12px/1.3 var(--f-data,inherit);color:var(--ink-2)}
+.snapft img{width:28px;height:28px;border-radius:8px;background:#050505}.snapft span{display:flex;flex-direction:column}.snapft b{color:var(--ink);font-size:13px}.snapft .snapft-r{margin-left:auto;text-align:right}
+@media print{.snapb{display:none!important}}
 </style>
 </head>
 <body>
@@ -7800,9 +7840,74 @@ function wordOver(el, A){
   return t.split(/\s+/).some(function(w){ return c.measureText(w).width > A + 0.5; });
 }
 var _fitT = null; window.addEventListener('resize', function(){ clearTimeout(_fitT); _fitT = setTimeout(function(){ fitText(); }, 150); });
+
+/* nuotraukos: kiekvienos skilties, poskilčio ir viso puslapio PNG */
+var SNAP_LIB = null, SNAP_FONTS = null;
+function snapLib(){
+  if (window.htmlToImage) return Promise.resolve(window.htmlToImage);
+  if (!SNAP_LIB) SNAP_LIB = new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'h2i.js'; s.onload = function(){ ok(window.htmlToImage); }; s.onerror = function(){ SNAP_LIB = null; no(new Error('h2i')); }; document.head.appendChild(s); });
+  return SNAP_LIB;
+}
+function blobOut(b, fn, title, done){
+  var file = null; try { file = new File([b], fn, {type: 'image/png'}); } catch (e){}
+  if (file && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare({files: [file]})){ navigator.share({files: [file], title: title}).catch(function(){}).then(done); return; }
+  var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = fn; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); done();
+}
+function snapName(t){ return (String(t || 'skiltis').toLowerCase().replace(/[ąčęėįšųūž]/g, function(c){ return 'aceeisuuz'['ąčęėįšųūž'.indexOf(c)]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'skiltis') + '.png'; }
+function snapTitle(el){
+  var h = el.matches && el.matches('#view') ? el.querySelector('h2.page') : el.querySelector(':scope > h3.sect, :scope > h4, :scope > h2.page');
+  if (!h) h = document.querySelector('#view h2.page');
+  if (!h) return document.title;
+  var c = h.cloneNode(true); c.querySelectorAll('button,.anch,small').forEach(function(x){ x.remove(); }); return c.textContent.replace(/\s+/g, ' ').trim();
+}
+function snapTake(el, btn){
+  if (!el || (btn && btn.disabled)) return;
+  var title = snapTitle(el), lbl = btn ? btn.getAttribute('aria-label') : '';
+  if (btn){ btn.disabled = true; btn.classList.add('busy'); }
+  var undo = [];
+  var sec = el.classList.contains('scol') && !el.classList.contains('open') ? el : null;
+  if (sec){ sec.classList.add('open'); undo.push(function(){ sec.classList.remove('open'); }); }
+  el.classList.add('snapping'); undo.push(function(){ el.classList.remove('snapping'); });
+  var w = el.scrollWidth; el.querySelectorAll('.tbl,.scrx').forEach(function(t){ w = Math.max(w, t.scrollWidth + (t.getBoundingClientRect().left - el.getBoundingClientRect().left) * 2); });
+  var ow = el.style.width, omw = el.style.maxWidth;
+  if (w > el.clientWidth + 2){ el.style.width = Math.ceil(w) + 'px'; el.style.maxWidth = 'none'; undo.push(function(){ el.style.width = ow; el.style.maxWidth = omw; }); }
+  var ft = document.createElement('div'); ft.className = 'snapft';
+  var d = S.data || {}, rp = d.rounds_played;
+  ft.innerHTML = '<img src="brand/mark.svg" alt=""><span><b>Eurolygos fantasy lyga</b>' + esc(title) + '</span><span class="snapft-r">' + (rp ? 'Po ' + rp + ' turo · ' : '') + new Date().toLocaleDateString('lt-LT') + '</span>';
+  el.appendChild(ft); undo.push(function(){ ft.remove(); });
+  var bg = getComputedStyle(document.body).backgroundColor; if (!bg || bg === 'rgba(0, 0, 0, 0)') bg = getComputedStyle(document.documentElement).backgroundColor || '#0c1120';
+  var restore = function(){ undo.reverse().forEach(function(f){ try { f(); } catch (e){} }); if (btn){ btn.disabled = false; btn.classList.remove('busy'); } };
+  var fail = function(e){ console.error(e); restore(); if (btn){ btn.setAttribute('aria-label', 'Nepavyko'); setTimeout(function(){ btn.setAttribute('aria-label', lbl); }, 1800); } };
+  snapLib().then(function(L){
+    var r = el.getBoundingClientRect(), pr = Math.max(1, Math.min(2, Math.sqrt(14e6 / Math.max(1, r.width * r.height))));
+    var o = {backgroundColor: bg, pixelRatio: pr, cacheBust: false, style: {margin: '0', transform: 'none'}, width: Math.ceil(r.width), height: Math.ceil(el.scrollHeight),
+      filter: function(n){ return !(n.classList && (n.classList.contains('snapb') || n.classList.contains('anch') || n.classList.contains('csvb') || n.classList.contains('shbtn') || n.classList.contains('totop'))); }};
+    var go = function(){ return SNAP_FONTS ? Promise.resolve(SNAP_FONTS) : L.getFontEmbedCSS(el).then(function(c){ SNAP_FONTS = c; return c; }); };
+    return go().then(function(fc){ o.fontEmbedCSS = fc; var p = L.toBlob(el, o); return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) ? p.then(function(){ return L.toBlob(el, o); }) : p; });
+  }).then(function(b){ if (!b) throw new Error('tuščia'); restore(); blobOut(b, snapName(title), title, function(){}); }).catch(fail);
+}
+function snapBtn(cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'snapb' + (cls ? ' ' + cls : ''); b.title = 'Išsaugoti nuotrauką'; b.setAttribute('aria-label', 'Išsaugoti nuotrauką'); b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; return b; }
+function snapInit(){
+  var v = document.getElementById('view'); if (!v) return;
+  v.querySelectorAll('section > h3.sect').forEach(function(h){ if (!h.querySelector(':scope > .snapb')) h.appendChild(snapBtn()); });
+  v.querySelectorAll('section.entry').forEach(function(s){ if (!s.querySelector(':scope > .snapb')) s.appendChild(snapBtn('fl')); });
+  v.querySelectorAll('h4').forEach(function(h){ var p = h.parentElement; if (!p || p === v || p.tagName === 'SECTION' || p.querySelectorAll(':scope > h4').length !== 1 || h.querySelector('.snapb')) return; h.appendChild(snapBtn('h4b')); });
+  v.querySelectorAll('dl.strip, .hfeat, .lead, .pctiles').forEach(function(x){ if (x.closest('.snapft') || x.querySelector(':scope > .snapb')) return; if (getComputedStyle(x).position === 'static') x.style.position = 'relative'; x.appendChild(snapBtn('fl')); });
+  var h2 = v.querySelector('h2.page'); if (h2 && !h2.querySelector('.snapb')) h2.appendChild(snapBtn('pg'));
+}
+function snapTarget(b){
+  if (b.classList.contains('pg')) return document.getElementById('view');
+  if (b.classList.contains('h4b')) return b.closest('h4').parentElement;
+  if (b.classList.contains('fl')) return b.parentElement;
+  return b.closest('section');
+}
+var SNAP_MO = null, SNAP_T = 0;
+function snapWatch(){ var v = document.getElementById('view'); if (!v || SNAP_MO || !window.MutationObserver) return; SNAP_MO = new MutationObserver(function(){ clearTimeout(SNAP_T); SNAP_T = setTimeout(function(){ try { snapInit(); } catch (e){} }, 250); }); SNAP_MO.observe(v, {childList: true, subtree: true}); }
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.snapb'); if (!b) return; e.preventDefault(); e.stopPropagation(); snapTake(snapTarget(b), b); }, true);
 function postRender(r){
   setTimeout(function(){ try { fitText(); } catch (e){} }, 0);
   try { aiInit(); } catch (e){}
+  var vh = document.getElementById('view'); if (vh) vh.classList.toggle('hist', !!vh.querySelector('nav.hnav'));
   if (!/^(zaidejas|klubas|komanda)-/.test(r)){ var vv = document.getElementById('view'); if (vv) vv.classList.remove('pp'); if (PPMO){ PPMO.disconnect(); PPMO = null; } }
   try { hotBar(); } catch (e){}
   if (r === 'nauja-lyga') try { nlUpdate(); } catch (e){}
@@ -7817,6 +7922,7 @@ function postRender(r){
   });
   if (r.indexOf('analitika') === 0) secNav(r); else if (/^(zaidejas|klubas|komanda)-/.test(r)){ try { ppTidy(); } catch (e){ console.error(e); } } else pageNav(r);
   try { secFold(r); } catch (e){ console.error(e); }
+  try { snapInit(); snapWatch(); } catch (e){ console.error(e); }
   if (r.indexOf('veikla') === 0) try { actTidy(); } catch (e){ console.error(e); }
   pnavSpy();
   /* share button by the page title */
