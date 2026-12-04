@@ -2602,7 +2602,7 @@ function getJSON(url){
 function loadData(){
   S.err = null; skeleton("home");
   (lgLoad() || getJSON("data.json")).then(function(d){
-    S.data = d; M = {}; d.managers.forEach(function(m){ M[m.id] = m; }); indexPlayers();
+    S.data = d; M = {}; d.managers.forEach(function(m){ M[m.id] = m; }); liveAvg(d); indexPlayers();
     fillMast(); try { visitInit(); settingsApply(); } catch (e){} render(); try { reviewUnread(); } catch (e){}
   }).catch(function(e){ S.err = e; try { console.error(e); } catch (x){} render(); });
 }
@@ -3653,6 +3653,14 @@ function ownRuns(own){
 }
 function ownName(o){ return o ? M[o].first : "laisvasis agentas"; }
 var PLB = {lo: -10, hi: 60, h: 236, ml: 24, mr: 6, mt: 22, mb: 36};
+/* gyvas turas: sužaidusių žaidėjų vidurkis, suma ir rungtynių skaičius su vykstančio turo FPTS */
+function liveAvg(d){
+  var L = d.live; if (!L || L.round !== d.rounds_played + 1 || !L.pl || d._lavg) return; d._lavg = 1;
+  Object.keys(d.rosters).map(function(t){ return d.rosters[t]; }).concat([d.free_agents || []]).forEach(function(ps){ ps.forEach(function(p){
+    var e = L.pl[p.id]; if (!e || e[0] == null) return;
+    p.avg0 = p.avg; p.total = Math.round(((p.total || 0) + e[0]) * 100) / 100; p.gp = (p.gp || 0) + 1; p.avg = Math.round(p.total / p.gp * 100) / 100;
+  }); });
+}
 /* gyvas turas: žaidėjų grafikuose pridedamas vykstančio turo stulpelis tiems, kurių klubas jau sužaidė */
 function liveExt(p){
   var L = liveData(), e = L && L.pl && L.pl[p.id]; if (!e || p.pts.length !== S.data.rounds_played) return p;
