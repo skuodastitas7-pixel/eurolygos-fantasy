@@ -3658,7 +3658,7 @@ function liveAvg(d){
   var L = d.live; if (!L || L.round !== d.rounds_played + 1 || !L.pl || d._lavg) return; d._lavg = 1;
   Object.keys(d.rosters).map(function(t){ return d.rosters[t]; }).concat([d.free_agents || []]).forEach(function(ps){ ps.forEach(function(p){
     var e = L.pl[p.id]; if (!e || e[0] == null) return;
-    p.avg0 = p.avg; p.total = Math.round(((p.total || 0) + e[0]) * 100) / 100; p.gp = (p.gp || 0) + 1; p.avg = Math.round(p.total / p.gp * 100) / 100;
+    p.total = Math.round(((p.total || 0) + e[0]) * 100) / 100; p.gp = (p.gp || 0) + 1; /* vidurkis jau BasketNews (data.json avg) */
   }); });
 }
 /* gyvas turas: žaidėjų grafikuose pridedamas vykstančio turo stulpelis tiems, kurių klubas jau sužaidė */
