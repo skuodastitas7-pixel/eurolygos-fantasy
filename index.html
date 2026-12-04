@@ -1906,6 +1906,10 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 @media(max-width:520px){.schc{min-width:0;width:100%;padding:3px 2px;font-size:11px}.schtbl td.c,.schtbl th.c{padding-left:2px;padding-right:2px}.schtbl .tm .sub{display:none}.schtbl td.tm{font-size:12.5px;white-space:normal}.schtbl td.tm img,.schtbl td.tm svg{width:22px;height:22px}}
 @media(max-width:380px){.schtbl .c5{display:none}}
 .h2h-s{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}.h2h-s span{display:flex;align-items:center;gap:10px}.h2h-s b{font-size:34px;font-weight:900;font-style:italic}.h2h-s em{font-style:normal;color:#64748b;font-size:12px}.h2h-r{display:flex;flex-wrap:wrap;gap:4px}.h2h-r span{display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:4px;border-radius:8px;background:#f1f5f9;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}.h2h-r span i{font-style:normal;font-weight:500;color:#64748b}.h2h-r span.w{background:#dcfce7;color:#14532d}.h2h-r span.l{background:#fee2e2;color:#7f1d1d}.rf-g{display:flex;justify-content:space-between;margin:6px 0}.rf-g span{display:flex;flex-direction:column;align-items:center;gap:2px}.rf-g i{width:8px;height:8px;border-radius:50%}.rf-l{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:8px 0;counter-reset:rf}.rf-l li{font-size:13px;display:flex;align-items:center;gap:5px}.rf-l li i{width:12px;height:4px;border-radius:2px;background:var(--c)}
+.grd{display:inline-block;min-width:34px;padding:2px 6px;border-radius:7px;font-weight:800;font-variant-numeric:tabular-nums}.gA{background:#dcfce7;color:#14532d}.gB{background:#ecfccb;color:#3f6212}.gC{background:#fef9c3;color:#713f12}.gD{background:#ffedd5;color:#7c2d12}.gF{background:#fee2e2;color:#7f1d1d}.wrp{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}.wrp-c{flex:0 0 78%;max-width:300px;scroll-snap-align:start;position:relative;min-height:170px;padding:18px;border-radius:18px;color:#fff;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 45%,#0b1020));display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px -10px color-mix(in srgb,var(--c) 70%,transparent)}.wrp-c b{font-size:30px;font-weight:900;font-style:italic;line-height:1.05}.wrp-c .wrp-k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}.wrp-c>span:last-of-type{opacity:.9;font-size:14px}.wrp-c svg{position:absolute;right:12px;bottom:12px;opacity:.9}.wi-f{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px}
+.cgw{display:flex;flex-wrap:wrap;gap:4px}.cgc{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.cgc i{font-style:normal;font-size:10px;color:#64748b}.cgc .grd{min-width:30px;font-size:12px}
+.ag td .tag{white-space:normal}
+.tbl.ws .sub,.tbl.ws td,.tbl.ws td *{white-space:normal!important}.tbl.ws td.tm .tlogo{width:24px;height:24px}.tbl.ws .vsx{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -3599,6 +3603,7 @@ function pageRounds(){
   d.specials.forEach(function(x){ h += '<p><b>' + x.round + ' turas, ' + esc(M[x.team].first) + ', ' + esc(x.card) + '.</b> <span class="muted">' + esc(x.note) + '</span></p>'; });
   h += '</div></section></div>';
   h += roundFlowSection();
+  h += '<div id="wi-box">' + whatIfSection() + '</div>';
   h += '<section><h3 class="sect">Vietos turuose</h3>' + placesTable() + '</section>';
   return h;
 }
@@ -4048,7 +4053,7 @@ function pageTeam(id){
   h += teamDraft(id);
   h += '<section><h3 class="sect">Mainai <small>nuo sezono pradžios</small></h3>' + teamTrades(id) + '</section>';
   h += '<section><h3 class="sect">Laisvieji agentai <small>nuo sezono pradžios</small></h3>' + teamFAs(id) + '</section>';
-  h += managerProfile(id) + h2hSection(id);
+  h += managerProfile(id) + wrappedHtml(id) + h2hSection(id);
   h += '<p class="data"><a href="#zaidejai-' + id + '">Visų komandos žaidėjų taškai per turus</a></p>';
   return h;
 }
@@ -4869,6 +4874,7 @@ function pageELNext(){
   h += returnSection();
   h += outSection();
   h += schedStrip();
+  h += clubDep();
   d.standings.forEach(function(s){
     var rows = d.rosters[s.id].slice().sort(function(a, b){ var x = dayOf[a.club], y = dayOf[b.club]; return (x ? x.g.ts : 9e9) - (y ? y.g.ts : 9e9) || (b.avg || 0) - (a.avg || 0); });
     h += '<section class="tsec" style="--c:' + tcol(s.id) + '"><h3 class="sect">' + teamLogo(s.id, 32) + teamLink(s.id) + ' <small>' + esc(M[s.id].name) + '</small></h3><div class="tbl"><table class="ag"><thead><tr><th>Kada</th><th>Žaidėjas</th><th>Varžovas</th><th class="num">Vid.</th><th class="num">Prognozė</th><th>Patarimas</th><th>Būsena</th></tr></thead><tbody>' +
@@ -5489,6 +5495,7 @@ function pageELInjuries(){
   h += '<section><h3 class="sect">Visas traumų sąrašas <small>' + es.length + ' ' + plural(es.length, 'žaidėjas', 'žaidėjai', 'žaidėjų') + '</small></h3>' +
     clubs.map(function(c){ return '<h4 class="sub-h clh">' + clubLogo(c, 30) + clubLink(c, el.clubs[c].short) + '</h4>' + injTable(es.filter(function(e){ return e.club === c; }), false); }).join("") + '</section>';
   h += '<section><h3 class="sect">Šaltiniai</h3><ul class="news">' + d.links.map(function(l){ return '<li><a href="' + esc(l[1]) + '" rel="noopener">' + esc(l[0]) + '</a></li>'; }).join("") + '</ul></section>';
+  h += costlyAbsences();
   return h;
 }
 
@@ -5914,6 +5921,129 @@ function watchPoll(){
   }, 15 * 60 * 1000);
 }
 
+
+/* ===== Trečias idėjų rinkinys (2026-12-04) ===== */
+function phi(z){ return 0.5 * (1 + erfJS(z / Math.SQRT2)); }
+function prizePath(){
+  var d = S.data, left = d.rounds_total - d.rounds_played, P = d.prize_per_round || 0, sp = (d.fees && d.fees.season) || [];
+  if (left <= 0) return '';
+  var rows = d.standings.map(function(s){ var a = d.advice && d.advice[s.id], per = a ? +a.season : (d.managers.filter(function(m){ return m.id === s.id; })[0] || {}).avg_score || 0;
+    var sc = d.rounds.map(function(r){ return r.scores[s.id]; }).filter(function(x){ return x != null; }), m = sc.reduce(function(x, y){ return x + y; }, 0) / sc.length, sd = Math.sqrt(sc.reduce(function(x, y){ return x + (y - m) * (y - m); }, 0) / Math.max(1, sc.length - 1));
+    return {id: s.id, s: s, per: per, fin: s.total + per * left, sd: sd || 25}; });
+  var byFin = rows.slice().sort(function(a, b){ return b.fin - a.fin; });
+  rows.forEach(function(x){ var others = byFin.filter(function(y){ return y.id !== x.id; }); var tgt = others[2].fin, tgt1 = others[0].fin;
+    x.need3 = (tgt - x.s.total) / left; x.need1 = (tgt1 - x.s.total) / left;
+    x.p3 = 1 - phi((x.need3 - x.per) * Math.sqrt(left) / x.sd); });
+  function tag(x){ var df = x.need3 - x.per; return df <= 0 ? '<span class="tag ok">Pakanka tempo</span>' : df <= 8 ? '<span class="tag">Šiek tiek</span>' : df <= 20 ? '<span class="tag out">Sunku</span>' : '<span class="tag out">Neįmanoma</span>'; }
+  rows.sort(function(a, b){ return a.need3 - a.per - (b.need3 - b.per); });
+  return sect('Kelias į prizus', 'liko ' + left + ' ' + plural(left, 'turas', 'turai', 'turų'), '<div class="tbl ws"><table class="ag"><thead><tr><th>Komanda</th><th class="num">Iki 3 vietos</th></tr></thead><tbody>' +
+    rows.map(function(x){ return '<tr>' + tmCell(x.id, 'uždirbta ' + (x.s.wins * P) + ' € · tempas ' + nf1(x.per)) + '<td class="num"><b>' + nf1(x.need3) + '</b> <small>per turą</small><span class="sub">' + tag(x) + '</span><span class="sub">dar galima ' + (left * P + (x.p3 >= 0.01 ? (sp[0] || 0) : 0)) + ' €</span></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Tempas: komandos prognozė per turą likusiam sezonui. Iki 3 vietos: kiek taškų per turą reikia, kad baigtum sezoną aukščiau už trečią komandą, jei kitos rinks pagal savo tempą. Įvertinimas rodo, kiek reikia daugiau nei tavo tempas (iki 8 FPTS šiek tiek, iki 20 sunku). Dar galima: likusių turų prizai (' + P + ' € už turą) ir pagrindinis sezono prizas (' + (sp[0] || 0) + ' €), jei top 3 dar pasiekiamas. Tai faktinės sumos, ne tikėtinas uždarbis.</p>');
+}
+function tradeNet(id){
+  var net = 0, fa = 0, n = 0;
+  allPlayers().forEach(function(p){ (p.moves || []).forEach(function(mv){ var r = mv[0], from = mv[2], to = mv[3];
+    var sum = function(owner){ var s = 0; (p.own || []).forEach(function(w, i){ if (i + 1 >= r && w === owner && p.cnt && p.cnt[i] != null) s += p.cnt[i]; }); return s; };
+    if (from && to){ if (to === id){ net += sum(id); n++; } else if (from === id){ net -= sum(to); n++; } }
+    else if (!from && to === id) fa += sum(id); }); });
+  return {net: net, fa: fa, n: n};
+}
+function coachData(){
+  var F = fxCalc(); if (F.coach) return F.coach;
+  var d = S.data, rows = d.standings.map(function(s){ var H = d.hindsight[s.id] || [], act = 0, opt = 0, cl = 0;
+    H.forEach(function(x){ act += x.act; opt += x.opt; cl += x.cap_lost || 0; });
+    var cards = d.specials.filter(function(x){ return x.team === s.id; }), cg = cards.reduce(function(a, x){ return a + (x.gain || 0); }, 0), tn = tradeNet(s.id);
+    return {id: s.id, eff: opt ? act / opt : 0, cap: cl, cards: cg, ncards: cards.length, trade: tn.net, fa: tn.fa}; });
+  function rk(key, asc){ var srt = rows.slice().sort(function(a, b){ return asc ? a[key] - b[key] : b[key] - a[key]; }); srt.forEach(function(x, i){ x['g_' + key] = 10 - i * 9 / (srt.length - 1); }); }
+  rk('eff'); rk('cap', true); rk('cards'); rk('trade'); rk('fa');
+  rows.forEach(function(x){ x.total = (x.g_eff * 2 + x.g_cap + x.g_cards + x.g_trade + x.g_fa) / 6; });
+  rows.sort(function(a, b){ return b.total - a.total; });
+  F.coach = rows; return rows;
+}
+function grade(x){ return x >= 8.5 ? 'A' : x >= 7 ? 'B' : x >= 5 ? 'C' : x >= 3.5 ? 'D' : 'F'; }
+function coachSection(){
+  var rows = coachData();
+  function g(v){ return '<span class="grd g' + grade(v) + '">' + nf1(v) + '</span>'; }
+  function chip(t, v, sub){ return '<span class="cgc" title="' + t + ': ' + sub + '"><i>' + t + '</i><span class="grd g' + grade(v) + '">' + nf1(v) + '</span></span>'; }
+  return sect('Trenerio įvertinimas', 'sprendimų kokybė', '<div class="tbl"><table class="ag"><thead><tr><th>Komanda</th><th>Įvertinimas</th></tr></thead><tbody>' +
+    rows.map(function(x, i){ return '<tr>' + tmCell(x.id, '<b class="grd g' + grade(x.total) + '">' + grade(x.total) + ' ' + nf1(x.total) + '</b>') + '<td><span class="cgw">' + chip('Sudėtis', x.g_eff, nf1(x.eff * 100) + ' % maksimumo') + chip('Kapitonas', x.g_cap, '−' + NF.format(rnd2(x.cap))) + chip('Kortos', x.g_cards, '+' + NF.format(rnd2(x.cards))) + chip('Mainai', x.g_trade, plusN(x.trade)) + chip('Laisvieji', x.g_fa, NF.format(rnd2(x.fa))) + '</span></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Kiekviena sritis įvertinta nuo 0 iki 10 pagal vietą tarp dalyvių. Sudėtis (dvigubas svoris): kiek procentų geriausios įmanomos to turo sudėties taškų surinkta. Kapitonas: kiek taškų prarasta nepasirinkus geriausio kapitono. Kortos: papildomi taškai iš panaudotų kortų (nepanaudotos dar laukia). Mainai: kiek gauti žaidėjai įskaitė tau, minus kiek atiduoti įskaitė naujiems savininkams. Laisvieji: kiek įskaitė laisvieji agentai. Pažymys A nuo 8,5, B nuo 7, C nuo 5, D nuo 3,5.</p>');
+}
+function clubDep(){
+  var d = S.data, X = elIndex(), R = EL().next_round;
+  var rows = d.standings.map(function(s){ var by = {}, tot = 0; d.rosters[s.id].forEach(function(p){ var v = (p.proj && p.proj.season) || 0; by[p.club] = by[p.club] || {n: 0, v: 0}; by[p.club].n++; by[p.club].v += v; tot += v; });
+    var top = Object.keys(by).sort(function(a, b){ return by[b].v - by[a].v; }), c = top[0];
+    var next = (X.byRound[R] || []).some(function(g){ return g.h === c || g.a === c; });
+    return {id: s.id, c: c, n: by[c].n, sh: tot ? by[c].v / tot : 0, nclubs: top.length, c2: top[1], sh2: tot ? by[top[1]].v / tot : 0, next: next}; }).sort(function(a, b){ return b.sh - a.sh; });
+  var B = marginCalc().b;
+  return '<section><h3 class="sect">Komandų priklausomybė nuo klubų</h3><div class="tbl ws"><table class="ag"><thead><tr><th>Komanda</th><th>Didžiausias klubas</th></tr></thead><tbody>' +
+    rows.map(function(x){ return '<tr>' + tmCell(x.id, esc(M[x.id].first)) + '<td><span class="vsx">' + clubLogo(x.c, 22) + ' <b>' + esc(cSh(x.c)) + ' ' + Math.round(x.sh * 100) + ' %</b></span><span class="sub">' + x.n + ' ' + plural(x.n, 'žaidėjas', 'žaidėjai', 'žaidėjų') + ', antras ' + esc(x.c2) + ' ' + Math.round(x.sh2 * 100) + ' % · ' + x.nclubs + ' klubai</span></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Dalis: kiek komandos prognozuojamų taškų likusiam sezonui sudaro vieno Eurolygos klubo žaidėjai. Kuo daugiau žaidėjų iš vieno klubo, tuo labiau komanda kenčia, kai tas klubas pralaimi: mūsų duomenimis, kai klubas pralaimi 20+ taškų, jo lyderiai surenka ' + (B.sL ? sg1(B.sL[1]) : '') + ' FPTS, o kai laimi 20+, ' + (B.sW ? sg1(B.sW[1]) : '') + '. Klubai: iš kiek skirtingų klubų sudaryta komanda.</p></section>';
+}
+function absences(p){
+  var X = elIndex(), played = {}; X.games.forEach(function(g){ if (g.hs != null){ played[g.h + '|' + g.r] = 1; played[g.a + '|' + g.r] = 1; } });
+  var pts = p.pts || [], out = [], cur = null;
+  pts.forEach(function(x, i){ var r = i + 1, miss = x == null && played[p.club + '|' + r];
+    if (miss){ if (!cur) cur = {from: r, to: r, own: []}; cur.to = r; cur.own.push(p.own ? p.own[i] : null); } else if (cur){ out.push(cur); cur = null; } });
+  if (cur){ cur.open = true; out.push(cur); }
+  var v = pts.filter(function(x){ return x != null; }), av = v.length ? v.reduce(function(a, b){ return a + b; }, 0) / v.length : 0;
+  out.forEach(function(a){ var before = pts.slice(0, a.from - 1).filter(function(x){ return x != null; }), after = pts.slice(a.to).filter(function(x){ return x != null; }).slice(0, 3);
+    a.pre = before.length ? before.reduce(function(x, y){ return x + y; }, 0) / before.length : av; a.post = after.length ? after.reduce(function(x, y){ return x + y; }, 0) / after.length : null; a.nAfter = after.length;
+    a.cost = a.own.filter(function(o){ return o; }).length * a.pre; a.n = a.to - a.from + 1; });
+  return out;
+}
+function injuryHistHtml(p){
+  var A = absences(p).filter(function(a){ return a.n >= 1; }); if (!A.length) return '';
+  return '<section><h3 class="sect">Praleistos rungtynės</h3><div class="tbl"><table class="ag"><thead><tr><th>Turai</th><th class="num">Praleido</th><th class="num">Prieš</th><th class="num">Po grįžimo</th><th class="num">Kainavo</th></tr></thead><tbody>' +
+    A.map(function(a){ return '<tr><td>' + a.from + (a.to > a.from ? '–' + a.to : '') + (a.open ? ' <span class="tag out">tęsiasi</span>' : '') + '</td><td class="num">' + a.n + '</td><td class="num">' + nf1(a.pre) + '</td><td class="num">' + (a.post == null ? '–' : nf1(a.post) + '<span class="sub">' + a.nAfter + ' rungt.</span>') + '</td><td class="num">' + (a.cost ? '~' + NF.format(Math.round(a.cost)) : '<span class="muted">0</span>') + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Turai, kai jo klubas žaidė, o jis ne. Prieš: vidurkis iki pertraukos. Po grįžimo: pirmų iki 3 rungtynių vidurkis. Kainavo: kiek FPTS savininkas maždaug neteko (vidurkis prieš pertrauką kart turai, kai žaidėjas priklausė kuriai nors komandai).</p></section>';
+}
+function costlyAbsences(){
+  var rows = [];
+  allPlayers().forEach(function(p){ absences(p).forEach(function(a){ if (a.cost >= 15) rows.push({p: p, a: a}); }); });
+  rows.sort(function(x, y){ return y.a.cost - x.a.cost; });
+  if (!rows.length) return '';
+  return sect('Brangiausiai kainavusios pertraukos', 'šį sezoną', '<div class="tbl ws"><table class="ag"><thead><tr><th>Žaidėjas</th><th>Turai</th><th class="num">Kainavo</th></tr></thead><tbody>' +
+    rows.slice(0, 12).map(function(z){ var a = z.a, ow = a.own.filter(function(o){ return o; }); return '<tr><td class="tm"><a class="cl" href="#zaidejas-' + z.p.id + '">' + esc(z.p.name) + '</a><span class="sub">' + esc(z.p.club) + (ow.length ? ' · ' + esc(M[ow[0]].first) : '') + '</span></td><td>' + a.from + (a.to > a.from ? '–' + a.to : '') + ' <span class="muted">(' + a.n + ')</span>' + (a.open ? ' <span class="tag out">tęsiasi</span>' : '') + '</td><td class="num"><b>~' + NF.format(Math.round(a.cost)) + '</b><span class="sub">' + (a.post == null ? 'dar negrįžo' : 'po ' + nf1(a.post) + ', prieš ' + nf1(a.pre)) + '</span></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Kainavo: žaidėjo vidurkis prieš pertrauką kart praleisti turai, kai jis priklausė lygos komandai. Po skaičiumi: pirmų iki 3 rungtynių po grįžimo vidurkis ir vidurkis prieš pertrauką.</p>');
+}
+function wrappedHtml(id){
+  var d = S.data, sc = d.rounds.map(function(r){ return {r: +r.round, s: r.scores[id], pl: r.places[id]}; }).filter(function(x){ return x.s != null; }); if (sc.length < 3) return '';
+  var best = sc.slice().sort(function(a, b){ return b.s - a.s; })[0], H = (d.hindsight[id] || []).slice().sort(function(a, b){ return b.lost - a.lost; })[0];
+  var tv = teamPlayersVal(id), fav = Object.keys(tv).map(function(k){ return tv[k]; }).sort(function(a, b){ return b[1] - a[1] || b[0] - a[0]; })[0];
+  var st = d.standings.filter(function(s){ return s.id === id; })[0], cd = coachData().filter(function(x){ return x.id === id; })[0];
+  var cards = [
+    ['Mano sezonas', st.pos + ' vieta', n(st.total) + ' FPTS po ' + d.rounds_played + ' turų'],
+    ['Geriausias momentas', n(best.s) + ' FPTS', best.r + ' turas, ' + best.pl + ' vieta ture'],
+    H ? ['Didžiausia klaida', '−' + NF.format(rnd2(H.lost)), H.r + ' turas: tiek taškų liko ant suolo ar per kapitoną'] : null,
+    fav ? ['Ištikimiausias žaidėjas', esc(fav[2].name), fav[1] + ' ' + plural(fav[1], 'turas', 'turai', 'turų') + ', ' + n(rnd2(fav[0])) + ' FPTS'] : null,
+    cd ? ['Trenerio pažymys', grade(cd.total) + ' ' + nf1(cd.total), 'sudėtis ' + nf1(cd.g_eff) + ', kapitonas ' + nf1(cd.g_cap) + ', mainai ' + nf1(cd.g_trade)] : null,
+    ['Turų pergalės', '' + st.wins, (st.wins ? st.wins * (d.prize_per_round || 0) + ' € prizų' : 'dar laukia pirmosios')]
+  ].filter(Boolean);
+  return '<section><h3 class="sect">Sezonas kortelėmis</h3><div class="wrp" style="--c:' + tcol(id) + '">' + cards.map(function(c, i){ return '<div class="wrp-c"><span class="wrp-k">' + (i + 1) + '/' + cards.length + ' · ' + c[0] + '</span><b>' + c[1] + '</b><span>' + c[2] + '</span>' + teamLogo(id, 34) + '</div>'; }).join('') + '</div><p class="note">Slink į šoną. Nuotraukos mygtuku viršuje gali išsaugoti visas korteles vienu paveikslėliu.</p></section>';
+}
+function whatIfSection(){
+  var d = S.data, R = d.rounds_played, r = S.wiR || R, t = S.wiT || myTeam() || d.standings[0].id, L = ((d.lineups[t] || {})[r] || []).filter(function(x){ return x.slot !== 'I'; });
+  var pi = S.wiP != null && S.wiP < L.length ? S.wiP : 0, x = L[pi], val = S.wiV != null ? S.wiV : (x ? x.pts : 0);
+  var h = '<div class="wi-f"><label class="lsel">Turas <select data-wi="r">' + (function(){ var o = ''; for (var i = R; i >= 1; i--) o += '<option value="' + i + '"' + (i === r ? ' selected' : '') + '>' + i + '</option>'; return o; })() + '</select></label>' +
+    '<label class="lsel">Komanda <select data-wi="t">' + d.standings.map(function(s){ return '<option value="' + s.id + '"' + (s.id === t ? ' selected' : '') + '>' + esc(M[s.id].first) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="lsel">Žaidėjas <select data-wi="p">' + L.map(function(z, i){ return '<option value="' + i + '"' + (i === pi ? ' selected' : '') + '>' + esc(z.name) + ' (' + (z.pts == null ? '–' : n(z.pts)) + ')</option>'; }).join('') + '</select></label>' +
+    '<label class="lsel">Taškai <input type="number" step="0.5" data-wi="v" value="' + val + '" style="width:80px"></label></div>';
+  if (!x) return '<section><h3 class="sect">O kas, jeigu</h3>' + h + '</section>';
+  var w = x.pts ? (x.counted || 0) / x.pts : (SLOT_W[x.slot] || 0), delta = (val - (x.pts || 0)) * w;
+  var rd = d.rounds.filter(function(z){ return +z.round === r; })[0], sc = {}; Object.keys(rd.scores).forEach(function(k){ sc[k] = rd.scores[k]; }); sc[t] += delta;
+  var pl = Object.keys(sc).sort(function(a, b){ return sc[b] - sc[a]; }), newPl = pl.indexOf(t) + 1;
+  var tot = {}; d.standings.forEach(function(s){ tot[s.id] = s.total; }); tot[t] += delta;
+  var st = Object.keys(tot).sort(function(a, b){ return tot[b] - tot[a]; }), newPos = st.indexOf(t) + 1, oldPos = d.standings.filter(function(s){ return s.id === t; })[0].pos;
+  h += '<div class="wi-res"><p class="data">' + esc(team(t)) + ' ' + r + ' ture būtų surinkęs <b>' + n(rnd2(rd.scores[t] + delta)) + '</b> vietoj ' + n(rd.scores[t]) + ' (' + plusN(delta) + ', ' + esc(x.name) + ' ' + SLOT_LT[x.slot].toLowerCase() + '). Turo vieta: <b>' + rd.places[t] + ' → ' + newPl + '</b>' + (newPl === 1 && rd.places[t] !== 1 ? ', būtų laimėjęs turo prizą' : rd.places[t] === 1 && newPl !== 1 ? ', būtų praradęs turo prizą' : '') + '. Dabar lentelėje būtų <b>' + newPos + '</b> vietoje (dabar ' + oldPos + ').</p></div>';
+  return '<section><h3 class="sect">O kas, jeigu</h3>' + h + '<p class="note">Pasirink turą, komandą ir žaidėją, įrašyk kitokius jo taškus. Taškai skaičiuojami pagal jo vietą sudėtyje tą turą (kapitonas dvigubai, suolas perpus, su panaudotomis kortomis).</p></section>';
+}
+function wiRefresh(only){ var el = document.getElementById('wi-box'); if (!el) return; if (only){ var t = document.createElement('div'); t.innerHTML = whatIfSection(); var a = el.querySelector('.wi-res'), b = t.querySelector('.wi-res'); if (a && b){ a.innerHTML = b.innerHTML; return; } } el.innerHTML = whatIfSection(); }
+document.addEventListener('change', function(e){ var s = e.target.closest && e.target.closest('[data-wi]'); if (!s) return; var k = s.getAttribute('data-wi');
+  if (k === 'r'){ S.wiR = +s.value; S.wiP = 0; S.wiV = null; } else if (k === 't'){ S.wiT = s.value; S.wiP = 0; S.wiV = null; } else if (k === 'p'){ S.wiP = +s.value; S.wiV = null; } else if (k === 'v'){ S.wiV = parseFloat(s.value) || 0; }
+  wiRefresh(k === 'v'); });
+document.addEventListener('input', function(e){ var s = e.target.closest && e.target.closest('[data-wi="v"]'); if (!s) return; S.wiV = parseFloat(s.value) || 0; wiRefresh(true); });
+
 function pageTradeCalc(){
   var R = EL().next_round;
   var h = '<p class="kicker">Lyga · <a href="#mainai">Visi mainai</a></p><h2 class="page">Mainų skaičiuoklė</h2><p class="deck">Pasirinkite dvi komandas ir pažymėkite, kuriuos žaidėjus kiekviena atiduoda. Pozicijos turi sutapti: gynėjas keičiamas tik į gynėją, puolėjas į puolėją, centras į centrą. Skaičiuoklė palygina abiejų komandų geriausias sudėtis prieš ir po mainų: kiek jos surinktų per turą likusį sezoną ir ' + R + ' ture.</p>';
@@ -6218,6 +6348,7 @@ function pagePlayer(pid){
   h += playerAnalysisHtml(p);
   h += typicalHtml(p);
   h += valueCurve(p);
+  h += injuryHistHtml(p);
   h += advHtml(p);
   h += '<section><h3 class="sect">FPTS per turus</h3><p class="legend"><span><i class="k-bar"></i>FPTS ture</span><span><i class="k-last"></i>' + d.rounds_played + ' turas</span><span><i class="k-avg"></i>vidurkis</span><span><i class="k-na"></i>nežaidė</span><span><i class="k-cap">K</i>kapitonas, ×2</span><span><i class="k-half"><b></b></i>ant suolo, pusė</span><span><i class="k-ho"></i>neaktyvus</span><span><i class="k-own"></i>kurio dalyvio komandoje buvo</span></p><div id="pc1" style="max-width:760px"></div></section>';
   h += '<section><h3 class="sect">Rungtynių statistika</h3>' + boxScore(p) + '</section>';
@@ -6498,6 +6629,7 @@ function labLineups(){
       var cell = function(k){ return '<td class="c"><span class="l5x ' + (c[k] >= 4 ? 'hot' : c[k] >= 2 ? 'ok' : c[k] === 1 ? 'lo' : 'bad') + '">' + c[k] + '</span></td>'; };
       return '<tr class="tcl" style="--c:' + tcol(t) + '">' + tmCell(t) + cell("G") + cell("F") + cell("C") + '<td>' + (weak.length ? '<span class="tag out">' + weak.map(function(k){ return POSNOM[k]; }).join(', ') + ': priklauso nuo vieno</span>' : '<span class="muted">subalansuota</span>') + '</td></tr>'; }).join('') +
     '</tbody></table></div><p class="note">Prognozė: tikėtini FPTS per turą likusį sezoną. Raudona žymė: šioje pozicijoje yra tik vienas ar nė vieno tvirto žaidėjo.</p>');
+  h += coachSection();
   return h;
 }
 
@@ -7902,7 +8034,7 @@ function pageHelp(){
   h += sect('Žodynėlis', GLOSSARY.length + ' terminai', '<dl class="gloss">' + GLOSSARY.map(function(z){ return '<dt>' + esc(z[0]) + '</dt><dd>' + esc(z[1]) + '</dd>'; }).join('') + '</dl>');
   return h;
 }
-var CHANGES = [["2026-12-04", "Mainai 2 už 2 skaičiuoklėje, dalyvio profilis ir tarpusavio dvikova komandų puslapiuose, turo eiga Turuose, žaidėjų vertės kreivė su pirk ir parduok signalu, mano komandos pokyčiai nuo paskutinio apsilankymo ir pranešimai."], ["2026-12-04", "Mano komandos įspėjimai pagrindiniame puslapyje, laisvųjų agentų Radaras, tvarkaraščio sunkumas 5 turams Eurolygos turo puslapyje, abiem naudingų mainų pasiūlymai skaičiuoklėje."], ["2026-12-04", "Gyvo turo kortelė perspėja, kai rungtynės jau baigėsi, bet jų taškai dar neįskaičiuoti."], ["2026-12-04", "Telefone: lentelė telpa į ekraną (pokytis po vieta, turo taškai po bendrais), pagrindinio puslapio rodikliai dviem stulpeliais."], ["2026-12-04", "Žaidėjų kortelėse ir puslapiuose žymė, kai šį turą nežais klubo lyderis, be kurio žaidėjas renka daugiau."], ["2026-12-04", "Analitikos Prognozėse lentelė Kas veikia, o kas ne: kurie dėsningumai pasitvirtina mūsų lygos FPTS."], ["2026-12-04", "Triuškinimo rizika perskaičiuota pagal mūsų lygos duomenis: favorito žaidėjams pliusas, autsaiderio minusas. Žaidėjų puslapiuose FPTS pergalėse ir pralaimėjimuose."], ["2026-12-04", "Eurolygos turo puslapyje Kas laimi, kai trūksta lyderio: komandos draugai, kurie be nežaidžiančio lyderio surenka daugiau. Rinkos dėsningumai patikrinti su mūsų lygos FPTS."], ["2026-12-04", "Žaidėjų puslapiuose Tipinės rungtynės (mediana, šuolio ir grįžimo perspėjimai), Eurolygos turo puslapyje Grįžta į rikiuotę."], ["2026-12-04", "Eurolygos turo puslapyje nauja skiltis Rinkos dėsningumai (dviguba savaitė, klubų namų foras, rungtynės su didesne ir mažesne taškų suma), Teisėjų analitikoje teisėjų ir taškų sumos testas."], ["2026-11-29", "Prognozės perdirbtos: sugrįžę po traumų žaidėjai nebebaudžiami už praleistas rungtynes, patyrę žaidėjai iš kitų lygų nebelaikomi naujokais, traumos grįžimo turas imamas iš aprašymo. Mainų skaičiuoklė skaičiuoja kiekvieną likusį turą atskirai ir rodo, kaip mainai pakeistų šansus laimėti lygą ir patekti į top 3."], ["2026-11-28", "AI asistentas (mygtukas „Klausk AI“): atsako apie žaidėjus, mainus, kapitonus, klubus ir Eurolygos istoriją, priima nuotraukas ir surenka naują informaciją komisarui. Žaidėjų, klubų ir komandų profiliai suskirstyti į skirtukus. 15 turo linijos, Eurolygos lentelės simuliacija, PIR lyderiai, rotacija ir FPTS išskaidymas atnaujinti po 14 turo. Laisvasis agentas siūlomas tik vienai komandai. Geresnis kontrastas ir nuorodos peržiūra."], ["2026-11-28", "Naujas prognozių modelis: išmokytas iš 9 Eurolygos sezonų (2016–2026) žaidėjų rungtynių žurnalų, vertina sezono vidurkį, formą, minutes, ankstesnius sezonus, amžių, namų ir išvykos rungtynes, varžovo gynybą, traumas ir tikimybę žaisti kiekviename likusiame ture. Istoriniame teste paklaida apie 13 % mažesnė nei imant sezono vidurkį. Mainų skaičiuoklė, patarimai ir koeficientai perskaičiuoti."], ["2026-11-14", "Programėlė telefonui ir kompiuteriui (įdiegiama iš savo adreso), apatinė skyrių juosta telefone, lygos veiklos srautas, nauji turo ir lentelės paveikslėliai, bendras turo ir lentelės paveikslėlis."], ["2026-11-12", "Galios reitingas su istorija, turo akimirkos pagrindiniame puslapyje, karštų naujienų juosta, stebimi žaidėjai, grafikų kūrėjas, apžvalgų numeriai ir skaitymo laikas, apžvalgos komandų puslapiuose, formos juosta."], ["2026-11-11", "Kitos lygos: paraiška vienos nuorodos ir kelių klausimų pagrindu, užšifruotos lygos ir lygų perjungiklis (kiekviena lyga matoma tik su jos kodu)."], ["2026-11-11", "Paieškoje rasi istorinius žaidėjus, klubus ir komandų sezonus; nauji klubų visų laikų profiliai."], ["2026-11-11", "Visų Eurolygos rungtynių nuo 2000–2001 sezono žurnalai per fantasy prizmę: kiekvienų rungtynių puslapis su FPTS, sezonų ir komandų rungtynių sąrašai, žaidėjų rungtynių žurnalai ir visų laikų rekordai."], ["2026-11-11", "Istorijos žaidėjų profiliuose trūkstama šalis, ūgis ir gimimo data papildyti iš Vikipedijos, pridėtos nuorodos į Vikipedijos straipsnius."], ["2026-11-11", "Istorijoje: kiekvieno sezono komandų puslapiai su visa sudėtimi, 3 079 žaidėjų profiliai su nuotraukomis ir MyTeam kortelėmis, klubų logotipai."], ["2026-11-11", "Eurolygos istorija nuo 2000–2001 sezono per fantasy prizmę (Sofascore), karjeros lentelės žaidėjų puslapiuose."], ["2026-11-11", "Analitikoje: skilčių juosta kiekviename skirtuke ir „Visos skiltys“ su paieška per visus skirtukus."], ["2026-11-11", "Atviros lažybos su gyva tikimybe; Analitikos skirtukų juosta vėl telpa į rėmelį."], ["2026-11-11", "Sudėties patikra, statistikos kategorijos, sezono rekordai ir Survivor, ženkliukai lentelėje, žaidimai ir spėjimai, drafto rekordai, FPTS išskaidymas žaidėjų puslapiuose."], ["2026-11-11", "Įmokos (po 150 €) ir sezono prizai (400, 230, 110 €) pinigų balanse, taisyklėse ir koeficientuose."], ["2026-11-11", "Eurolygos lentelės prognozė, rungtynių linijos, klubų kelionės ir statistika, PIR lyderiai, daugiau koeficientų rinkų, pinigų skiltis, apžvalgų turinys ir nuorodos į pastraipas, pagalbos, „Apie“ ir šis puslapis."], ["2026-11-11", "Prognozės perskaičiuotos su visu Eurolygos tvarkaraščiu; išbandyti teisėjų ir žaidėjų sąveikos priedai."], ["2026-11-10", "Teisėjų poveikio modelis, žaidėjų sąveikos aikštėje modelis, Triple Captain ir Bench Boost planas, lygos pokalbis."], ["2026-11-09", "Paieška, lygos logotipas, analitikos skyrius su dešimtimis naujų lentelių."], ["2026-11-08", "Atšaukti mainai paslėpti, atnaujintas traumų ir mainų puslapių dizainas."]];
+var CHANGES = [["2026-12-04", "Kelias į prizus (Analitika, Sezonas), Trenerio įvertinimas (Analitika, Sudėtys), komandų priklausomybė nuo klubų, sezonas kortelėmis komandų puslapiuose, praleistos rungtynės ir brangiausios pertraukos, O kas, jeigu simuliatorius Turuose."], ["2026-12-04", "Mainai 2 už 2 skaičiuoklėje, dalyvio profilis ir tarpusavio dvikova komandų puslapiuose, turo eiga Turuose, žaidėjų vertės kreivė su pirk ir parduok signalu, mano komandos pokyčiai nuo paskutinio apsilankymo ir pranešimai."], ["2026-12-04", "Mano komandos įspėjimai pagrindiniame puslapyje, laisvųjų agentų Radaras, tvarkaraščio sunkumas 5 turams Eurolygos turo puslapyje, abiem naudingų mainų pasiūlymai skaičiuoklėje."], ["2026-12-04", "Gyvo turo kortelė perspėja, kai rungtynės jau baigėsi, bet jų taškai dar neįskaičiuoti."], ["2026-12-04", "Telefone: lentelė telpa į ekraną (pokytis po vieta, turo taškai po bendrais), pagrindinio puslapio rodikliai dviem stulpeliais."], ["2026-12-04", "Žaidėjų kortelėse ir puslapiuose žymė, kai šį turą nežais klubo lyderis, be kurio žaidėjas renka daugiau."], ["2026-12-04", "Analitikos Prognozėse lentelė Kas veikia, o kas ne: kurie dėsningumai pasitvirtina mūsų lygos FPTS."], ["2026-12-04", "Triuškinimo rizika perskaičiuota pagal mūsų lygos duomenis: favorito žaidėjams pliusas, autsaiderio minusas. Žaidėjų puslapiuose FPTS pergalėse ir pralaimėjimuose."], ["2026-12-04", "Eurolygos turo puslapyje Kas laimi, kai trūksta lyderio: komandos draugai, kurie be nežaidžiančio lyderio surenka daugiau. Rinkos dėsningumai patikrinti su mūsų lygos FPTS."], ["2026-12-04", "Žaidėjų puslapiuose Tipinės rungtynės (mediana, šuolio ir grįžimo perspėjimai), Eurolygos turo puslapyje Grįžta į rikiuotę."], ["2026-12-04", "Eurolygos turo puslapyje nauja skiltis Rinkos dėsningumai (dviguba savaitė, klubų namų foras, rungtynės su didesne ir mažesne taškų suma), Teisėjų analitikoje teisėjų ir taškų sumos testas."], ["2026-11-29", "Prognozės perdirbtos: sugrįžę po traumų žaidėjai nebebaudžiami už praleistas rungtynes, patyrę žaidėjai iš kitų lygų nebelaikomi naujokais, traumos grįžimo turas imamas iš aprašymo. Mainų skaičiuoklė skaičiuoja kiekvieną likusį turą atskirai ir rodo, kaip mainai pakeistų šansus laimėti lygą ir patekti į top 3."], ["2026-11-28", "AI asistentas (mygtukas „Klausk AI“): atsako apie žaidėjus, mainus, kapitonus, klubus ir Eurolygos istoriją, priima nuotraukas ir surenka naują informaciją komisarui. Žaidėjų, klubų ir komandų profiliai suskirstyti į skirtukus. 15 turo linijos, Eurolygos lentelės simuliacija, PIR lyderiai, rotacija ir FPTS išskaidymas atnaujinti po 14 turo. Laisvasis agentas siūlomas tik vienai komandai. Geresnis kontrastas ir nuorodos peržiūra."], ["2026-11-28", "Naujas prognozių modelis: išmokytas iš 9 Eurolygos sezonų (2016–2026) žaidėjų rungtynių žurnalų, vertina sezono vidurkį, formą, minutes, ankstesnius sezonus, amžių, namų ir išvykos rungtynes, varžovo gynybą, traumas ir tikimybę žaisti kiekviename likusiame ture. Istoriniame teste paklaida apie 13 % mažesnė nei imant sezono vidurkį. Mainų skaičiuoklė, patarimai ir koeficientai perskaičiuoti."], ["2026-11-14", "Programėlė telefonui ir kompiuteriui (įdiegiama iš savo adreso), apatinė skyrių juosta telefone, lygos veiklos srautas, nauji turo ir lentelės paveikslėliai, bendras turo ir lentelės paveikslėlis."], ["2026-11-12", "Galios reitingas su istorija, turo akimirkos pagrindiniame puslapyje, karštų naujienų juosta, stebimi žaidėjai, grafikų kūrėjas, apžvalgų numeriai ir skaitymo laikas, apžvalgos komandų puslapiuose, formos juosta."], ["2026-11-11", "Kitos lygos: paraiška vienos nuorodos ir kelių klausimų pagrindu, užšifruotos lygos ir lygų perjungiklis (kiekviena lyga matoma tik su jos kodu)."], ["2026-11-11", "Paieškoje rasi istorinius žaidėjus, klubus ir komandų sezonus; nauji klubų visų laikų profiliai."], ["2026-11-11", "Visų Eurolygos rungtynių nuo 2000–2001 sezono žurnalai per fantasy prizmę: kiekvienų rungtynių puslapis su FPTS, sezonų ir komandų rungtynių sąrašai, žaidėjų rungtynių žurnalai ir visų laikų rekordai."], ["2026-11-11", "Istorijos žaidėjų profiliuose trūkstama šalis, ūgis ir gimimo data papildyti iš Vikipedijos, pridėtos nuorodos į Vikipedijos straipsnius."], ["2026-11-11", "Istorijoje: kiekvieno sezono komandų puslapiai su visa sudėtimi, 3 079 žaidėjų profiliai su nuotraukomis ir MyTeam kortelėmis, klubų logotipai."], ["2026-11-11", "Eurolygos istorija nuo 2000–2001 sezono per fantasy prizmę (Sofascore), karjeros lentelės žaidėjų puslapiuose."], ["2026-11-11", "Analitikoje: skilčių juosta kiekviename skirtuke ir „Visos skiltys“ su paieška per visus skirtukus."], ["2026-11-11", "Atviros lažybos su gyva tikimybe; Analitikos skirtukų juosta vėl telpa į rėmelį."], ["2026-11-11", "Sudėties patikra, statistikos kategorijos, sezono rekordai ir Survivor, ženkliukai lentelėje, žaidimai ir spėjimai, drafto rekordai, FPTS išskaidymas žaidėjų puslapiuose."], ["2026-11-11", "Įmokos (po 150 €) ir sezono prizai (400, 230, 110 €) pinigų balanse, taisyklėse ir koeficientuose."], ["2026-11-11", "Eurolygos lentelės prognozė, rungtynių linijos, klubų kelionės ir statistika, PIR lyderiai, daugiau koeficientų rinkų, pinigų skiltis, apžvalgų turinys ir nuorodos į pastraipas, pagalbos, „Apie“ ir šis puslapis."], ["2026-11-11", "Prognozės perskaičiuotos su visu Eurolygos tvarkaraščiu; išbandyti teisėjų ir žaidėjų sąveikos priedai."], ["2026-11-10", "Teisėjų poveikio modelis, žaidėjų sąveikos aikštėje modelis, Triple Captain ir Bench Boost planas, lygos pokalbis."], ["2026-11-09", "Paieška, lygos logotipas, analitikos skyrius su dešimtimis naujų lentelių."], ["2026-11-08", "Atšaukti mainai paslėpti, atnaujintas traumų ir mainų puslapių dizainas."]];
 var PLANNED = ["Komentarai, reakcijos ir balsavimai po apžvalgomis (reikia bendros duomenų bazės, kurios vieša svetainė dabar neturi).", "Virtualios lažybos su kreditais ir rungtynių spėjimų konkursas tarp narių.", "Vadybininkų profiliai su mėgstamu klubu ir šūkiu (laukiame narių atsakymų).", "Pusės sezono ir sezono pabaigos apžvalgų archyvas.", "Lygos taisyklių pakeitimų istorija ir ginčų sprendimo tvarka (komisaro sprendimai)."];
 function pageChanges(){
   var h = '<p class="kicker">Svetainė · versija ' + SITE_VER + '</p><h2 class="page">Kas naujo</h2><p class="deck">Svetainės atnaujinimų žurnalas ir planuojami dalykai.</p>';
@@ -8754,6 +8886,7 @@ function labStand(){
   var alive = ids.slice(), out = [];
   rs.forEach(function(r){ if (alive.length <= 1) return; var lo = alive.slice().sort(function(a, b){ return r.scores[a] - r.scores[b]; })[0]; out.push([r.round, lo, r.scores[lo]]); alive = alive.filter(function(t){ return t !== lo; }); });
   h += sect('Survivor', 'kiekvieną turą iškrenta žemiausias iš likusių', '<ol class="tdl">' + out.map(function(z){ return '<li>' + z[0] + ' turas: iškrito ' + teamLink(z[1]) + ' (' + NF.format(z[2]) + ')</li>'; }).join('') + '</ol><p class="data">Dar žaidžia: ' + alive.map(function(t){ return teamLink(t); }).join(', ') + '.</p>');
+  h += prizePath();
   return h;
 }
 /* standings badges */
