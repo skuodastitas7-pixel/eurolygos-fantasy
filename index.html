@@ -1870,6 +1870,7 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 #view .scol > h3.sect:has(> .csvb):has(> .snapb){padding-right:150px}
 #view .scol > h3.sect > .anch{right:70px}#view .scol > h3.sect:has(> .csvb) > .anch{right:128px}
 @media (hover:none){#view .scol > h3.sect:has(> .snapb){padding-right:70px}#view .scol > h3.sect:has(> .csvb):has(> .snapb){padding-right:128px}#view .scol > h3.sect:has(> .snapb)::after{right:48px}#view .scol > h3.sect:has(> .csvb):has(> .snapb)::after{right:106px}}
+.pc .bar.lv{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2;animation:lvP 1.6s ease-in-out infinite}@keyframes lvP{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.pc .bar.lv{animation:none}}
 </style>
 </head>
 <body>
@@ -2570,7 +2571,7 @@ function faTable(){
 function plink(name, club){ var p = PKEY[name + "|" + club]; return p ? '<a class="cl" href="#zaidejas-' + p.id + '">' + esc(name) + '</a>' : esc(name); }
 function rlink(r, id, txt, cls){ return '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="#turas-' + r + '-' + id + '">' + txt + '</a>'; }
 function rnd2(x){ return Math.round(x * 100 + 1e-6) / 100; }
-function hasBB(id, r){ return S.data.specials.some(function(x){ return x.card === "Bench Boost" && x.team === id && x.round === r; }); }
+function hasBB(id, r){ var L = typeof liveData === 'function' ? liveData() : null; if (L && L.round === r && L.teams[id] && L.teams[id].bb) return true; return S.data.specials.some(function(x){ return x.card === "Bench Boost" && x.team === id && x.round === r; }); }
 function multOf(sl, bb){ return {S:1, C:2, T:3, B6:1, B:bb ? 1 : 0.5, I:0}[sl]; }
 function pct(m){ return Math.round(m * 100) + " %"; }
 function slotTxt(o, sl, r){ return {S:"startinis penketas", C:"kapitonas, ×2", T:"Triple Captain, ×3", B6:"6th man, 100 %", B:hasBB(o, r) ? "suolas, Bench Boost" : "suolas, 50 %", I:"neaktyvus"}[sl] || ""; }
@@ -3652,6 +3653,13 @@ function ownRuns(own){
 }
 function ownName(o){ return o ? M[o].first : "laisvasis agentas"; }
 var PLB = {lo: -10, hi: 60, h: 236, ml: 24, mr: 6, mt: 22, mb: 36};
+/* gyvas turas: žaidėjų grafikuose pridedamas vykstančio turo stulpelis tiems, kurių klubas jau sužaidė */
+function liveExt(p){
+  var L = liveData(), e = L && L.pl && L.pl[p.id]; if (!e || p.pts.length !== S.data.rounds_played) return p;
+  var q = Object.create(p), sl = e[2], m = sl ? multOf(sl, sl === 'B' && L.teams[e[1]] && L.teams[e[1]].bb) : 0;
+  q.pts = p.pts.concat([e[0]]); q.own = p.own.concat([e[1]]); q.slot = p.slot.concat([sl]); q.cnt = (p.cnt || []).concat([e[0] == null ? null : Math.round(e[0] * m * 100) / 100]);
+  q._live = p.pts.length; return q;
+}
 function chartSvg(p, w, key, big){
   var G = big ? PLB : PL;
   var pw = w - G.ml - G.mr, ph = G.h - G.mt - G.mb, slot = pw / p.pts.length, bw = Math.max(5, Math.min(big ? 30 : 16, slot * 0.62));
@@ -3673,7 +3681,7 @@ function chartSvg(p, w, key, big){
     s += '<g data-r="' + k + '">';
     if (v == null){ s += '<rect class="na" x="' + f(x0) + '" y="' + f(y(0) - 1) + '" width="' + f(bw) + '" height="2"/>'; }
     else {
-      var cls = 'bar' + (k === last ? ' last' : ''), y0 = y(0), yv = y(v), oc = p.own[k] ? tcol(p.own[k]) : '#94a3b8';
+      var cls = 'bar' + (k === last ? ' last' : '') + (k === p._live ? ' lv' : ''), y0 = y(0), yv = y(v), oc = p.own[k] ? tcol(p.own[k]) : '#94a3b8';
       s += '<g style="--oc:' + oc + '">';
       if (mk === "h" || mk === "i"){
         var yc = mk === "h" ? y(v / 2) : y0;
@@ -3767,13 +3775,13 @@ function cardInner(el, cols){
   el.removeChild(sec); return Math.floor(w);
 }
 function plCard(p, cw, o, rank){
-  var key = S.plist.length, fm = formOf(p, plFilter().win);
-  S.plist.push(p);
+  var key = S.plist.length, fm = formOf(p, plFilter().win), px = liveExt(p);
+  S.plist.push(px);
   var ov = ovrTable()[p.id] || 60, tr = tierOf(ov);
   return '<div class="pcard pcx t-' + tr[1] + '"><span class="pcx-ovr" title="Reitingas: ' + tr[2] + '">' + ov + '</span><h4>' + (o.rank ? '<span class="rk">' + rank + '.</span>' : '') + '<a href="#zaidejas-' + p.id + '">' + esc(p.name) + '</a>' + (p.status ? '<span class="tag' + (p.status === "out" ? ' out' : '') + '">' + STATUS[p.status] + '</span>' : '') + '</h4>' +
     '<p class="meta"><span' + clubTitle(p.club) + '>' + esc(p.club) + '</span> · ' + POS[p.pos] + (o.owner ? ' · <span title="' + esc(team(p.cur)) + '">' + esc(M[p.cur].first) + '</span>' : '') + '<br>' +
     (p.avg == null ? 'Šiame sezone dar nežaidė' : 'Vid. <b>' + NF1.format(p.avg) + '</b> · ' + (o.form && fm != null ? 'forma <b>' + NF1.format(fm) + '</b> · ' : '') + 'iš viso <b>' + NF.format(p.total) + '</b> · ' + p.gp + ' ' + plural(p.gp, 'rungtynės', 'rungtynės', 'rungtynių')) + '</p>' +
-    chartSvg(p, cw - 30, key) + '</div>';
+    chartSvg(px, cw - 30, key) + '</div>';
 }
 function rkRank(i){ return '<td class="c"><span class="rk' + (i < 3 ? ' t' + (i + 1) : '') + '">' + (i + 1) + '</span></td>'; }
 function rkPts(v, avg){ if (v == null) return '<td class="c"><span class="l5x na">·</span></td>'; var c = v >= 30 ? 'hot' : v >= 20 ? 'ok' : v < 10 ? 'bad' : 'lo'; return '<td class="c"><span class="l5x ' + c + '">' + NF.format(v) + '</span></td>'; }
@@ -3857,7 +3865,7 @@ function drawPlayers(){
     lastOwn.forEach(function(x){ x.classList.add("on"); });
     tip.textContent = "";
     var v = p.pts[k], o = p.own[k], mk = markOf(p, k), head = document.createElement("span"), val = document.createElement("b"), ow = document.createElement("span");
-    head.textContent = p.name + " · " + (k + 1) + " turas";
+    head.textContent = p.name + " · " + (k + 1) + " turas" + (k === p._live ? " (vyksta)" : "");
     val.textContent = v == null ? "nežaidė" : NF.format(v) + " FPTS";
     ow.className = "o";
     ow.textContent = o ? genitive(o) + " komandoje · " + slotTxt(o, p.slot[k], k + 1) : "laisvasis agentas";
@@ -5801,7 +5809,7 @@ function pagePlayer(pid){
 function drawPlayer(){
   var el = document.getElementById("pc1"); if (!el || !S.data) return;
   var p = PIDX[current().slice(9)]; if (!p) return;
-  S.plist = [p];
+  p = liveExt(p); S.plist = [p];
   el.innerHTML = chartSvg(p, Math.max(280, Math.min(760, Math.round(el.clientWidth || 600))), 0, true);
 }
 
