@@ -7604,7 +7604,7 @@ function settingsApply(){
 var PP_CFG = {
   zaidejas: [["apz", "Apžvalga", /Fantasy analiz|FPTS per turus/], ["stat", "Statistika", /Pažangi|Rungtynių statistika|išskaidymas/], ["turai", "Turai", /Kiekvienas turas|Kiek atnešė|Ėjimai/], ["karj", "Karjera", /karjera|sezon/i]],
   klubas: [["apz", "Apžvalga", /Fantasy analiz|Traum/], ["zaid", "Žaidėjai", /žaidėjai fantasy lygoje|Rotacija|gylis|taškai per turus/i], ["rung", "Rungtynės", /Rezultatai|tvarkaraštis|Tarpusavio/i]],
-  komanda: [["apz", "Apžvalga", /kortelės|Vieta ir taškai|Koeficientai/], ["sud", "Sudėtis", /Patarimai|^Sudėtis|Kapitonai/], ["ej", "Ėjimai", /Specialūs|Drafto|Mainai|Laisvieji/], ["apzv", "Apžvalgos", /Apžvalg/]]
+  komanda: [["sud", "Sudėtis", /kortelės|Vieta ir taškai|Koeficientai|Patarimai|^Sudėtis|Kapitonai|gyvai/], ["ej", "Ėjimai", /Specialūs|Drafto|Mainai|Laisvieji/], ["apzv", "Apžvalgos", /Apžvalg/]]
 };
 function ppKind(){ var r = current(); return r.indexOf('zaidejas-') === 0 ? 'zaidejas' : r.indexOf('klubas-') === 0 ? 'klubas' : r.indexOf('komanda-') === 0 ? 'komanda' : null; }
 function ppTab(el, cfg){ var h = el.querySelector('h3.sect'), t = h ? secTitle(h).trim() : ''; for (var i = 0; i < cfg.length; i++) if (cfg[i][2].test(t)) return cfg[i][0]; return cfg[0][0]; }
