@@ -1898,14 +1898,6 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 .cbp .cv{font-size:12px;min-width:36px;text-align:center}
 .cbp.dim .cv{background:#475569}
 @media (max-width:420px){.cpl{width:30%}.cpl .cnm{font-size:11.5px;padding:3px 6px}.cpl .cph .pphoto{width:52px!important;height:52px!important}}
-.plbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:4px 0 12px}
-.plck{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:12px;font-weight:600;cursor:pointer}.plck input{width:18px;height:18px;accent-color:var(--cv-v)}.plck.off{opacity:.55;cursor:not-allowed}
-.plerr{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid #ef4444;background:color-mix(in srgb,#ef4444 12%,transparent);font-weight:600}
-.plsel{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:600 14px/1 var(--f-data,inherit)}
-.pltb tr.plch td{background:color-mix(in srgb,var(--cv-v) 10%,transparent)}
-.pldiff{margin:14px 0 6px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--cv-v) 35%,var(--rule));background:color-mix(in srgb,var(--cv-v) 7%,var(--card))}
-.pldiff ul{margin:8px 0 12px;padding-left:20px}.pldiff li{margin:3px 0}
-.plbtn{display:flex;flex-wrap:wrap;gap:10px}.pbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:700 14px/1 var(--f-data,inherit);text-decoration:none;cursor:pointer}.pbtn.pri{background:var(--cv-v);border-color:var(--cv-v);color:#fff}
 </style>
 </head>
 <body>
@@ -4031,7 +4023,7 @@ function pageTeam(id){
   h += '<section><h3 class="sect">Vieta ir taškai kiekviename ture</h3><p class="legend"><span><i class="k-bar"></i>Taškai, virš stulpelio vieta</span><span><i class="k-w"></i>Turo pergalė</span><span><i class="k-avg"></i>Lygos vidurkis</span></p><div id="trc" class="chart" data-id="' + id + '"></div><div class="rounds-row">';
   d.rounds.forEach(function(r){ var p = r.places[id]; if (p == null) return; h += '<a href="#turas-' + r.round + '-' + id + '" aria-label="' + r.round + ' turas: ' + p + ' vieta, ' + n(r.scores[id]) + ' FPTS"><span class="' + (p === 1 ? 'cell1' : p === 10 ? 'cell10' : '') + '"><i>' + r.round + ' t.</i>' + p + '<small>' + n(r.scores[id]) + '</small></span></a>'; });
   h += '</div><p class="note">Paspaudus turą atsidaro jo išklotinė: kiek atnešė kiekvienas žaidėjas.</p></section>';
-  h += adviceHtml(id) + planHtml(id);
+  h += adviceHtml(id);
   h += '<div class="cols-even"><section><h3 class="sect">Sudėtis <small>' + ltDate(d.updated) + '</small></h3>' + rosterTable(id) + '</section>';
   var lr = lineupRounds(id), cur = lr.indexOf(S.lr[id]) >= 0 ? S.lr[id] : lr[lr.length-1];
   h += '<section><h3 class="sect">Sudėtis ture <small id="lu-sub">' + esc(lineupSub(id, cur)) + '</small></h3>';
@@ -5378,82 +5370,6 @@ function luView(){ return S.luv === 'tbl' ? 'tbl' : 'court'; }
 function luToggle(){ var v = luView(); return '<div class="toggles lutg" role="group" aria-label="Sudėties vaizdas"><button type="button" class="tog' + (v === 'court' ? ' on' : '') + '" aria-pressed="' + (v === 'court') + '" data-luv="court">Aikštė</button><button type="button" class="tog' + (v === 'tbl' ? ' on' : '') + '" aria-pressed="' + (v === 'tbl') + '" data-luv="tbl">Lentelė</button></div>'; }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-luv]'); if (!b) return; S.luv = b.getAttribute('data-luv'); try { localStorage.setItem('luv', S.luv); } catch (er){} render(true); });
 try { S.luv = localStorage.getItem('luv') || 'court'; } catch (er){}
-/* ===== Sudėties planuoklis: susidėlioji sudėtį ir kortas, matai prognozę, pakeitimus atlieki BasketNews ===== */
-var BN_URL = 'https://fantasy.basketnews.com/';
-var PL_SL = [['C', 'Kapitonas'], ['S', 'Startas'], ['B6', '6th man'], ['B', 'Suolas'], ['I', 'Neaktyvus']];
-function planKey(id){ return 'plan-' + (LG.cur || 'main') + '-' + id + '-' + EL().next_round; }
-function planLast(id){
-  var L = liveData(), rows = L && L.teams[id] ? L.teams[id].rows : (S.data.lineups[id] || {})[String(S.data.rounds_played)] || [], o = {};
-  rows.forEach(function(r){ var p = luPlayer(r.name, r.club); if (p) o[p.id] = r.slot === 'T' ? 'C' : r.slot; });
-  return o;
-}
-function planGet(id){
-  S.plan = S.plan || {};
-  if (!S.plan[id]){ var v = null; try { v = JSON.parse(localStorage.getItem(planKey(id)) || 'null'); } catch (e){}
-    var ad = S.data.advice[id]; S.plan[id] = v || {slots: Object.assign({}, ad.slots), tc: false, bb: false}; }
-  var P = S.plan[id]; S.data.rosters[id].forEach(function(p){ if (!P.slots[p.id]) P.slots[p.id] = 'I'; });
-  Object.keys(P.slots).forEach(function(k){ if (!S.data.rosters[id].some(function(p){ return p.id === k; })) delete P.slots[k]; });
-  return P;
-}
-function planSave(id){ try { localStorage.setItem(planKey(id), JSON.stringify(S.plan[id])); } catch (e){} }
-function planCheck(id, P){
-  var c = {C: 0, S: 0, B6: 0, B: 0, I: 0}, pos = {}, err = [];
-  S.data.rosters[id].forEach(function(p){ var s = P.slots[p.id]; c[s]++; if (s === 'C' || s === 'S') pos[p.pos] = 1; });
-  if (c.C !== 1) err.push('Reikia lygiai vieno kapitono (dabar ' + c.C + ').');
-  if (c.C + c.S !== 5) err.push('Startiniame penkete turi būti 5 žaidėjai su kapitonu (dabar ' + (c.C + c.S) + ').');
-  if (!(pos.G && pos.F && pos.C)) err.push('Startiniame penkete reikia bent vieno gynėjo, puolėjo ir centro.');
-  if (c.B6 !== 1) err.push('Reikia lygiai vieno 6th man (dabar ' + c.B6 + ').');
-  if (c.B6 + c.B !== 5) err.push('Suole turi būti 5 žaidėjai su 6th man (dabar ' + (c.B6 + c.B) + ').');
-  return err;
-}
-function planHtml(id){
-  var d = S.data, ad = d.advice && d.advice[id]; if (!ad || !d.rosters[id]) return '';
-  var A = analysis(), P = planGet(id), err = planCheck(id, P), last = planLast(id), R = EL().next_round, tot = 0;
-  var mult = function(s){ return s === 'C' ? (P.tc ? 3 : 2) : s === 'S' || s === 'B6' ? 1 : s === 'B' ? (P.bb ? 1 : 0.5) : 0; };
-  var list = d.rosters[id].slice().sort(function(a, b){ return SLOT_ORD.indexOf(P.slots[a.id]) - SLOT_ORD.indexOf(P.slots[b.id]) || A.P[b.id].proj - A.P[a.id].proj; });
-  list.forEach(function(p){ tot += A.P[p.id].proj * mult(P.slots[p.id]); });
-  tot += (P.tc && !ad.tc_free ? 0 : 0);
-  var h = '<section id="planuoklis"><h3 class="sect">Sudėties planuoklis <small>' + R + ' turas · pakeitimus patvirtini BasketNews</small></h3>';
-  h += '<div class="plbar"><div class="toggles"><button type="button" class="tog" data-plset="opt">Optimali sudėtis</button><button type="button" class="tog" data-plset="last">' + (liveData() ? 'Dabartinė BasketNews' : 'Paskutinio turo') + '</button></div>' +
-    '<label class="plck' + (ad.tc_free ? '' : ' off') + '"><input type="checkbox" data-plcard="tc"' + (P.tc ? ' checked' : '') + (ad.tc_free ? '' : ' disabled') + '> Triple Captain' + (ad.tc_free ? '' : ' (panaudota)') + '</label>' +
-    '<label class="plck' + (ad.bb_free ? '' : ' off') + '"><input type="checkbox" data-plcard="bb"' + (P.bb ? ' checked' : '') + (ad.bb_free ? '' : ' disabled') + '> Bench Boost' + (ad.bb_free ? '' : ' (panaudota)') + '</label></div>';
-  h += '<dl class="strip an"><div><dt>Tavo plano prognozė</dt><dd>' + nf1(tot) + ' <small>FPTS</small></dd></div><div><dt>Optimali sudėtis</dt><dd>' + nf1(ad.next) + ' <small>' + (tot >= ad.next - 0.05 ? 'tiek pat' : 'tu ' + plusN(tot - ad.next)) + '</small></dd></div></dl>';
-  if (err.length) h += '<p class="plerr" role="alert">' + err.map(esc).join(' ') + '</p>';
-  h += luCourt(list.map(function(p){ var s = P.slots[p.id], a = A.P[p.id]; return {p: p, name: p.name, club: p.club, pos: p.pos, slot: s === 'C' && P.tc ? 'T' : s, val: nf1(a.proj * mult(s)), sub: a.q < 0.995 ? 'žais ' + Math.round(a.q * 100) + ' %' : '', dim: s === 'I'}; }), {bb: P.bb});
-  h += '<div class="tbl"><table class="ag pltb"><thead><tr><th>Žaidėjas</th><th>Vieta</th><th class="num">Prognozė</th><th class="num">Įskaitoma</th></tr></thead><tbody>' + list.map(function(p){
-    var s = P.slots[p.id], a = A.P[p.id], ch = last[p.id] && last[p.id] !== s;
-    return '<tr' + (ch ? ' class="plch"' : '') + '><td class="tm"><a class="cl" href="#zaidejas-' + p.id + '">' + esc(p.name) + '</a><span class="sub">' + esc(p.club) + ' · ' + POS[p.pos] + '</span></td><td><select class="plsel" data-pls="' + p.id + '" aria-label="' + esc(p.name) + ' vieta">' + PL_SL.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === s ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td><td class="num">' + nf1(a.proj) + '</td><td class="num"><b>' + nf1(a.proj * mult(s)) + '</b></td></tr>';
-  }).join('') + '</tbody></table></div>';
-  var nm = {}; d.rosters[id].forEach(function(p){ nm[p.id] = p.name; });
-  var chg = [], capNew = null, capOld = null;
-  d.rosters[id].forEach(function(p){ var a = last[p.id], b = P.slots[p.id]; if (b === 'C') capNew = p.id; if (a === 'C') capOld = p.id; if (a && a !== b && b !== 'C' && !(a === 'C' && b === 'S')) chg.push(p.name + ': ' + SLOT_LT[a] + ' → ' + SLOT_LT[b]); });
-  if (capNew !== capOld && capNew) chg.unshift('Kapitonas: ' + nm[capNew] + (capOld ? ' (vietoj ' + nm[capOld] + ')' : '') + (last[capNew] && last[capNew] !== 'S' ? ', iš ' + SLOT_LT[last[capNew]].toLowerCase() + ' į startą' : ''));
-  if (P.tc) chg.push('Įjungti Triple Captain'); if (P.bb) chg.push('Įjungti Bench Boost');
-  var txt = (S.data.managers.filter(function(m){ return m.id === id; })[0] || {}).team + ', ' + R + ' turas. ' + (chg.length ? 'Pakeisti BasketNews: ' + chg.join('; ') + '.' : 'Pakeitimų nereikia.');
-  h += '<div class="pldiff"><b>Ką pakeisti BasketNews</b>' + (chg.length ? '<ul>' + chg.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Tavo planas sutampa su ' + (liveData() ? 'dabartine' : 'paskutinio turo') + ' sudėtimi.</p>') +
-    '<div class="plbtn"><button type="button" class="pbtn" data-plcopy="' + esc(txt) + '">Kopijuoti planą</button><a class="pbtn pri" href="' + BN_URL + '" target="_blank" rel="noopener">Atidaryti BasketNews ↗</a></div></div>';
-  h += '<p class="note">Planas išsaugomas tik šioje naršyklėje. Svetainė BasketNews nieko nekeičia: pakeitimus atlieki pats savo paskyroje. Prognozė: žaidėjo ' + R + ' turo prognozė su vietos daugikliu (kapitonas ×2, su Triple Captain ×3, suolas ×0,5, su Bench Boost ×1).</p></section>';
-  return h;
-}
-function planRedraw(id){ var el = document.getElementById('planuoklis'); if (!el) return; var t = document.createElement('div'); t.innerHTML = planHtml(id); el.replaceWith(t.firstChild); try { snapInit(); } catch (e){} }
-function planTeam(){ var r = current(); return r.indexOf('komanda-') === 0 ? r.slice(8) : null; }
-document.addEventListener('change', function(e){
-  var t = e.target, id = planTeam(); if (!id || !t.closest || !t.closest('#planuoklis')) return;
-  var P = planGet(id);
-  if (t.hasAttribute('data-pls')){ var pid = t.getAttribute('data-pls'), v = t.value;
-    if (v === 'C') Object.keys(P.slots).forEach(function(k){ if (P.slots[k] === 'C') P.slots[k] = 'S'; });
-    if (v === 'B6') Object.keys(P.slots).forEach(function(k){ if (P.slots[k] === 'B6') P.slots[k] = 'B'; });
-    P.slots[pid] = v; }
-  if (t.hasAttribute('data-plcard')) P[t.getAttribute('data-plcard')] = t.checked;
-  planSave(id); planRedraw(id);
-});
-document.addEventListener('click', function(e){
-  var b = e.target.closest && e.target.closest('[data-plset],[data-plcopy]'), id = planTeam(); if (!b || !id) return;
-  if (b.hasAttribute('data-plcopy')){ var txt = b.getAttribute('data-plcopy'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ snapToast('Planas nukopijuotas', true); }, function(){ snapToast('Nepavyko nukopijuoti', false); }); return; }
-  var P = planGet(id), ad = S.data.advice[id];
-  P.slots = b.getAttribute('data-plset') === 'opt' ? Object.assign({}, ad.slots) : Object.assign({}, planLast(id));
-  planSave(id); planRedraw(id);
-});
 function plusN(x){ return (x >= 0 ? '+' : '−') + NF1.format(Math.abs(Math.round(x * 10) / 10)); }
 function adviceHtml(id){
   var d = S.data, ad = d.advice && d.advice[id], A = analysis(), el = EL(), R = el.next_round;
@@ -7688,7 +7604,7 @@ function settingsApply(){
 var PP_CFG = {
   zaidejas: [["apz", "Apžvalga", /Fantasy analiz|FPTS per turus/], ["stat", "Statistika", /Pažangi|Rungtynių statistika|išskaidymas/], ["turai", "Turai", /Kiekvienas turas|Kiek atnešė|Ėjimai/], ["karj", "Karjera", /karjera|sezon/i]],
   klubas: [["apz", "Apžvalga", /Fantasy analiz|Traum/], ["zaid", "Žaidėjai", /žaidėjai fantasy lygoje|Rotacija|gylis|taškai per turus/i], ["rung", "Rungtynės", /Rezultatai|tvarkaraštis|Tarpusavio/i]],
-  komanda: [["sud", "Sudėtis", /kortelės|Vieta ir taškai|Koeficientai|Patarimai|planuoklis|^Sudėtis|Kapitonai|gyvai/], ["ej", "Ėjimai", /Specialūs|Drafto|Mainai|Laisvieji/], ["apzv", "Apžvalgos", /Apžvalg/]]
+  komanda: [["sud", "Sudėtis", /kortelės|Vieta ir taškai|Koeficientai|Patarimai|^Sudėtis|Kapitonai|gyvai/], ["ej", "Ėjimai", /Specialūs|Drafto|Mainai|Laisvieji/], ["apzv", "Apžvalgos", /Apžvalg/]]
 };
 function ppKind(){ var r = current(); return r.indexOf('zaidejas-') === 0 ? 'zaidejas' : r.indexOf('klubas-') === 0 ? 'klubas' : r.indexOf('komanda-') === 0 ? 'komanda' : null; }
 function ppTab(el, cfg){ var h = el.querySelector('h3.sect'), t = h ? secTitle(h).trim() : ''; for (var i = 0; i < cfg.length; i++) if (cfg[i][2].test(t)) return cfg[i][0]; return cfg[0][0]; }
