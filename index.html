@@ -1863,6 +1863,13 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 .ig-tag{color:#4f8bff;font-weight:600}
 #ig-lb .ig-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);font:600 13px/1 var(--f-data,inherit);color:var(--ink-2)}
 @media (max-width:760px){#ig-lb{padding:0;align-items:stretch}#ig-lb .ig-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);max-height:none;height:100%;border-radius:0;border:0}#ig-lb .ig-media{height:auto}#ig-lb .ig-media img{height:auto;max-height:52vh}#ig-lb .ig-nav{width:36px;height:36px}}
+#view .scol > h3.sect::after{position:absolute;right:6px;top:.55em;margin:0}
+#view .scol > h3.sect:has(> .snapb)::after{right:46px}
+#view .scol > h3.sect:has(> .csvb):has(> .snapb)::after{right:104px}
+#view .scol > h3.sect:has(> .snapb){padding-right:92px}
+#view .scol > h3.sect:has(> .csvb):has(> .snapb){padding-right:150px}
+#view .scol > h3.sect > .anch{right:70px}#view .scol > h3.sect:has(> .csvb) > .anch{right:128px}
+@media (hover:none){#view .scol > h3.sect:has(> .snapb){padding-right:70px}#view .scol > h3.sect:has(> .csvb):has(> .snapb){padding-right:128px}#view .scol > h3.sect:has(> .snapb)::after{right:48px}#view .scol > h3.sect:has(> .csvb):has(> .snapb)::after{right:106px}}
 </style>
 </head>
 <body>
