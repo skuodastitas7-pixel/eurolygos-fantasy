@@ -4574,7 +4574,7 @@ function elIndex(){
     var o = {id: g[0], r: g[1], ts: g[2], h: g[3], a: g[4], hs: g[5], as: g[6]};
     games.push(o);
     (byRound[o.r] = byRound[o.r] || []).push(o);
-    if (o.r >= el.next_round) [o.h, o.a].forEach(function(c){ if (!next[c] || o.r < next[c].r) next[c] = o; });
+    if (o.r >= el.next_round && o.hs == null) [o.h, o.a].forEach(function(c){ if (!next[c] || o.r < next[c].r) next[c] = o; });
   });
   Object.keys(el.clubs).forEach(function(c){ slug[clubSlug(c)] = c; });
   var owned = {};
@@ -4635,7 +4635,8 @@ function pageEL(){
   var d = S.data, el = EL(), L = d.rounds_played;
   S.elk = S.elk || "total";
   function tg(v, label){ return '<button type="button" class="tog" data-elk="' + v + '" aria-pressed="' + (S.elk === v) + '">' + label + '</button>'; }
-  var h = '<p class="kicker">Eurolyga · po ' + L + ' ' + plural(L, 'turo', 'turų', 'turų') + '</p><h2 class="page">Eurolygos lentelė</h2>' + elTabs("table") +
+  var lvR = liveData();
+  var h = '<p class="kicker">Eurolyga · ' + (lvR ? lvR.round + ' turas vyksta' : 'po ' + L + ' ' + plural(L, 'turo', 'turų', 'turų')) + '</p><h2 class="page">Eurolygos lentelė</h2>' + elTabs("table") +
     elDeck('Visų 20 klubų rezultatai, namie ir išvykoje, įmetami ir praleidžiami taškai, paskutinių penkių rungtynių forma ir kitas varžovas. Paspaudus klubą atsidaro jo puslapis su lygos žaidėjais iš to klubo.');
   h += '<div class="filters"><div class="toggles" role="group" aria-label="Rungtynės">' + tg("total", "Visos") + tg("home", "Namie") + tg("away", "Išvykoje") + '</div></div><div id="elt">' + elTable() + '</div>';
   var rows = Object.keys(el.clubs).map(function(c){ var x = el.clubs[c]; return {c: c, x: x, pa: x.pa / x.m, pf: x.pf / x.m}; });
