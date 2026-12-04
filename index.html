@@ -3892,7 +3892,8 @@ function drawPlayers(){
 })();
 
 function longOut(p){ var e = p.inj, R = EL().next_round; if (!e) return false; if (/season|roster|indefinite/.test(e.kind || '')) return true; if (e.back && e.back > R + 2) return true; return !!(p.proj && p.proj.rr && p.proj.rr.slice(0, 4).every(function(v){ return !v; })); }
-function bestPlayer(id){ var r = S.data.rosters[id], ok = r.filter(function(p){ return !longOut(p); }); return (ok.length ? ok : r).slice().sort(function(a, b){ return (b.avg || 0) - (a.avg || 0); })[0]; }
+function starMinGp(){ return Math.max(3, Math.ceil((S.data.rounds_played || 0) * 0.4)); }
+function bestPlayer(id){ var r = S.data.rosters[id], mg = starMinGp(), ok = r.filter(function(p){ return !longOut(p) && (p.gp || 0) >= mg; }); if (!ok.length) ok = r.filter(function(p){ return !longOut(p); }); return (ok.length ? ok : r).slice().sort(function(a, b){ return (b.avg || 0) - (a.avg || 0); })[0]; }
 function missing(id){ return S.data.rosters[id].filter(function(p){ return p.status === "out" || p.status === "uncertain" || p.status === "doubtful" || p.status === "gametime"; }).length; }
 function pageTeams(){
   var d = S.data;
