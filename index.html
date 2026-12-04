@@ -1871,6 +1871,33 @@ aside section::after{content:"";position:absolute;right:-26px;bottom:-26px;width
 #view .scol > h3.sect > .anch{right:70px}#view .scol > h3.sect:has(> .csvb) > .anch{right:128px}
 @media (hover:none){#view .scol > h3.sect:has(> .snapb){padding-right:70px}#view .scol > h3.sect:has(> .csvb):has(> .snapb){padding-right:128px}#view .scol > h3.sect:has(> .snapb)::after{right:48px}#view .scol > h3.sect:has(> .csvb):has(> .snapb)::after{right:106px}}
 .pc .bar.lv{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2;animation:lvP 1.6s ease-in-out infinite}@keyframes lvP{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.pc .bar.lv{animation:none}}
+.lutg{margin:4px 0 12px}
+.luc{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;max-width:680px}
+.court{position:relative;border-radius:18px;overflow:hidden;padding:20px 10px 26px;background:radial-gradient(120% 80% at 50% 100%,color-mix(in srgb,#ff7a1a 22%,transparent),transparent 60%),linear-gradient(180deg,#14306b,#0b1b40);color:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.court .cbg{position:absolute;inset:0;width:100%;height:100%}
+.crows{position:relative;display:flex;flex-direction:column;gap:14px}
+.crow{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(6px,3vw,28px)}
+.cpl{width:clamp(92px,22vw,128px);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff}
+.cph{position:relative;display:inline-block}
+.cpl .cph .pphoto{border:3px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(0,0,0,.45);background-color:#dfe6f5}
+.cb{position:absolute;top:-4px;left:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font:800 11.5px/1 var(--f-data,inherit);font-style:normal;color:#1a0d05;background:#fbbf24;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.cb.six{background:#a78bfa;color:#120a2a}
+.clg{position:absolute;right:-6px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#fff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.cpl .cnm{max-width:100%;padding:3px 8px;border-radius:7px;background:rgba(4,8,20,.72);font:700 12.5px/1.2 var(--f-data,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpl .cnm a{color:#fff;text-decoration:none}
+.cv{display:inline-block;min-width:40px;padding:3px 8px;border-radius:999px;background:var(--cv-v,#7c3aed);color:#fff;font:800 13px/1.1 var(--f-data,inherit);font-variant-numeric:tabular-nums}
+.cv.wait{background:rgba(255,255,255,.18);font-weight:600}.cv.na{background:#475569}
+.cpl .csb{font-size:11px;color:rgba(255,255,255,.75)}
+.cblk{border:1px solid var(--rule);border-radius:14px;padding:10px 12px;background:var(--card)}
+.cblk.ina{opacity:.75}
+.cbl{display:flex;align-items:center;gap:8px;font:800 11px/1 var(--f-data,inherit);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px}
+.cbench{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.cbp{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:var(--paper-2,rgba(255,255,255,.03));min-width:0}
+.cbp .cph .cb{top:-6px;left:-6px;min-width:18px;height:18px;font-size:10px}
+.cbt{display:flex;flex-direction:column;min-width:0;flex:1}.cbp .cnm{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbp .cnm a{color:var(--ink);text-decoration:none}.cbp .csb{font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbp .cv{font-size:12px;min-width:36px;text-align:center}
+.cbp.dim .cv{background:#475569}
+@media (max-width:420px){.cpl{width:30%}.cpl .cnm{font-size:11.5px;padding:3px 6px}.cpl .cph .pphoto{width:52px!important;height:52px!important}}
 </style>
 </head>
 <body>
@@ -5312,6 +5339,36 @@ function pageELInjuries(){
 
 /* ---------- lineup adviser and pickups (build/advice.py) ---------- */
 var SLOT_LT = {C: "Kapitonas", S: "Startas", B6: "6th man", B: "Suolas, 50 %", I: "Neaktyvus"}, SLOT_W = {C: 2, S: 1, B6: 1, B: 0.5, I: 0}, SLOT_ORD = ["C", "S", "B6", "B", "I"];
+/* ===== Sudėtis aikštėje (kaip BasketNews): startinis penketas aikštėje, suolas ir neaktyvūs žemiau ===== */
+function luPlayer(name, club){ var r = null; allPlayers().forEach(function(p){ if (!r && p.name === name && p.club === club) r = p; }); return r; }
+function luTile(x, big){
+  var p = x.p, ph = p ? playerPhoto(p, big ? 62 : 38) : '<span class="pphoto ini" style="width:' + (big ? 62 : 38) + 'px;height:' + (big ? 62 : 38) + 'px">' + esc((x.name || '?')[0]) + '</span>';
+  var badge = x.slot === 'C' ? '<i class="cb cap">K</i>' : x.slot === 'T' ? '<i class="cb cap">K×3</i>' : x.slot === 'B6' ? '<i class="cb six">6</i>' : '';
+  var lg = x.club ? '<img class="clg" src="clubs/' + clubSlug(x.club) + '.webp" alt="' + esc(x.club) + '" title="' + esc(x.club) + '">' : '';
+  var nm = p ? '<a href="#zaidejas-' + p.id + '">' + esc(x.name) + '</a>' : esc(x.name);
+  var vl = x.val == null ? '' : '<b class="cv' + (x.vcls ? ' ' + x.vcls : '') + '">' + esc(x.val) + '</b>';
+  if (big) return '<div class="cpl' + (x.dim ? ' dim' : '') + '"><span class="cph">' + ph + badge + lg + '</span><span class="cnm">' + nm + '</span>' + vl + (x.sub ? '<span class="csb">' + esc(x.sub) + '</span>' : '') + '</div>';
+  return '<div class="cbp' + (x.dim ? ' dim' : '') + '"><span class="cph">' + ph + badge + '</span><span class="cbt"><span class="cnm">' + nm + '</span><span class="csb">' + esc(x.club || '') + (x.sub ? ' · ' + esc(x.sub) : '') + '</span></span>' + vl + '</div>';
+}
+function luCourt(rows, opt){
+  opt = opt || {};
+  var st = rows.filter(function(x){ return x.slot === 'C' || x.slot === 'S' || x.slot === 'T'; });
+  var bench = rows.filter(function(x){ return x.slot === 'B6' || x.slot === 'B'; }), ina = rows.filter(function(x){ return x.slot === 'I'; });
+  bench.sort(function(a, b){ return (a.slot === 'B6' ? 0 : 1) - (b.slot === 'B6' ? 0 : 1); });
+  var by = {G: [], F: [], C: []}; st.forEach(function(x){ (by[x.pos] || by.F).push(x); });
+  var line = function(a){ return a.length ? '<div class="crow">' + a.map(function(x){ return luTile(x, true); }).join('') + '</div>' : ''; };
+  var h = '<div class="court"><svg class="cbg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M60 300V210a140 140 0 0 1 280 0V300"/><rect x="140" y="180" width="120" height="120"/><circle cx="200" cy="180" r="40"/><path d="M0 2H400"/><circle cx="200" cy="2" r="44"/><circle cx="200" cy="270" r="9"/><path d="M176 285H224"/></g></svg>' +
+    '<div class="crows">' + line(by.G) + line(by.F) + line(by.C) + '</div></div>';
+  if (bench.length) h += '<div class="cblk"><span class="cbl">Suolas' + (opt.bb ? ' <i class="tag ok">Bench Boost</i>' : '') + '</span><div class="cbench">' + bench.map(function(x){ return luTile(x, false); }).join('') + '</div></div>';
+  if (ina.length) h += '<div class="cblk ina"><span class="cbl">Neaktyvūs</span><div class="cbench">' + ina.map(function(x){ return luTile(x, false); }).join('') + '</div></div>';
+  return '<div class="luc">' + h + '</div>';
+}
+var WD_SH = {pirmadienis: 'Pr', antradienis: 'An', 'trečiadienis': 'Tr', ketvirtadienis: 'Kt', penktadienis: 'Pn', 'šeštadienis': 'Št', sekmadienis: 'Sk'};
+function wdSh(w){ var k = String(w || '').toLowerCase(); return WD_SH[k] || w; }
+function luView(){ return S.luv === 'tbl' ? 'tbl' : 'court'; }
+function luToggle(){ var v = luView(); return '<div class="toggles lutg" role="group" aria-label="Sudėties vaizdas"><button type="button" class="tog' + (v === 'court' ? ' on' : '') + '" aria-pressed="' + (v === 'court') + '" data-luv="court">Aikštė</button><button type="button" class="tog' + (v === 'tbl' ? ' on' : '') + '" aria-pressed="' + (v === 'tbl') + '" data-luv="tbl">Lentelė</button></div>'; }
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-luv]'); if (!b) return; S.luv = b.getAttribute('data-luv'); try { localStorage.setItem('luv', S.luv); } catch (er){} render(true); });
+try { S.luv = localStorage.getItem('luv') || 'court'; } catch (er){}
 function plusN(x){ return (x >= 0 ? '+' : '−') + NF1.format(Math.abs(Math.round(x * 10) / 10)); }
 function adviceHtml(id){
   var d = S.data, ad = d.advice && d.advice[id], A = analysis(), el = EL(), R = el.next_round;
@@ -5325,7 +5382,9 @@ function adviceHtml(id){
     '<div><dt>Bench Boost pridėtų</dt><dd>' + nf1(ad.bb) + ' <small>' + (ad.bb_free ? 'korta yra' : 'korta panaudota') + '</small></dd></div>' +
     '<div><dt>Triple Captain pridėtų</dt><dd>' + nf1(ad.tc) + ' <small>' + (ad.tc_free ? 'korta yra' : 'korta panaudota') + '</small></dd></div></dl>';
   var grpOf = function(x){ return x === "C" || x === "S" ? "st" : x; }, prev = null;
-  h += '<div class="advgrid"><div><div class="tbl"><table class="ag lu"><thead><tr><th>Vieta</th><th>Žaidėjas</th><th>Kitas</th><th class="num">Prognozė</th><th class="num">Žais</th><th class="num">Įskaitoma</th></tr></thead><tbody>' +
+  var crt = luView() === 'court' ? luCourt(list.map(function(p){ var s = ad.slots[p.id], a = A.P[p.id], g = nextInfo(p.club); return {p: p, name: p.name, club: p.club, pos: p.pos, slot: s, val: nf1(a.proj), sub: (g ? wdSh(g.when.weekday) + ' ' + g.when.hm : '') + (a.q < 0.995 ? ' · žais ' + Math.round(a.q * 100) + ' %' : ''), dim: s === 'I'}; })) : '';
+  h += luToggle();
+  h += '<div class="advgrid"><div>' + (crt ? crt + '<div class="tbl" hidden>' : '<div class="tbl">') + '<table class="ag lu"><thead><tr><th>Vieta</th><th>Žaidėjas</th><th>Kitas</th><th class="num">Prognozė</th><th class="num">Žais</th><th class="num">Įskaitoma</th></tr></thead><tbody>' +
     list.map(function(p){
       var s = ad.slots[p.id], a = A.P[p.id];
       var cls = (s === "I" ? 'dim' : '') + (prev !== null && grpOf(s) !== prev ? ' gs' : ''); prev = grpOf(s);
@@ -9357,7 +9416,9 @@ function liveSect(){
 function teamLive(id){
   var L = liveData(); if (!L || !L.teams[id]) return '';
   var t = L.teams[id], SL = {C: 'Kapitonas', S: 'Startas', B6: '6th man', B: 'Suolas', I: 'Neaktyvus'};
-  var h = '<section class="lv"><h3 class="sect">' + L.round + ' turas gyvai<span class="lv-b">GYVAI</span><small>' + n(t.pts) + ' FPTS, dar žais ' + t.left + '</small></h3><ul class="lv-l">';
+  var h = '<section class="lv"><h3 class="sect">' + L.round + ' turas gyvai<span class="lv-b">GYVAI</span><small>' + n(t.pts) + ' FPTS, dar žais ' + t.left + '</small></h3>';
+  if (luView() === 'court') return h + luToggle() + luCourt(t.rows.map(function(x){ var p = luPlayer(x.name, x.club); return {p: p, name: x.name, club: x.club, pos: p ? p.pos : 'F', slot: x.slot, val: x.played ? (x.pts == null ? 'nežaidė' : n(x.slot === 'I' ? x.pts : x.counted)) : 'laukia', vcls: x.played ? (x.pts == null || x.slot === 'I' ? 'na' : '') : 'wait', sub: x.played && x.pts != null && x.slot !== 'I' && x.counted !== x.pts ? n(x.pts) + ' FPTS' : '', dim: x.slot === 'I'}; }), {bb: t.bb}) + '</section>';
+  h += luToggle() + '<ul class="lv-l">';
   t.rows.forEach(function(x){
     var st = x.played ? (x.pts == null ? 'nežaidė' : n(x.pts) + (x.slot === 'C' ? ' × 2' : x.slot === 'B' ? ' × ½' : '')) : 'laukia';
     h += '<li class="' + (x.slot === 'I' ? 'ina' : !x.played ? 'wait' : '') + '"><span class="lv-p">' + plink(x.name, x.club) + '<span class="lv-s">' + SL[x.slot] + ' · ' + esc(x.club) + '</span></span><span class="lv-r">' + st + '</span><span class="lv-c">' + (x.slot === 'I' ? '–' : n(x.counted)) + '</span></li>';
