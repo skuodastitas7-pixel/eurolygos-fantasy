@@ -169,6 +169,9 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
         # availability next round
         played_last = R >= 1 and p['pts'][R - 1] is not None if len(p['pts']) >= R else False
         ie = inj.get(p['id'])
+        if not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
+            LT2EN = {'Nežais': 'Out', 'Abejotinas': 'Doubtful', 'Neaišku': 'Uncertain', 'Tikėtina': 'Expected', 'Pasiruošęs': 'Ready'}
+            ie = dict(p['inj'], status=LT2EN.get(p['inj'].get('status'), 'Uncertain'))
         pn = None; ret = None
         if ie:
             pn = inj_p(ie)
