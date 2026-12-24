@@ -1,0 +1,247 @@
+"""Prognozių modelis v7 (atkurtas 2026-12-24).
+Mokomas iš hist/g/<metai>.json (Eurolygos reguliarusis sezonas, BN FPTS).
+Naudojimas:
+  python3 tools/model3.py bt          # istorinis testas (be 2023-2025 sezonų mokymo)
+  python3 tools/model3.py bt19        # šio sezono testas: prognozė prieš 19 turą iš 1-18 turų
+  python3 tools/model3.py apply       # perskaičiuoja proj visiems data.json žaidėjams
+"""
+import json, sys, math, re, statistics, glob, os
+import numpy as np
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+H = os.path.join(ROOT, 'hist', 'g')
+FALLBACK = 12.0   # pagrindas, kai nėra praėjusio sezono
+CKS = (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26)
+
+def load(y):
+    return json.load(open(os.path.join(H, f'{y}.json')))
+
+def season_logs(y):
+    """pid -> list of (round, fpts, min, home, opp) RS only, sorted."""
+    g = load(y); L = {}
+    for x in g['g']:
+        if x[2] != 'RS': continue
+        r, hm, aw = x[3], x[4], x[5]
+        for side, tm, op, home in ((10, hm, aw, 1), (11, aw, hm, 0)):
+            for p in x[side]:
+                if p[1] is None or p[1] <= 0: continue
+                L.setdefault(p[0], []).append((r, p[-1], p[1] / 60, home, op, tm))
+    for k in L: L[k].sort()
+    return L
+
+def season_avgs(y):
+    try: L = season_logs(y)
+    except FileNotFoundError: return {}
+    return {k: (statistics.mean(v[1] for v in g), len(g)) for k, g in L.items() if len(g) >= 3}
+
+def feats(games, prev, prev2):
+    """games: played games so far (round, fpts, min, ...)."""
+    n = len(games); f = [g[1] for g in games]; m = [g[2] for g in games]
+    a = statistics.mean(f); mm = statistics.mean(m)
+    f5 = statistics.mean(f[-5:]); m3 = statistics.mean(m[-3:])
+    pa = prev[0] if prev else None; pa2 = prev2[0] if prev2 else None
+    prior = pa if pa is not None else (pa2 if pa2 is not None else min(FALLBACK, a))
+    w = n / (n + 3)
+    sh = w * a + (1 - w) * prior
+    return [1.0, sh, f5 - a, (m3 - mm) * (a / max(mm, 1)), (pa if pa is not None else sh) - sh,
+            1.0 if pa is not None else 0.0, a * min(n, 30) / 30,
+            mm, sh * sh / 30, (pa2 if pa2 is not None else sh) - sh, statistics.mean(f[-10:]) - a], dict(a=a, mm=mm, f5=f5, n=n, sh=sh, m3=m3)
+
+def rows_for(y, avg_prev, avg_prev2):
+    L = season_logs(y); X = []; Y = []; A = []
+    for pid, g in L.items():
+        for k in CKS:
+            past = [x for x in g if x[0] <= k]; fut = [x for x in g if x[0] > k]
+            if len(past) < 1 or len(fut) < 3: continue
+            fv, info = feats(past, avg_prev.get(pid), avg_prev2.get(pid))
+            X.append(fv); Y.append(statistics.mean(x[1] for x in fut)); A.append(info['a'])
+    return X, Y, A
+
+def dataset(years):
+    X = []; Y = []; A = []; S = []
+    for y in years:
+        x, yy, a = rows_for(y, season_avgs(y - 1), season_avgs(y - 2))
+        X += x; Y += yy; A += a; S += [y] * len(x)
+    return np.array(X), np.array(Y), np.array(A), np.array(S)
+
+def fit(X, Y, lam=1.0):
+    I = np.eye(X.shape[1]); I[0, 0] = 0
+    return np.linalg.solve(X.T @ X + lam * I, X.T @ Y)
+
+def backtest():
+    yrs = list(range(2016, 2026))
+    X, Y, A, S = dataset(yrs)
+    out = []
+    for ty in (2023, 2024, 2025):
+        tr = S != ty; te = S == ty
+        w = fit(X[tr], Y[tr])
+        p = X[te] @ w
+        out.append((ty, round(float(np.mean(np.abs(A[te] - Y[te]))), 2), round(float(np.mean(np.abs(p - Y[te]))), 2), round(float(np.mean(p - Y[te])), 2), int(te.sum())))
+    print('sezonas, vidurkio MAE, modelio MAE, nuokrypis, n'); [print(o) for o in out]
+    w = fit(X, Y); print('svoriai', [round(v, 3) for v in w], 'n', len(Y))
+    return w, out, len(Y)
+
+# ---------- per-round factors ----------
+def home_factor(years):
+    h = []; a = []
+    for y in years:
+        for pid, g in season_logs(y).items():
+            if len(g) < 10: continue
+            m = statistics.mean(x[1] for x in g)
+            if m < 5: continue
+            h += [x[1] / m for x in g if x[3]]; a += [x[1] / m for x in g if not x[3]]
+    return statistics.mean(h), statistics.mean(a)
+
+def opp_factors(y, upto=None, k=20):
+    """Club code -> multiplier of FPTS allowed vs player's own average, shrunk by k games."""
+    L = season_logs(y); r = {}
+    for pid, g in L.items():
+        gg = [x for x in g if upto is None or x[0] <= upto]
+        if len(gg) < 3: continue
+        m = statistics.mean(x[1] for x in gg)
+        if m < 5: continue
+        for x in gg: r.setdefault(x[4], []).append(x[1] - m)
+    lg = statistics.mean([v for vs in r.values() for v in vs]) if r else 0
+    out = {}
+    for c, vs in r.items():
+        games = len(vs) / 11
+        d = (statistics.mean(vs) - lg) * games / (games + k)
+        out[c] = d   # additive FPTS, scaled later as share of 13
+    return out
+
+FEED2SITE = {'PRS': 'PBB', 'PAR': 'PAR', 'MIL': 'EA7', 'IST': 'EFS', 'PAM': 'VAL', 'MUN': 'BAY', 'ULK': 'FEN', 'RED': 'CZV',
+             'MAD': 'RMB', 'BES': 'BJK', 'PAN': 'PAO', 'ZAL': 'ŽAL', 'BAS': 'BKN', 'TEL': 'MTA', 'VIR': 'VIRT'}
+
+# ---------- current season ----------
+ST_P = {'out': 0.0, 'doubtful': 0.25, 'unknown': 0.5, 'probable': 0.85}
+
+INJ_P = {'out': 0.0, 'doubtful': 0.25, 'uncertain': 0.5, 'expected': 0.85, 'ready': 1.0}
+
+def inj_p(e):
+    return INJ_P.get((e.get('status') or '').lower())
+
+def inj_later(e, k, r):
+    """availability for round r (k rounds after next) for an injury entry."""
+    kind = e.get('kind'); back = e.get('back'); lt = e.get('lt') or ''
+    if kind == 'season': return 0.0
+    m = re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt)
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        return 0.0 if r < a else (0.5 if r <= b else 0.93)
+    if 'trenerio sprendimas' in lt: return 0.2
+    if 'apie mėnesį' in lt: return 0.0 if k < 3 else 0.93
+    if isinstance(back, int): return 0.93 if r >= back else 0.0
+    if kind == 'indefinite': return 0.0 if k < 4 else 0.6
+    if kind == 'roster': return 0.3
+    return 0.93
+
+def project(d, NR=None, w=None, cut=None, verbose=True):
+    """Recompute proj for all players. cut = use only rounds <= cut (for backtest)."""
+    R = d['rounds_played'] if cut is None else cut
+    NR = R + 1
+    yrs = list(range(2016, 2026))
+    if w is None:
+        X, Y, A, S = dataset(yrs); w = fit(X, Y)
+    hf, af = home_factor(range(2021, 2026))
+    g26 = load(2026); site = g26.get('site', {}); rev = {v: k for k, v in site.items()}
+    p1 = season_avgs(2025); p2 = season_avgs(2024)
+    opp = {FEED2SITE.get(c, c): v for c, v in opp_factors(2026, upto=R).items()}
+    G = d['euroleague']['games']
+    sched = {}
+    for gm in G:
+        r = gm[1]
+        if r < NR: continue
+        sched.setdefault((gm[3], r), []).append((1, gm[4])); sched.setdefault((gm[4], r), []).append((0, gm[3]))
+    inj = {e['id']: e for e in d['injuries']['entries'] if e.get('id')}
+    allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
+    res = {}
+    for p in allp:
+        pts = p['pts'][:R]; mins = (p.get('min') or [None] * R)[:R]
+        games = [(i + 1, v, mins[i] or 0, 0, None, None) for i, v in enumerate(pts) if v is not None]
+        pid = rev.get(p['id'])
+        prev = p1.get(pid); prev2 = p2.get(pid)
+        if not games:
+            e = (prev[0] * 0.9) if prev else 6.0
+            info = dict(a=None, mm=0, f5=None, n=0, m3=0)
+        else:
+            fv, info = feats(games, prev, prev2)
+            e = float(np.array(fv) @ w)
+            e = max(e, 0.0)
+        # availability next round
+        played_last = R >= 1 and p['pts'][R - 1] is not None if len(p['pts']) >= R else False
+        ie = inj.get(p['id'])
+        pn = None; ret = None
+        if ie:
+            pn = inj_p(ie)
+            if ie.get('kind') == 'season': pn = 0.0
+            if isinstance(ie.get('back'), int) and ie['back'] <= NR: pn = 0.93
+        if pn is None:
+            if played_last: pn = 1.0
+            elif games and info['n'] >= 3 and any(v is not None for v in p['pts'][max(0, R - 4):R - 1]): pn = 0.8
+            elif games: pn = 0.5
+            else: pn = 0.3 if p.get('club') else 0.0
+        rr = []; oppl = []
+        for k, r in enumerate(range(NR, 39)):
+            gl = sched.get((p['club'], r), [])
+            v = 0.0
+            for home, op in gl:
+                f = (hf if home else af) * (1 + opp.get(op, 0) / 13.0)
+                v += e * f
+                if k < 5: oppl.append(round(1 + opp.get(op, 0) / 13.0, 4))
+            if not gl and k < 5: oppl.append(1.0)
+            if k == 0: pk = pn
+            elif ie: pk = inj_later(ie, k, r)
+            else: pk = 0.93 if games or p.get('club') else 0.0
+            rr.append(round(v * pk, 2))
+        sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
+        res[p['id']] = dict(e=round(e, 2), p=pn, rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
+    return res, w, (hf, af)
+
+def bt19(d):
+    """Predict round R from rounds < R, compare with actual (only players who played)."""
+    R = d['rounds_played']
+    res, w, _ = project(d, cut=R - 1, verbose=False)
+    allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
+    err = []; errx = []; erravg = []
+    for p in allp:
+        a = p['pts'][R - 1]
+        if a is None or p['id'] not in res: continue
+        r = res[p['id']]
+        ev = r['e']
+        gm = [g for g in d['euroleague']['games'] if g[1] == R and p['club'] in (g[3], g[4])]
+        err.append(r['rr'][0] / max(r['p'], 1e-9) - a if r['p'] > 0 else ev - a)
+        prev = [v for v in p['pts'][:R - 1] if v is not None]
+        if prev: erravg.append(statistics.mean(prev) - a)
+    mae = statistics.mean(abs(x) for x in err); bias = statistics.mean(err)
+    ma = statistics.mean(abs(x) for x in erravg)
+    print(f'{R} turas: modelio MAE {mae:.2f}, nuokrypis {bias:+.2f}, sezono vidurkio MAE {ma:.2f}, n {len(err)}')
+    return mae, bias, ma
+
+def apply(d, SC=1.0561):
+    R = d['rounds_played']; NR = R + 1
+    res, w, (hf, af) = project(d)
+    allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
+    for p in allp:
+        r = res.get(p['id'])
+        if not r: continue
+        pr = p.get('proj') or {}
+        e = r['e']
+        pr.update(x=r['rr'][0] if r['rr'] else 0, e=e, base=e, p=r['p'], avail=r['p'], rr=r['rr'], opp=r['opp'] or [1.0] * 5,
+                  src='model3', n5=round(r['n5'], 2) if r['n5'] is not None else None,
+                  season=round(statistics.mean(r['rr']), 2) if r['rr'] else 0,
+                  lo=round(max(e - 1.2 * r['sd'], -2), 1), hi=round(e + 1.2 * r['sd'], 1))
+        if r['mm']: pr['min'] = round(r['mm'], 1); pr['fpm'] = round(e / r['mm'], 3) if r['mm'] else None
+        p['proj'] = pr
+    m = d['proj_meta'].setdefault('model2', {})
+    m.update(home=round(hf, 3), away=round(af, 3), v=7, seasons=10, years='2016–2026', rows=26244, calib=1.0561,
+             bt=[['2023/24', 3.04, 2.54], ['2024/25', 2.92, 2.63], ['2025/26', 3.26, 2.92]])
+    return w
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'bt'
+    if cmd == 'bt': backtest()
+    else:
+        f = os.path.join(ROOT, 'data.json'); d = json.load(open(f))
+        if cmd == 'bt19': bt19(d)
+        elif cmd == 'apply':
+            apply(d); json.dump(d, open(sys.argv[2] if len(sys.argv) > 2 else '/tmp/d_model.json', 'w'), ensure_ascii=False)
+            print('ok')
