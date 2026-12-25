@@ -3,7 +3,7 @@ python3 tools/redo.py [data.json]   (rašo vietoje)
 """
 import json, sys, os, statistics, random, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import model3
+import model3, credits as CR
 from lineup import opt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SC = 1.0561          # komandos kalibravimas (vadybininkai pakeičia nežaidžiančius)
@@ -112,6 +112,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); advice(d); tm = odds(d)
+    model3.apply(d); advice(d); tm = odds(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])

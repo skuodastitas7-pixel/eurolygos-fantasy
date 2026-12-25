@@ -8,3 +8,7 @@
 ## 2026-12-25 tarp 19 ir 20 turo
 - 3 mainai (tools/tr20.py), kreditai = BN, traumų ataskaita 12.24 (tools/inj_1224.txt, inj_tr.py vertimas), model3: BN būsena be ataskaitos įrašo naudojama per p.inj.
 - 6c: naujų požymių nebandyta (nėra naujų sužaistų rungtynių, testas būtų tas pats kaip vakar).
+## 2026-12-25 kreditų vertė mainuose
+- tools/credits.py: rinkos k = 0,413 kr. už 1 FPTS·turą (viršutinis kvartilis, 36 įsigijimai nuo 8 t., mediana 0,111). Kreditų vertė = godus iki 3 laisvųjų agentų pirkinių pagerinimas su tiek kreditų. Mainų ev: pl (žaidėjai) + cr (kreditai) FPTS per turą.
+- 20 t. mainai: Klitorius +1,5 / Rasnorkes +3,2 (žaidėjai −1,5, kreditai +4,6); Streakis −1,1 / Klitorius +1,5; Rejectų Gauja +4,1 / Rasnorkes −3,3 (528 kr. vertė 0, nes jau turėjo pakankamai).
+- normalize(): a_pays < 0 mainuose pusės sukeistos (3 mainai), kad kortelėse nebūtų „+ −200 kreditų“.
