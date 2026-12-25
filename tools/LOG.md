@@ -12,3 +12,4 @@
 - tools/credits.py: rinkos k = 0,413 kr. už 1 FPTS·turą (viršutinis kvartilis, 36 įsigijimai nuo 8 t., mediana 0,111). Kreditų vertė = godus iki 3 laisvųjų agentų pirkinių pagerinimas su tiek kreditų. Mainų ev: pl (žaidėjai) + cr (kreditai) FPTS per turą.
 - 20 t. mainai: Klitorius +1,5 / Rasnorkes +3,2 (žaidėjai −1,5, kreditai +4,6); Streakis −1,1 / Klitorius +1,5; Rejectų Gauja +4,1 / Rasnorkes −3,3 (528 kr. vertė 0, nes jau turėjo pakankamai).
 - normalize(): a_pays < 0 mainuose pusės sukeistos (3 mainai), kad kortelėse nebūtų „+ −200 kreditų“.
+- 12-25 12:04: mainai Bombardajev↔Rejectų Gauja (Mirotic, Wright IV ↔ Klintman, Horton-Tucker + 81 kr.); credits.py vertina mainus nuo vėliausių atgal (grandinės).

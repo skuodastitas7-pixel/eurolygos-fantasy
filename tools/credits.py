@@ -52,19 +52,22 @@ def credit_value(d, ros, C, k, R, taken=()):
         gain_tot += g; left -= price; used.add(f['id']); ros = r2; base = per_round(ros, R)
     return gain_tot
 
-def eval_deal(d, x, k, R, bal_after):
-    P = {p['id']: p for t in d['rosters'] for p in d['rosters'][t]}
-    pid = lambda team, names: [p for p in d['rosters'][team] if any(p['name'] == n or p['name'].split(' ', 1)[-1] == n or p['name'].endswith(n) for n in names)]
+def _find(ros, names):
+    return [p for p in ros if any(p['name'] == n or p['name'].split(' ', 1)[-1] == n or p['name'].endswith(n) for n in names)]
+
+def eval_deal(d, x, k, R, bal_after, ros):
+    """ros: komandų sudėtys iškart po šių mainų (vėlesni mainai jau atšaukti)."""
     a, b = x['a'], x['b']
-    got_a = pid(a, x['b_gives']); got_b = pid(b, x['a_gives'])
-    assert len(got_a) == len(x['b_gives']) and len(got_b) == len(x['a_gives']), (x, got_a, got_b)
-    now_a = d['rosters'][a]; now_b = d['rosters'][b]
+    got_a = _find(ros[a], x['b_gives']); got_b = _find(ros[b], x['a_gives'])
+    assert len(got_a) == len(x['b_gives']) and len(got_b) == len(x['a_gives']), (x['a'], x['b'], x['a_gives'], x['b_gives'])
+    now_a = ros[a]; now_b = ros[b]
     pre_a = [p for p in now_a if p not in got_a] + got_b; pre_b = [p for p in now_b if p not in got_b] + got_a
     pl_a = per_round(now_a, R) - per_round(pre_a, R); pl_b = per_round(now_b, R) - per_round(pre_b, R)
     pay = x.get('a_pays') or 0     # a sumokėjo b
     ca1 = bal_after[a]; cb1 = bal_after[b]; ca0 = ca1 + pay; cb0 = cb1 - pay
     cr_a = credit_value(d, now_a, ca1, k, R) - credit_value(d, now_a, ca0, k, R)
     cr_b = credit_value(d, now_b, cb1, k, R) - credit_value(d, now_b, cb0, k, R)
+    ros[a] = pre_a; ros[b] = pre_b          # atšaukiama, kad ankstesni mainai matytų savo būseną
     return {'r': R + 1, 'pl': [round(pl_a, 2), round(pl_b, 2)], 'cr': [round(cr_a, 2), round(cr_b, 2)]}
 
 def normalize(d):
@@ -87,9 +90,10 @@ def run(d):
     g = d['transfers'][0]
     if g['round'] == R + 1:
         # vertinama atbuline tvarka: vėlesnių mainų kreditai jau įskaityti likučiuose
+        ros = {t: list(v) for t, v in d['rosters'].items()}
         for x in reversed(g['deals']):
             if x['kind'] != 'trade': continue
-            x['ev'] = eval_deal(d, x, k, R, bal)
+            x['ev'] = eval_deal(d, x, k, R, bal, ros)
             pay = x.get('a_pays') or 0
             bal[x['a']] += pay; bal[x['b']] -= pay
     return k, kmed, n
