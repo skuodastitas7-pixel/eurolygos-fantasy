@@ -212,8 +212,10 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             pn = miss_p(*missed_streak(p, R, clubr)) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
         if pn is None:
             if played_last: pn = 1.0
-            elif games and info['n'] >= 3 and any(v is not None for v in p['pts'][max(0, R - 4):R - 1]): pn = 0.8
-            elif games: pn = 0.5
+            elif games:
+                # nėra traumų sąraše: po 1 praleisto turo kitame žaidė 20 iš 39, po 2+ 1 iš 21 (14-18 t. sąrašai iš git istorijos)
+                ks, ever = missed_streak(p, R, clubr)
+                pn = 0.5 if ks <= 1 else 0.1
             else: pn = 0.3 if p.get('club') else 0.0
         rr = []; oppl = []
         for k, r in enumerate(range(NR, 39)):

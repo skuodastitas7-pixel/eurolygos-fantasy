@@ -1,0 +1,126 @@
+"""Gyvo turo skaičiavimas (atkurta 2026-12-25).
+1) naršyklėje (BN skirtukas) paleisti tools/live_pull.js, rezultatą išsaugoti raw JSON faile;
+2) python3 tools/live.py raw.json [data.json]
+raw = {round, read, sc:{prev:[{pointsTotal fantasyTeam{id title wildcards}}], cur:[...]}, lu:{fantasyTeamId:{players:[...]}},
+       pl:[{firstName middleName lastName f a}], games:[{home, away, at, done, hs, as}] (klubų kodai kaip svetainėje)}
+Turo taškai kiekvienai komandai privalo sutapti su BN (assert).
+"""
+import json, sys, os, random, statistics, unicodedata, copy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import redo
+from lineup import opt
+from el_live import el_update
+ROOT = redo.ROOT
+norm = lambda s: unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower().replace('.', '').replace("'", '').strip()
+
+def matcher(d):
+    allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
+    by = {norm(p['full']): p for p in allp}
+    def f(bp):
+        full = ' '.join(x for x in (bp['firstName'], bp.get('middleName'), bp['lastName']) if x)
+        for nm in (full, bp['firstName'] + ' ' + bp['lastName']):
+            if norm(nm) in by: return by[norm(nm)]
+        ln = norm(bp['lastName']); c = [p for p in allp if norm(p['full']).endswith(' ' + ln) and norm(p['full'])[0] == norm(bp['firstName'])[0]]
+        return c[0] if len(c) == 1 else None
+    return f, allp
+
+def slot_of(ci, cap, tc):
+    if ci.startswith('i'): return 'I'
+    if ci == 'b-1': return 'B6'
+    if ci.startswith('b'): return 'B'
+    return ('T' if tc else 'C') if cap else 'S'
+
+def mult(slot, bb): return {'T': 3, 'C': 2, 'S': 1, 'B6': 1, 'B': 1 if bb else 0.5, 'I': 0}[slot]
+
+def build(d, raw):
+    R = raw['round']; assert R == d['rounds_played'] + 1, (R, d['rounds_played'])
+    site, allp = matcher(d); t2i = {m['team']: m['id'] for m in d['managers']}
+    prev = {x['fantasyTeam']['title']: x['pointsTotal'] for x in raw['sc']['prev']}
+    tid = {}; WC = {}; score = {}
+    for x in raw['sc']['cur']:
+        ft = x['fantasyTeam']; t = t2i[ft['title']]; tid[ft['id']] = t
+        WC[t] = [w['identifier'] for w in ft['wildcards'] if w['fantasyRound'] == R - 1]
+        score[t] = round(x['pointsTotal'] - prev[ft['title']], 2)
+    played = {c for g in raw['games'] if g['done'] for c in (g['home'], g['away'])}
+    byclub = {c: g for g in raw['games'] for c in (g['home'], g['away'])}
+    teams = {}; pl = {}; ids = {}; bad = {}
+    for ftid, L in raw['lu'].items():
+        t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []
+        for x in L['players']:
+            p = site(x['player']); assert p, x['player']
+            sl = slot_of(x['cardIdentifier'], x['captain'], tc); pts = x['player']['fantasy_pts']; done = p['club'] in played
+            if not done: pts = None
+            r = {'name': p['name'], 'club': p['club'], 'slot': 'C' if sl == 'T' else sl, 'pts': pts, 'counted': round((pts or 0) * mult(sl, bb), 2), 'played': done}
+            rows.append(r); ids[(t, p['id'])] = (r, sl)
+            if done: pl[p['id']] = [pts, t, r['slot']]
+        rows.sort(key=lambda r: 'CSB6BI'.index(r['slot'][0]) + (0.5 if r['slot'] == 'B' else 0))
+        s = round(sum(r['counted'] for r in rows), 2)
+        if abs(s - score[t]) > 0.01: bad[t] = (s, score[t])
+        teams[t] = {'pts': s, 'left': sum(1 for r in rows if not r['played'] and r['slot'] != 'I' and r['club'] in byclub), 'rows': rows}
+        if tc: teams[t]['tc'] = True
+        if bb: teams[t]['bb'] = True
+    assert not bad, bad
+    for bp in raw.get('pl', []):
+        p = site(bp)
+        if p and p['club'] in played and p['id'] not in pl: pl[p['id']] = [bp.get('f'), None, None]
+        if p and bp.get('a') is not None and p['club'] in played: p['avg'] = round(bp['a'], 2)
+    d['live'] = {'round': R, 'read': raw['read'], 'games': raw['games'], 'teams': teams, 'pl': pl}
+    cards(d, WC, ids); live_odds(d, ids, WC)
+    return score
+
+def cards(d, WC, ids):
+    R = d['live']['round']; d['specials'] = [s for s in d['specials'] if not s.get('live')]
+    for t, w in WC.items():
+        for ident, name, key in (('triple_points_captain', 'Triple Captain', 'tc'), ('boost_bench', 'Bench Boost', 'bb')):
+            if ident not in w: continue
+            rs = [(r, sl) for (u, _), (r, sl) in ids.items() if u == t]
+            hit = [r for r, sl in rs if sl == ('T' if key == 'tc' else 'B')]
+            gain = round(sum((r['pts'] or 0) * (1 if key == 'tc' else 0.5) for r in hit), 2); left = sum(1 for r in hit if not r['played'])
+            f = lambda v: ('%g' % v).replace('.', ',')
+            d['specials'].append({'round': R, 'team': t, 'card': name, 'gain': gain, 'live': True,
+                                  'note': f"{R} turas vyksta: kol kas +{f(gain)} FPTS" + (f', dar žais {left}.' if left else '.')})
+            d['advice'][t][key + '_free'] = False
+
+def live_odds(d, ids, WC, N=20000):
+    """Turo likutis: sudėtys lieka tokios, kokios yra; išsibarstymas proporcingas likusiai prognozės daliai.
+    Sezono likutis: kaip redo.odds (SDE, SDP, kortų planas). Prieš turą sutampa su linija prieš turą, po turo su linija po turo."""
+    L = d['live']; R = L['round']; T = list(L['teams']); A = d['advice']; NREM = 38 - R
+    P = {p['id']: p for t in d['rosters'] for p in d['rosters'][t]}
+    tot = d['totals'][str(R - 1)]; rnd = random.Random(R); W0 = [r['winner'] for r in d['rounds']]
+    mean = {}; frac = {}; now = {t: L['teams'][t]['pts'] for t in T}
+    cur = d['odds']['history'][-1]['teams']
+    for t in T:
+        rest = 0; full = 0; bb = 'boost_bench' in WC[t]
+        for (u, pid), (r, sl) in ids.items():
+            if u != t: continue
+            q = (P.get(pid) or {}).get('proj') or {}; e = (q.get('x') or 0) * mult(sl, bb); full += e
+            if not r['played']: rest += e
+        rest *= redo.SC
+        frac[t] = min(1.0, rest / max(1e-9, full * redo.SC)); mean[t] = now[t] + rest
+        if not any(r['played'] for r in L['teams'][t]['rows']): mean[t] = max(mean[t], cur[t]['exp'])   # dar niekas nežaidė: sudėtį dar galima keisti
+    cv = d['odds'].get('cardv', {}); win = dict.fromkeys(T, 0); top = dict.fromkeys(T, 0); nx = dict.fromkeys(T, 0); h2 = {a: {b: 0 for b in T if b != a} for a in T}
+    for _ in range(N):
+        u = {t: rnd.gauss(0, redo.SDP) for t in T}
+        sc = {t: mean[t] + u[t] * frac[t] + rnd.gauss(0, redo.SDE) * frac[t] ** 0.5 for t in T}
+        nx[max(T, key=lambda t: sc[t])] += 1; f = {}
+        for t in T:
+            v = tot[t] + sc[t] + sum(A[t]['per'][1:]) + u[t] * NREM + rnd.gauss(0, redo.SDE) * NREM ** 0.5
+            c = cv.get(t, [redo.TC_BONUS, redo.BB_BONUS])
+            f[t] = v + (c[0] if A[t].get('tc_free') else 0) + (c[1] if A[t].get('bb_free') else 0)
+        o = sorted(T, key=lambda t: -f[t]); win[o[0]] += 1
+        for t in o[:3]: top[t] += 1
+        for i, a in enumerate(o):
+            for b in o[i + 1:]: h2[a][b] += 1
+    z = lambda n: [round(n / N, 4), redo.odd(n / N)]
+    O = {'round': R, 'read': L['read'], 'sims': N, 'teams': {t: {'exp': round(mean[t], 1), 'next': z(nx[t]), 'win': z(win[t]), 'top3': z(top[t])} for t in T},
+         'h2h': {a: {b: z(h2[a][b]) for b in h2[a]} for a in T}}
+    d['livetips'] = {'round': str(R), 'odds': O}   # round tekstas: pilnas patarėjas (teams, tips) išjungtas, rodoma tik linija
+    return O
+
+if __name__ == '__main__':
+    raw = json.load(open(sys.argv[1])); f = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data.json')
+    d = json.load(open(f)); sc = build(d, raw)
+    n = el_update(d, {(g['home'], g['away']): (g['hs'], g['as']) for g in raw['games'] if g['done']}, raw['round'])
+    json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('sutampa su BN:', sc, '| Eurolygos rezultatų įrašyta', n)
+    for t, x in sorted(d['livetips']['odds']['teams'].items(), key=lambda q: -q[1]['win'][0]): print(t, d['live']['teams'][t]['pts'], x)
