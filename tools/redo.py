@@ -57,6 +57,34 @@ def advice(d):
         o = sorted(d['advice'], key=lambda t: -d['advice'][t][key])
         for i, t in enumerate(o): d['advice'][t]['rank_' + key] = i + 1
 
+def ptop(d, n=20000):
+    """Rezultatyviausias turo žaidėjas ir FPTS linijos: 15 žaidėjų su didžiausia tikimybe."""
+    import numpy as np
+    P = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v if (p.get('proj') or {}).get('x', 0) >= 10 and p['proj']['p'] > 0]
+    m = np.array([p['proj']['x'] / p['proj']['p'] for p in P]); q = np.array([p['proj']['p'] for p in P]); sd = np.array([max(5, (p['proj']['hi'] - p['proj']['lo']) / 2.4) for p in P])
+    rng = np.random.default_rng(d['rounds_played']); X = np.where(rng.random((n, len(P))) < q, m + sd * rng.standard_normal((n, len(P))), -99); c = np.bincount(X.argmax(1), minlength=len(P)) / n; out = []
+    for i in np.argsort(-c)[:15]:
+        ln = math.floor(m[i]) + .5; po = 0.5 * (1 - math.erf((ln - m[i]) / sd[i] / math.sqrt(2))); out.append([P[i]['id'], round(float(c[i]), 3), odd(float(c[i])), ln, odd(po), odd(1 - po)])
+    d['x5']['ptop'] = out
+
+def checks(d):
+    """Tikros duomenų patikros (rodomos svetainėje)."""
+    R = d['rounds_played']; T = list(d['rosters']); rs = d['rounds']; S = {x['id']: x for x in d['standings']}; ids = [p['id'] for v in d['rosters'].values() for p in v]; fa = {p['id'] for p in d['free_agents']}; e = d['euroleague']
+    wins = {t: sum(r['winner'] == t for r in rs) for t in T}
+    d['x5']['checks'] = [[a, bool(b)] for a, b in [
+        ('Bendri taškai lygūs visų turų taškų sumai', all(abs(S[t]['total'] - sum(r['scores'][t] for r in rs)) < .01 for t in T)),
+        ('Kiekvieno turo nugalėtojas turi daugiausiai taškų', all(r['scores'][r['winner']] == max(r['scores'].values()) for r in rs)),
+        ('Kiekvieno turo vietos nuo 1 iki 10', sorted(x['pos'] for x in d['standings']) == list(range(1, len(T) + 1)) and all(len(r['scores']) == len(T) for r in rs)),
+        ('Visose sudėtyse po 13 žaidėjų', all(len(v) == 13 for v in d['rosters'].values())),
+        ('Nė vienas žaidėjas nepriklauso dviem komandoms', len(ids) == len(set(ids))),
+        ('Laisvieji agentai nėra jokioje sudėtyje', not fa & set(ids)),
+        ('Turų pergalių skaičius sutampa su turų nugalėtojais', all(S[t].get('wins', 0) == wins[t] for t in T)),
+        ('Prizai: po 20 € už turo pergalę', all(S[t].get('prize', 0) == d['prize_per_round'] * wins[t] for t in T)),
+        ('Eurolygos tvarkaraštyje 380 rungtynių', len(e['games']) == 380),
+        ('Kiekvienas klubas sužaidė tiek pat rungtynių, kiek turų', all(k['m'] == R for k in e['clubs'].values())),
+        ('Kiekvienas sudėties žaidėjas turi prognozę', all((p.get('proj') or {}).get('rr') for v in d['rosters'].values() for p in v))]]
+    print('patikros:', [a for a, b in d['x5']['checks'] if not b] or 'visos geros')
+
 def odds(d, seed=None):
     R = d['rounds_played']; NREM = 38 - R
     H = d['odds']['history']; tot = d['totals'][str(R)]; T = list(tot); A = d['advice']
@@ -95,15 +123,13 @@ def odds(d, seed=None):
         mw = max(w.values()); ws = [t for t in T if w[t] == mw]
         for t in ws: mostw[t] += 1 / len(ws)
     prev = [h for h in H if h['before'] <= R][-1]['teams'] if any(h['before'] <= R for h in H) else {}
-    teams = {}; m2 = d['proj_meta'].get('model2', {}); hf, af = m2.get('home', 1), m2.get('away', 1); loc = {}
-    for g in d['euroleague']['games']: loc[(g[3], g[1])] = hf; loc[(g[4], g[1])] = af
+    teams = {}
     def oppf(t, ks):   # kiek varžovai ir aikštė keičia komandos prognozę, sveriant pagal žaidėjų prognozes
         a = b = 0
         for p in d['rosters'][t]:
             q = p.get('proj') or {}
             for k in ks:
-                v = loc.get((p['club'], R + 1 + k))
-                if v and k < len(q.get('opp') or []) and k < len(q.get('rr') or []): a += q['rr'][k]; b += q['rr'][k] / (v * q['opp'][k])
+                if k < len(q.get('opp') or []) and k < len(q.get('rr') or []): a += q['rr'][k]; b += q['rr'][k] / q['opp'][k]
         return round(a / b - 1, 4) if b else 0
     for t in T:
         pw, p3, pn = win[t] / N, top3[t] / N, nxt[t] / N
@@ -130,6 +156,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); advice(d); tm = odds(d); CR.normalize(d); CR.run(d)
+    model3.apply(d); advice(d); tm = odds(d); ptop(d); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])

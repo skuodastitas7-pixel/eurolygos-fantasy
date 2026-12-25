@@ -28,3 +28,12 @@
 - Komandos daugiklis atskirai (švariai): 31,08-31,74 prieš 31,61. Neįdiegta, pertikrinti po ~25 t.
 - Išsibarstymas: vieno turo SD 36 (paskelbtos linijos), 40 (modelis); kelių turų kaita 18-27 FPTS/turą. redo.py: SDE 34, SDP 18, SD 38,5. Vietų po 19 t. log-tikėtinumas -2,26 (SDP 0) -> -1,89 (SDP 18).
 - odds.teams.opp/opp5 dabar skaičiuojami iš naujo (anksčiau buvo kopijuojami iš praėjusio įrašo).
+
+## 2026-12-25 IV: „darom visus“ (5 idėjos)
+- Gyvas turas atkurtas: `tools/live_pull.js` (naršyklė) + `tools/live.py` + `tools/test_live.py`. 19 turo testas: visų 10 komandų taškai lygūs BN, prieš startą gyva linija skiriasi nuo paskelbtos iki 0,010. live_pull.js dar nepaleistas gyvame ture (BN skirtukas tuo metu buvo atsijungęs): pirmą kartą paleisti ir patikrinti prieš 20 turą.
+- 80 % taisyklė: praleidus 1 turą be pranešimo 50 % (20 iš 39), po 2+ 10 % (1 iš 21).
+- `tools/el_stats.py` perskaičiuoja visą Eurolygos statistiką iš oficialių protokolų (`tools/raw/el2026.json.gz`, surinkimas `tools/el_pull.js`). Metodas atkurtas pagal senus 13 turų duomenis: sąveikos poveikis sutampa 0,1 tikslumu, teisėjų modelis = ridge su 4, lūkestis be pačių rungtynių (LOO).
+- Rasta ir ištaisyta: 14 turo protokolų kodai buvo sumaišyti (9 iš 10 nuorodų vedė į kitas rungtynes); EFS–PAR 17 ir 31 turo šeimininkai sukeisti; OLY–PBB (23 t.) perkelta į sausio 26 d.; „20 turo linijos“ rodė 15 turą; klubų `next` buvo ištuštėję; „Rezultatyviausias turo žaidėjas“ (`ptop`) neperskaičiuotas nuo seno; „Duomenų patikra“ buvo statinė.
+- Vienas varžovo poveikis visur: `proj.opp` = varžovas × aikštė; `teamOpp()` svetainėje = `oppf` redo.py; `clubs.next/def/ease` iš to paties modelio (`club_sched`).
+- Tvarka: SECT_MERGE/SECT_DROP su `komanda-*`, `foldRows`; komandos puslapis telefone 25,5 → 16,4 tūkst. px.
+- Po kiekvieno turo: el_pull → el_stats.py → redo.py → inj_snap.py → `stale.py` (turi rodyti 0).

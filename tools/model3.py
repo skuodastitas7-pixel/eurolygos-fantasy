@@ -224,7 +224,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             for home, op in gl:
                 f = (hf if home else af) * (1 + opp.get(op, 0) / 13.0)
                 v += e * f
-                if k < 5: oppl.append(round(1 + opp.get(op, 0) / 13.0, 4))
+                if k < 5: oppl.append(round(f, 4))   # varžovas ir aikštė kartu: vienas skaičius visuose puslapiuose
             if not gl and k < 5: oppl.append(1.0)
             if k == 0: pk = pn
             elif chronic: pk = pn
@@ -234,7 +234,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
         res[p['id']] = dict(e=round(e, 2), p=pn, rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
     redistribute(allp, res, R)
-    return res, w, (hf, af)
+    return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 
 def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6):
     """Minučių perskirstymas kitam turui: kai tos pozicijos klubo žaidėjai gali nežaisti, likusiems daugiau minučių.
@@ -280,7 +280,7 @@ def bt19(d):
 
 def apply(d, SC=1.0561):
     R = d['rounds_played']; NR = R + 1
-    res, w, (hf, af) = project(d)
+    res, w, (hf, af, oppm) = project(d)
     allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
     for p in allp:
         r = res.get(p['id'])
@@ -293,6 +293,7 @@ def apply(d, SC=1.0561):
                   lo=round(max(e - 1.2 * r['sd'], -2), 1), hi=round(e + 1.2 * r['sd'], 1))
         if r['mm']: pr['min'] = round(r['mm'], 1); pr['fpm'] = round(e / r['mm'], 3) if r['mm'] else None
         p['proj'] = pr
+    import el_stats; el_stats.club_sched(d, (oppm, hf, af))
     m = d['proj_meta'].setdefault('model2', {})
     m.update(home=round(hf, 3), away=round(af, 3), v=7, seasons=10, years='2016–2026', rows=26244, calib=1.0561,
              bt=[['2023/24', 3.04, 2.54], ['2024/25', 2.92, 2.63], ['2025/26', 3.26, 2.92]])
