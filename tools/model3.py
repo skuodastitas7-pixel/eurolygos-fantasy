@@ -188,8 +188,8 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             e = max(e, 0.0)
         # availability next round
         played_last = R >= 1 and p['pts'][R - 1] is not None if len(p['pts']) >= R else False
-        ie = inj.get(p['id']); chronic = False
-        if not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
+        ie = inj.get(p['id']) if cut is None else None; chronic = False   # istoriniame teste šiandienos traumų sąrašas nenaudojamas
+        if cut is None and not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
             LT2EN = {'Nežais': 'Out', 'Abejotinas': 'Doubtful', 'Neaišku': 'Uncertain', 'Tikėtina': 'Expected', 'Pasiruošęs': 'Ready'}
             ie = dict(p['inj'], status=LT2EN.get(p['inj'].get('status'), 'Uncertain'))
         pn = None; ret = None
@@ -208,6 +208,8 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                     else: pn = min(0.25, mp) if mp is not None else 0.25
             if ie.get('kind') == 'season': pn = 0.0
             if isinstance(ie.get('back'), int) and ie['back'] <= NR: pn = 0.93
+        if pn is None and cut is not None and not played_last:
+            pn = miss_p(*missed_streak(p, R, clubr)) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
         if pn is None:
             if played_last: pn = 1.0
             elif games and info['n'] >= 3 and any(v is not None for v in p['pts'][max(0, R - 4):R - 1]): pn = 0.8

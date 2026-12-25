@@ -20,3 +20,11 @@
 - Komandos daugiklis atskirai: atmesta (31,46 prieš 31,47).
 - Kortų vertė odds: cardplan max(rows.tc), max(rows.bb) kiekvienai komandai (odds.cardv).
 - backtest3 (12-19 t., lygos žaidėjai, nežaidus 0): MAE 7,36, vidurkio 8,20, nuokrypis -0,96.
+## 2026-12-25 III: koeficientų kalibravimas
+- KLAIDA ankstesniuose testuose: istoriniai turai buvo prognozuojami su šiandienos traumomis, o žaidėjai atrinkti pagal dabartinį savininką. model3.project(cut=...) dabar šiandienos traumų nenaudoja (vietoj jų praleistų turų serija). tools/calib.py savininką ima pagal p.own.
+- Švarus backtest3 (10-19 t., tuo metu komandose, nežaidus 0): MAE 7,45, vidurkio 8,25, nuokrypis -0,43 (n 1265).
+- Žaidėjų daugiklis komandose (x1,08): nuokrypis -1,10 -> -0,12, MAE 7,134 -> 7,162. Atmesta.
+- Klubo pakeitimas: +1,72 (se 1,10), n 29 nuo 2010 m. Atmesta.
+- Komandos daugiklis atskirai (švariai): 31,08-31,74 prieš 31,61. Neįdiegta, pertikrinti po ~25 t.
+- Išsibarstymas: vieno turo SD 36 (paskelbtos linijos), 40 (modelis); kelių turų kaita 18-27 FPTS/turą. redo.py: SDE 34, SDP 18, SD 38,5. Vietų po 19 t. log-tikėtinumas -2,26 (SDP 0) -> -1,89 (SDP 18).
+- odds.teams.opp/opp5 dabar skaičiuojami iš naujo (anksčiau buvo kopijuojami iš praėjusio įrašo).

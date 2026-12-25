@@ -7,7 +7,9 @@ import model3, credits as CR
 from lineup import opt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SC = 1.0561          # komandos kalibravimas (vadybininkai pakeičia nežaidžiančius)
-N = 20000; SD = 30.0; MARGIN = 0.06; TC_BONUS = 25; BB_BONUS = 18
+# Išsibarstymas (kalibruota 2026-12-25, tools/calib.py): turo atsitiktinumas SDE, kelių turų komandos jėgos kaita SDP
+# (mainai, traumos, vadybininko sprendimai). SD = sqrt(SDE^2 + SDP^2) = vieno turo rezultatas prieš prognozę.
+N = 20000; SDE = 34.0; SDP = 18.0; SD = 38.5; MARGIN = 0.06; TC_BONUS = 25; BB_BONUS = 18
 
 def odd(p):
     if p <= 0: return 1000
@@ -72,9 +74,9 @@ def odds(d, seed=None):
         cardv[t] = (max([r['tc'] for r in rows] or [TC_BONUS]), max([r['bb'] for r in rows] or [BB_BONUS]))
     d['odds']['cardv'] = {t: [round(v[0], 1), round(v[1], 1)] for t, v in cardv.items()}
     for s in range(N):
-        final = dict(tot); w = dict(wins0)
+        final = dict(tot); w = dict(wins0); u = {t: rnd.gauss(0, SDP) for t in T}
         for k in range(NREM):
-            sc = {t: rnd.gauss(A[t]['per'][k], SD) for t in T}
+            sc = {t: rnd.gauss(A[t]['per'][k] + u[t], SDE) for t in T}
             if k == 0:
                 nxt[max(T, key=lambda t: sc[t])] += 1; bottom[min(T, key=lambda t: sc[t])] += 1
                 if any(v > rec for v in sc.values()): recc += 1
@@ -93,14 +95,24 @@ def odds(d, seed=None):
         mw = max(w.values()); ws = [t for t in T if w[t] == mw]
         for t in ws: mostw[t] += 1 / len(ws)
     prev = [h for h in H if h['before'] <= R][-1]['teams'] if any(h['before'] <= R for h in H) else {}
-    teams = {}
+    teams = {}; m2 = d['proj_meta'].get('model2', {}); hf, af = m2.get('home', 1), m2.get('away', 1); loc = {}
+    for g in d['euroleague']['games']: loc[(g[3], g[1])] = hf; loc[(g[4], g[1])] = af
+    def oppf(t, ks):   # kiek varžovai ir aikštė keičia komandos prognozę, sveriant pagal žaidėjų prognozes
+        a = b = 0
+        for p in d['rosters'][t]:
+            q = p.get('proj') or {}
+            for k in ks:
+                v = loc.get((p['club'], R + 1 + k))
+                if v and k < len(q.get('opp') or []) and k < len(q.get('rr') or []): a += q['rr'][k]; b += q['rr'][k] / (v * q['opp'][k])
+        return round(a / b - 1, 4) if b else 0
     for t in T:
         pw, p3, pn = win[t] / N, top3[t] / N, nxt[t] / N
-        teams[t] = {'exp': exp[t], 'opp': prev.get(t, {}).get('opp', 0), 'opp5': prev.get(t, {}).get('opp5', 0),
+        teams[t] = {'exp': exp[t], 'opp': oppf(t, [0]), 'opp5': oppf(t, range(5)),
                     'win': [round(pw, 4), odd(pw)], 'top3': [round(p3, 4), odd(p3)], 'next': [round(pn, 4), odd(pn)]}
     entry = {'before': R + 1, 'teams': teams, 'h2h': {a: {b: [round(h2h[a][b] / N, 4), odd(h2h[a][b] / N)] for b in h2h[a]} for a in T}}
     if H and H[-1]['before'] == R + 1: H[-1] = entry
     else: H.append(entry)
+    d['odds']['params'].update(sims=N, sd=SD, sde=SDE, sdp=SDP)
     phi = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))
     mk = d['x5']['markets']
     mk['bottom'] = {t: [round(bottom[t] / N, 4), odd(bottom[t] / N)] for t in T}
