@@ -119,6 +119,23 @@ INJ_P = {'out': 0.0, 'doubtful': 0.25, 'uncertain': 0.5, 'expected': 0.85, 'read
 def inj_p(e):
     return INJ_P.get((e.get('status') or '').lower())
 
+# Tikimybė žaisti pagal tai, kiek klubo turų iš eilės žaidėjas praleido (šio sezono 1-19 t., 5345 atvejai, 2026-12-25):
+# 1 t. 0,47, 2 t. 0,29, 3 t. 0,20, 4-5 t. 0,21, 6-9 t. 0,11, 10+ t. 0,10, nė karto nežaidęs 0,08
+MISS_P = {1: 0.47, 2: 0.29, 3: 0.20, 4: 0.21, 5: 0.21}
+def miss_p(k, ever):
+    if not ever: return 0.08
+    if k <= 0: return None
+    return MISS_P.get(k, 0.11 if k < 10 else 0.10)
+
+def missed_streak(p, R, clubr):
+    rs = sorted(x for x in clubr.get(p['club'], ()) if x <= R)
+    k = 0
+    for r in reversed(rs):
+        if p['pts'][r - 1] is None: k += 1
+        else: break
+    ever = any(p['pts'][r - 1] is not None for r in rs)
+    return k, ever
+
 def inj_later(e, k, r):
     """availability for round r (k rounds after next) for an injury entry."""
     kind = e.get('kind'); back = e.get('back'); lt = e.get('lt') or ''
@@ -152,6 +169,9 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
         if r < NR: continue
         sched.setdefault((gm[3], r), []).append((1, gm[4])); sched.setdefault((gm[4], r), []).append((0, gm[3]))
     inj = {e['id']: e for e in d['injuries']['entries'] if e.get('id')}
+    clubr = {}
+    for gm in G:
+        if gm[1] <= R and gm[6] is not None: clubr.setdefault(gm[3], set()).add(gm[1]); clubr.setdefault(gm[4], set()).add(gm[1])
     allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
     res = {}
     for p in allp:
@@ -168,13 +188,24 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             e = max(e, 0.0)
         # availability next round
         played_last = R >= 1 and p['pts'][R - 1] is not None if len(p['pts']) >= R else False
-        ie = inj.get(p['id'])
+        ie = inj.get(p['id']); chronic = False
         if not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
             LT2EN = {'Nežais': 'Out', 'Abejotinas': 'Doubtful', 'Neaišku': 'Uncertain', 'Tikėtina': 'Expected', 'Pasiruošęs': 'Ready'}
             ie = dict(p['inj'], status=LT2EN.get(p['inj'].get('status'), 'Uncertain'))
         pn = None; ret = None
         if ie:
             pn = inj_p(ie)
+            if cut is None and ie.get('status') in ('Uncertain', 'Doubtful') and p.get('club'):
+                ks, ever = missed_streak(p, R, clubr)
+                mp = miss_p(ks, ever)
+                chronic = mp is not None and mp <= 0.11
+                lt = ie.get('lt') or ''
+                if re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt):
+                    pn = inj_later(ie, 0, NR); mp = None; chronic = False
+                else:
+                    chronic = chronic and ('trenerio sprendimas' in lt or not ever)
+                    if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.6
+                    else: pn = min(0.25, mp) if mp is not None else 0.25
             if ie.get('kind') == 'season': pn = 0.0
             if isinstance(ie.get('back'), int) and ie['back'] <= NR: pn = 0.93
         if pn is None:
@@ -192,12 +223,36 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                 if k < 5: oppl.append(round(1 + opp.get(op, 0) / 13.0, 4))
             if not gl and k < 5: oppl.append(1.0)
             if k == 0: pk = pn
+            elif chronic: pk = pn
             elif ie: pk = inj_later(ie, k, r)
             else: pk = 0.93 if games or p.get('club') else 0.0
             rr.append(round(v * pk, 2))
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
         res[p['id']] = dict(e=round(e, 2), p=pn, rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
+    redistribute(allp, res, R)
     return res, w, (hf, af)
+
+def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6):
+    """Minučių perskirstymas kitam turui: kai tos pozicijos klubo žaidėjai gali nežaisti, likusiems daugiau minučių.
+    Daugiklis = sqrt(įprastos pozicijos minutės / tikėtinos minutės), nuo 0,8 iki 1,25. Testas 12–19 t. su žinomu
+    žaidimu: MAE 6,431 -> 6,411 (1888 atvejai)."""
+    grp = {}
+    for p in allp:
+        if p.get('club') and p['id'] in res: grp.setdefault((p['club'], p['pos']), []).append(p)
+    for ps in grp.values():
+        rs = [r for r in range(1, R + 1) if any(q.get('min') and len(q['min']) >= r and q['min'][r - 1] for q in ps)][-win:]
+        if not rs: continue
+        usual = statistics.mean(sum((q['min'][r - 1] or 0) for q in ps if q.get('min') and len(q['min']) >= r) for r in rs)
+        def mm(q):
+            v = [x for x in (q.get('min') or [])[:R] if x]
+            return statistics.mean(v[-5:]) if v else 0
+        exp = sum(res[q['id']]['p'] * mm(q) for q in ps)
+        if exp <= 0: continue
+        f = min(hi, max(lo, math.sqrt(usual / exp)))
+        for q in ps:
+            r = res[q['id']]
+            r['mf'] = round(f, 3)
+            if r['rr']: r['rr'][0] = round(r['rr'][0] * f, 2)
 
 def bt19(d):
     """Predict round R from rounds < R, compare with actual (only players who played)."""

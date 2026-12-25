@@ -65,6 +65,12 @@ def odds(d, seed=None):
     fin = {t: [0, 0, 0] for t in T}; h2h = {a: {b: 0 for b in T if b != a} for a in T}
     leader = max(T, key=lambda t: tot[t]); keepc = 0; rec = d['score_records']['high']['pts']; recc = 0; avgs = []
     exp = {t: A[t]['next'] for t in T}
+    # kortų vertė iš kiekvienos komandos kortų plano: geriausias likęs turas (TC prideda kapitono taškus, BB pusę suolo)
+    cardv = {}
+    for t in T:
+        rows = (d.get('cardplan', {}).get(t) or {}).get('rows') or []
+        cardv[t] = (max([r['tc'] for r in rows] or [TC_BONUS]), max([r['bb'] for r in rows] or [BB_BONUS]))
+    d['odds']['cardv'] = {t: [round(v[0], 1), round(v[1], 1)] for t, v in cardv.items()}
     for s in range(N):
         final = dict(tot); w = dict(wins0)
         for k in range(NREM):
@@ -77,8 +83,8 @@ def odds(d, seed=None):
             for t in T: final[t] += sc[t]
             w[max(T, key=lambda t: sc[t])] += 1
         for t in T:
-            if A[t].get('tc_free'): final[t] += TC_BONUS
-            if A[t].get('bb_free'): final[t] += BB_BONUS
+            if A[t].get('tc_free'): final[t] += cardv[t][0]
+            if A[t].get('bb_free'): final[t] += cardv[t][1]
         o = sorted(T, key=lambda t: -final[t])
         win[o[0]] += 1; last[o[-1]] += 1
         for i in range(3): fin[o[i]][i] += 1; top3[o[i]] += 1

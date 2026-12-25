@@ -13,3 +13,10 @@
 - 20 t. mainai: Klitorius +1,5 / Rasnorkes +3,2 (žaidėjai −1,5, kreditai +4,6); Streakis −1,1 / Klitorius +1,5; Rejectų Gauja +4,1 / Rasnorkes −3,3 (528 kr. vertė 0, nes jau turėjo pakankamai).
 - normalize(): a_pays < 0 mainuose pusės sukeistos (3 mainai), kad kortelėse nebūtų „+ −200 kreditų“.
 - 12-25 12:04: mainai Bombardajev↔Rejectų Gauja (Mirotic, Wright IV ↔ Klintman, Horton-Tucker + 81 kr.); credits.py vertina mainus nuo vėliausių atgal (grandinės).
+## 2026-12-25 II
+- Tikimybė žaisti (Uncertain/Doubtful) pagal praleistų turų seriją: 1 t. 0,47, 2 t. 0,29, 3 t. 0,20, 4-5 t. 0,21, 6-9 t. 0,11, 10+ 0,10, niekada nežaidęs 0,08 (5345 atvejai). Uncertain, žaidęs paskutinį turą: 0,6. Grįžimo langas iš teksto turi pirmenybę.
+- tools/inj_snap.py: injuries.snap kiekvieno atnaujinimo metu (vėlesniam kalibravimui).
+- Minučių perskirstymas (model3.redistribute): MAE 6,431 -> 6,411 (12-19 t., žinomas žaidimas); rr0/p 6,376 -> 6,372.
+- Komandos daugiklis atskirai: atmesta (31,46 prieš 31,47).
+- Kortų vertė odds: cardplan max(rows.tc), max(rows.bb) kiekvienai komandai (odds.cardv).
+- backtest3 (12-19 t., lygos žaidėjai, nežaidus 0): MAE 7,36, vidurkio 8,20, nuokrypis -0,96.
