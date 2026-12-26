@@ -439,7 +439,7 @@ def history(db, d, raw, H, E, H26):
         PL[g['c']] = (g, rr)
     G = [x for x in H26['g'] if x[3] != 14]; have = {x[0] for x in G}   # trūkstami turai pridedami iš protokolų
     for c, (g, rr) in PL.items():
-        if c not in have: G.append([c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', 14, g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]])
+        if c not in have: G.append([c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', g['r'], g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]])
     for x in G:
         if not x[8] and x[0] in PL: x[8], x[9] = PL[x[0]][0]['q']
     H26['g'] = sorted(G, key=lambda x: x[0])
