@@ -1,0 +1,12 @@
+"""BN vidurkių patikra. python3 tools/avg_check.py <failas>  failas: [{firstName middleName lastName a}] arba [[id, first, middle, last, a]] (šviežia BN užklausa). Turi rodyti 0."""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from live import matcher
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = json.load(open(ROOT + '/data.json')); f, allp = matcher(d); bad = []; n = 0
+for r in json.load(open(sys.argv[1])):
+    if isinstance(r, list): r = dict(firstName=r[1], middleName=r[2], lastName=r[3], a=r[4])
+    p = f(r); v = [x for x in p['pts'] if x is not None] if p else []
+    if not p or r.get('a') is None or not v: continue
+    n += 1; own = sum(v) / len(v)
+    if abs(p['avg'] - r['a']) > .011 or abs(own - r['a']) > .011: bad.append((p['id'], 'svetainė', p['avg'], 'BN', r['a'], 'pagal turus', round(own, 2)))
+print('patikrinta', n, 'neatitikimų', len(bad)); [print('  ', b) for b in bad]

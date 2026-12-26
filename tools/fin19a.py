@@ -1,5 +1,5 @@
 import json,sys,unicodedata,re
-sys.path.insert(0,'/home/claude/model')
+sys.path.insert(0,'/home/claude/eurolygos-fantasy/tools')
 D='/home/claude/eurolygos-fantasy/'
 raw=json.load(open('/home/claude/fix/r19_final.json'))
 d=json.load(open(D+'data.json'))

@@ -1,5 +1,5 @@
 import json,sys,statistics
-sys.path.insert(0,'/home/claude/model')
+sys.path.insert(0,'/home/claude/eurolygos-fantasy/tools')
 from lineup import opt
 D='/home/claude/eurolygos-fantasy/'
 A=json.load(open('/tmp/fin19a.json')); B=json.load(open('/tmp/fin19b.json'))

@@ -1,5 +1,5 @@
 import json,sys,statistics,random,math
-sys.path.insert(0,'/home/claude/model')
+sys.path.insert(0,'/home/claude/eurolygos-fantasy/tools')
 from lineup import opt
 D='/home/claude/eurolygos-fantasy/'
 d=json.load(open('/tmp/d19f.json'))

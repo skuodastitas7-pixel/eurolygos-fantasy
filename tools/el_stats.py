@@ -1,7 +1,7 @@
 """Eurolygos statistika iš oficialių protokolų: refs, onoff, x6, x5 dalys, elhist, hist.json, hist/g, adv, sofa, klubų tvarkaraštis.
-Duomenys: tools/raw/el2026.json.gz {box, pbp, adv, sofa} (tools/el_pull.js naršyklėje, tools/raw_pack.py).
+Duomenys: tools/raw/el2026.json.gz {box, pbp, adv, sched, teams, sofa} (tools/el_pull.js naršyklėje, tools/raw_pack.py).
   python3 tools/el_stats.py            # perrašo data.json, data-x.json, hist.json, hist/g/2026.json
-Prieš redo.py nereikia, bet po redo.py paleisk dar kartą `sched` dalį (kviečia redo.py)."""
+Eiga po turo: lentelė ir BN taškai (fin*), el_stats.py, redo.py, inj_snap.py, stale.py."""
 import json, os, sys, gzip, math, datetime, statistics as st, re, unicodedata
 from collections import defaultdict
 import numpy as np
@@ -437,9 +437,9 @@ def history(db, d, raw, H, E, H26):
                 rr[i].append([z['key']] + [int(z[k]) for k in F[:18]] + [int(z['st']), int(z['pm']), fv])
                 if z['key'] not in H26['pl']: a = z['nm'].split(', '); H26['pl'][z['key']] = [' '.join(w.title() for w in reversed(a)), str(sid.get(z['key']) or '')]
         PL[g['c']] = (g, rr)
-    G = [x for x in H26['g'] if x[3] != 14]
+    G = [x for x in H26['g'] if x[3] != 14]; have = {x[0] for x in G}   # trūkstami turai pridedami iš protokolų
     for c, (g, rr) in PL.items():
-        if g['r'] == 14: G.append([c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', 14, g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]])
+        if c not in have: G.append([c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', 14, g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]])
     for x in G:
         if not x[8] and x[0] in PL: x[8], x[9] = PL[x[0]][0]['q']
     H26['g'] = sorted(G, key=lambda x: x[0])
