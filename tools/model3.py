@@ -127,6 +127,14 @@ def miss_p(k, ever):
     if k <= 0: return None
     return MISS_P.get(k, 0.11 if k < 10 else 0.10)
 
+# Vietinė lyga tarp praleisto ir kito Eurolygos turo (Sofascore, 1396 atvejai, 1-19 t.): po 1 praleisto turo kitame žaidė 58 %, jei žaidė vietinėje lygoje,
+# 32 %, jei nežaidė; po 2-3 31/15 %, 4-5 35/6 %, 6+ 15/5 %. Daugikliai sušvelninti (k = 40). Mažiau nei 10 min. nieko nereiškia (14 % iš 100).
+DOM_F = {1: (1.25, 0.8), 2: (1.36, 0.8), 3: (1.36, 0.8), 4: (1.5, 0.6), 5: (1.5, 0.6)}
+def dom_f(dom, pid, ks, NR):
+    if not dom or dom.get('r') != NR or pid not in dom['e'] or ks < 1: return 1.0
+    m = dom['e'][pid]; f = DOM_F.get(ks, (1.6, 0.75))
+    return f[0] if m >= 10 else f[1] if m == 0 else 1.0
+
 def missed_streak(p, R, clubr):
     rs = sorted(x for x in clubr.get(p['club'], ()) if x <= R)
     k = 0
@@ -198,6 +206,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             if cut is None and ie.get('status') in ('Uncertain', 'Doubtful') and p.get('club'):
                 ks, ever = missed_streak(p, R, clubr)
                 mp = miss_p(ks, ever)
+                if mp is not None: mp *= dom_f(d.get('dom'), p['id'], ks, NR)
                 chronic = mp is not None and mp <= 0.11
                 lt = ie.get('lt') or ''
                 if re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt):
@@ -215,7 +224,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             elif games:
                 # nėra traumų sąraše: po 1 praleisto turo kitame žaidė 20 iš 39, po 2+ 1 iš 21 (14-18 t. sąrašai iš git istorijos)
                 ks, ever = missed_streak(p, R, clubr)
-                pn = 0.5 if ks <= 1 else 0.1
+                pn = (0.5 if ks <= 1 else 0.1) * (dom_f(d.get('dom'), p['id'], ks, NR) if cut is None else 1)
             else: pn = 0.3 if p.get('club') else 0.0
         rr = []; oppl = []
         for k, r in enumerate(range(NR, 39)):
@@ -232,7 +241,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             else: pk = 0.93 if games or p.get('club') else 0.0
             rr.append(round(v * pk, 2))
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
-        res[p['id']] = dict(e=round(e, 2), p=pn, rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
+        res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
     redistribute(allp, res, R)
     return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 

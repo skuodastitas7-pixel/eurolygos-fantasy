@@ -246,10 +246,10 @@ def clubs5(d):
             home = g[3] == c; o = g[4] if home else g[3]; at = g[3]; D = hav(X[cur], X[at]) if cur != at else 0
             pf, pa = (g[5], g[6]) if home else (g[6], g[5]); seq.append([g[1], o, 1 if home else 0, D, X[at]['tz'] - X[cur]['tz'], rnd((g[2] - pt) / 86400) if pt else None, pf, pa]); km[(c, g[1])] = D
             if pf is not None:
-                w = pf > pa; i = 0 if w else 1; k['margin'].append(pf - pa)
-                if prev is not None: k['after_win' if prev else 'after_loss'][i] += 1
-                if not home and D >= 1500: k['long'][i] += 1
-                if o in top: k['top8'][i] += 1
+                w = pf > pa; add = lambda z: (z.__setitem__(0, z[0] + w), z.__setitem__(1, z[1] + 1)); k['margin'].append(pf - pa)   # add: [pergalės, rungtynės]
+                if prev is not None: add(k['after_win' if prev else 'after_loss'])
+                if not home and D >= 1500: add(k['long'])
+                if o in top: add(k['top8'])
                 prev = w
             cur = at; pt = g[2]
         k['seq'] = seq; k['km'] = sum(s[3] for s in seq); k['trips'] = sum(1 for s in seq if s[3]); k['km_done'] = sum(s[3] for s in seq if s[6] is not None)

@@ -11,5 +11,6 @@ ck('best', sum(str(g[0]) not in e['best'] for g in e['games'] if g[5] is not Non
 for c, k in e['clubs'].items(): ck('klubo tvarkaraštis ' + c, [n[0] for n in k['next']], list(range(R + 1, min(38, R + 5) + 1))); ck('klubo rungtynės ' + c, k['m'], R); ck('klubo adv ' + c, k['adv']['gp'], R); ck('margin ' + c, len(X['clubs'][c]['margin']), R)
 ck('rotacija', max(int(r) for v in X['rotation'].values() for z in v for r in z[4]), R)
 for a in d['advice'].values(): ck('advice.per', len(a['per']), 38 - R)
+if any(k['after_loss'][1] + k['after_win'][1] != R - 1 or k[q][0] > k[q][1] for k in X['clubs'].values() for q in ('after_loss', 'after_win', 'long', 'top8')): bad.append('x5.clubs after_*: turi būti [pergalės, rungtynės]')
 print('pasenę:', len(bad)); [print('  ', b) for b in bad]
 if e.get('expert') is None and (d.get('expert') or {}).get('round') != R + 1: print('  pastaba: ekspertų patarimai', (d.get('expert') or {}).get('round'))

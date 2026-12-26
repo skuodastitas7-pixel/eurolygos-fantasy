@@ -65,3 +65,12 @@
 - `navDock`: nuo 1100 px rodyklės ir `#aibtn` šoninės juostos apačioje (`.sdock`). Telefone `.sdn` slepia #aibtn ir .totop slenkant žemyn.
 - Žaidėjo puslapis telefone 11,4 → 7,2 ekrano (statistikos blokas po Forma, SECT_CLOSE), Analitika Žaidėjai 12,3 → ~5, Sąveika 12,6 → 8,6.
 - `glTName` ima trumpą vardą iš hist.json teams; sezono lentelėse data be metų.
+
+## 2026-12-26: „darom visus“ (6 idėjos, IV)
+- **Vietinė lyga ir tikimybė žaisti (Sofascore, 324 žaidėjai, 1-19 t., 1396 atvejai po praleisto turo): PRITAIKYTA.** Kitame ture žaidė: po 1 praleisto 58 % (žaidė vietinėje), 39 % (nebuvo rungtynių), 32 % (nežaidė); po 2-3 31/19/15 %; 4-5 35/18/6 %; 6+ 15/6/5 %. Testas į priekį pagal savaites: log-loss 0,486 → 0,475 (skirtumas −0,0088, SE 0,0039), Brier 0,158 → 0,154. <10 min. vietinėje nieko nereiškia. Kas žaidė Eurolygoje, bet praleido vietinę: 83 % prieš 91 %, bet sveikiems paliekama 100 %.
+- **Kiekvieno atnaujinimo metu prieš turą:** `python3 tools/dom.py ids` → `tools/dom_pull.js` Sofascore skirtuke → `python3 tools/dom.py "<DOM>"` → redo.py. `d.dom` galioja tik kitam turui (`r`).
+- Šriftai: palikti tik kern/locl/tnum (192 → 137 KB). 9 nuotraukos `cardx` iš data.json perkeltos į data-x.json (`cxi` = sąrašas, `cxFill`): naujas nuotraukas dėti į data-x.json `cardx` ir data.json `cxi`.
+- hjIndex: dabartinių žaidėjų vardai istorijoje kaip BasketNews, senas variantas `p.al` paieškai.
+- `keepSet` 21 naujas rinkinys, trumpos 3–6 stulpelių lentelės telefone eilutėmis (`krow`), jei telpa. 720–1099 px: `.sdock` apačioje per visą plotį.
+- tools/build prieš publikavimą; šviesaus režimo spalvos bloke „html[data-theme=light] .eff.p…“.
+- PAO rungtynės 12.26 Sofascore dar nebuvo baigtos, todėl Yabusele ir Hayes-Davis (0 min.) įrašyti pagal BN sąrašą („DNP in domestic league“). BN tekstą visada sutikrinti su d.dom.
