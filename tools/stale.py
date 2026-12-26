@@ -6,7 +6,7 @@ def ck(n, v, want):
     if v != want: bad.append((n, v, want))
 ck('box_games', X['box_games'], 10 * R); ck('PIR turai', len(X['pir']['rounds']), R); ck('refs', x['refs']['games_n'], 10 * R); ck('onoff', x['onoff']['games'], 10 * R); ck('hist/g', len(G['g']), 10 * R)
 ck('elhist g', x['elhist']['seasons'][-1]['g'], R); ck('hist 26/27 g', H['seasons']['26/27']['g'], R); ck('adv', d['adv_meta']['through'], R); ck('next_round', e['next_round'], R + 1); ck('linijos', len(X['lines']), sum(g[1] == R + 1 for g in e['games']))
-ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
+ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('tests.py', (d['proj_meta'].get('tests') or {}).get('r'), R); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
 ck('best', sum(str(g[0]) not in e['best'] for g in e['games'] if g[5] is not None), 0); ck('bx', sum(str(g[0]) not in e['bx'] for g in e['games'] if g[5] is not None), 0)
 for c, k in e['clubs'].items(): ck('klubo tvarkaraštis ' + c, [n[0] for n in k['next']], list(range(R + 1, min(38, R + 5) + 1))); ck('klubo rungtynės ' + c, k['m'], R); ck('klubo adv ' + c, k['adv']['gp'], R); ck('margin ' + c, len(X['clubs'][c]['margin']), R)
 ck('rotacija', max(int(r) for v in X['rotation'].values() for z in v for r in z[4]), R)

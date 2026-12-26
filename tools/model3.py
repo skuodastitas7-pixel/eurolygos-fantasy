@@ -291,8 +291,10 @@ def apply(d, SC=1.0561):
                   src='model3', n5=round(r['n5'], 2) if r['n5'] is not None else None,
                   season=round(statistics.mean(r['rr']), 2) if r['rr'] else 0,
                   lo=round(max(e - 1.2 * r['sd'], -2), 1), hi=round(e + 1.2 * r['sd'], 1))
+        pr['sc'] = r.get('mf', 1.0)   # minučių perskirstymas kitam turui (rodo Traumų puslapis)
         if r['mm']: pr['min'] = round(r['mm'], 1); pr['fpm'] = round(e / r['mm'], 3) if r['mm'] else None
         p['proj'] = pr
+    d['proj_meta']['pos_start'] = {}; d['proj_meta']['win'] = 6
     import el_stats; el_stats.club_sched(d, (oppm, hf, af))
     m = d['proj_meta'].setdefault('model2', {})
     m.update(home=round(hf, 3), away=round(af, 3), v=7, seasons=10, years='2016–2026', rows=26244, calib=1.0561,

@@ -37,3 +37,12 @@
 - Vienas varžovo poveikis visur: `proj.opp` = varžovas × aikštė; `teamOpp()` svetainėje = `oppf` redo.py; `clubs.next/def/ease` iš to paties modelio (`club_sched`).
 - Tvarka: SECT_MERGE/SECT_DROP su `komanda-*`, `foldRows`; komandos puslapis telefone 25,5 → 16,4 tūkst. px.
 - Po kiekvieno turo: el_pull → el_stats.py → redo.py → inj_snap.py → `stale.py` (turi rodyti 0).
+
+## 2026-12-26: „darom visus“ (6 idėjos)
+- **Publikuojama suspausta versija:** `node tools/build/build.cjs` (vieną kartą `cd tools/build && npm i`) → į artifaktą kaip `index.html` keliamas `dist/index.html`. Šaltinis `index.html` lieka skaitomas. Tikrinti `tools/crawl.py` ir su dist.
+- **Po kiekvieno turo po redo.py leisti `python3 tools/tests.py`** (lentelė „Kas veikia“, `proj_meta.known`), tada inj_snap, stale. `stale.py` tai tikrina.
+- Žvaigždės (e ≥ 16): 8–19 t. surinko +1,54 (SE 0,57) daugiau, bet pakėlus prognozę MAE 7,79–7,90 prieš 7,81; 2016–2026 istorijoje (LOO) 16–24 grupės nuokrypis −0,1…+0,2, 24+ −1,5 (n 279). Atmesta.
+- KLAIDA: `proj.sc` (Traumų skiltis „Kas perima minutes“) nuo modelio v7 nebuvo perrašomas. Dabar = `mf` iš redistribute.
+- `luCore`: 6 pozicijų deriniai vietoj 1287 penketų (4000 atsitiktinių sudėčių, 0 neatitikimų). Analitika Mainai 16,9 s → <0,7 s, Žaidėjai 4,7 → 1,05 s (4x sulėtintas CPU).
+- Ištrintas paslėptų skilčių kodas (24 skiltys), šriftų lotynų priedas apkarpytas. Pirmas vaizdas beveik nepakito (~2,0 → ~1,9 s).
+- `SECT_FOLD` (index.html): kurios skiltys suskleidžiamos ir kiek eilučių rodoma.
