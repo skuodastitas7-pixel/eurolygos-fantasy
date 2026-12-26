@@ -74,3 +74,9 @@
 - `keepSet` 21 naujas rinkinys, trumpos 3–6 stulpelių lentelės telefone eilutėmis (`krow`), jei telpa. 720–1099 px: `.sdock` apačioje per visą plotį.
 - tools/build prieš publikavimą; šviesaus režimo spalvos bloke „html[data-theme=light] .eff.p…“.
 - PAO rungtynės 12.26 Sofascore dar nebuvo baigtos, todėl Yabusele ir Hayes-Davis (0 min.) įrašyti pagal BN sąrašą („DNP in domestic league“). BN tekstą visada sutikrinti su d.dom.
+
+## 2026-12-26: „darom visus“ (6 idėjos, V)
+- **Kortų planas (`card_rows`)**: vėlesniuose turuose nežaidimas (7 %) simuliuojamas ir renkamasi iš žaidžiančių, o ne mažinama prognozė. 9–19 t. testas (h = 1–5 turai į priekį): TC prognozė minus tikrovė −2,2…−1,1 → −0,9…+0,2, artimiausio turo −1,1 → −0,9. Vakario TC rekomendacija pasikeitė iš 20 į 38 t., Tito ir Emilio liko 20 t. `h2` = geriausia turų pora (ne tas pats turas).
+- `cardsLeft(id)`: po 19 turo nepanaudotos pirmos pusės kortos nebeskaičiuojamos (Kornelijus rodė 3 iš 4, turi 2).
+- **`python3 tools/audit.py 1/2` ir `2/2` prieš kiekvieną publikavimą** (kai veikia 8765 serveris): neįmanomos reikšmės visuose 145 puslapiuose ir ~1800 skaičių sutapimas su data.json, plius duomenų sumos. Turi rodyti 0 (išskyrus „Versija 5.0“).
+- Pašalintos dubliuotos skiltys (SECT_DROP), 32 paaiškinimai pradedami svarbiausiu sakiniu.

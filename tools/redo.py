@@ -21,6 +21,20 @@ def odd(p):
     if o < 100: return float(round(o))
     return min(1000, round(o / 10) * 10)
 
+def card_rows(ros, NR, NREM, n=300):
+    """Kortų vertė kiekviename likusiame ture. Vėlesniame ture vadybininkas jau žinos, kas žaidžia, ir rinksis iš žaidžiančių, todėl
+    nežaidimas simuliuojamas, o ne tiesiog mažina prognozę. Anksčiau vėlesni turai buvo nuvertinami ~1,3 FPTS (9-19 t.: TC prognozė minus tikrovė
+    -2,2 -> -0,9, artimiausio turo -1,1 -> -0,9)."""
+    rnd = random.Random(7); U = [[rnd.random() for _ in ros] for _ in range(n)]; out = []
+    for k in range(NREM):
+        x = [(p['proj']['rr'][k] if p.get('proj') and len(p['proj'].get('rr') or []) > k else 0) for p in ros]; pk = [(model3.PK.get(p['id']) or [1] * NREM)[k] for p in ros]
+        e = [a / b if b > 0 else 0 for a, b in zip(x, pk)]; tc = bb = 0
+        for u in U:
+            v = {p['id']: (e[i] if u[i] < pk[i] else 0) for i, p in enumerate(ros)}; o = opt(ros, lambda p: v[p['id']]); tc += v[o[1]['id']]; bb += 0.5 * sum(v[z['id']] for z in o[4])
+        ev = {p['id']: e[i] if pk[i] >= 0.5 else x[i] for i, p in enumerate(ros)}; o = opt(ros, lambda p: ev[p['id']])
+        out.append({'tc': round(tc / n, 1), 'bb': round(bb / n, 1), 'cap': o[1]['id'], 'bench': [z['id'] for z in o[4]]})
+    return out
+
 MVMIN = 1.0   # siūlome tik tada, kai nauda bent 1 FPTS per turą
 def advice(d):
     R = d['rounds_played']; NR = R + 1; NREM = 38 - R
@@ -55,8 +69,10 @@ def advice(d):
             ros2 = [by[m['add']] if p['id'] == m['drop'] else p for p in ros]
             m['from'] = next((NR + k for k in range(NREM) if opt(ros2, val(k))[0] * SC - per[k] >= 0.5), NR)
         cp = d['cardplan'][t]
-        cp['rows'] = rows
-        cp['h2'] = {'tc': max(rows, key=lambda r: r['tc'])['r'], 'bb': max(rows, key=lambda r: r['bb'])['r']}
+        for a, b in zip(rows, card_rows(ros, NR, NREM)): a.update(b)
+        cp['rows'] = rows; tf, bf = A.get('tc_free'), A.get('bb_free')   # abi kortos tą patį turą negalimos: geriausia pora
+        i, j = max(((i, j) for i in range(NREM) for j in range(NREM) if i != j or NREM == 1), key=lambda z: rows[z[0]]['tc'] * bool(tf) + rows[z[1]]['bb'] * bool(bf))
+        cp['h2'] = {'tc': NR + i if tf else None, 'bb': NR + j if bf else None}
     for key in ('next', 'season'):
         o = sorted(d['advice'], key=lambda t: -d['advice'][t][key])
         for i, t in enumerate(o): d['advice'][t]['rank_' + key] = i + 1

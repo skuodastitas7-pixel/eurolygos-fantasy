@@ -159,6 +159,7 @@ def inj_later(e, k, r):
     if kind == 'roster': return 0.3
     return 0.93
 
+PK = {}   # tikimybė žaisti kiekviename likusiame ture (kortų planui; į data.json nerašoma)
 def project(d, NR=None, w=None, cut=None, verbose=True):
     """Recompute proj for all players. cut = use only rounds <= cut (for backtest)."""
     R = d['rounds_played'] if cut is None else cut
@@ -226,7 +227,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                 ks, ever = missed_streak(p, R, clubr)
                 pn = (0.5 if ks <= 1 else 0.1) * (dom_f(d.get('dom'), p['id'], ks, NR) if cut is None else 1)
             else: pn = 0.3 if p.get('club') else 0.0
-        rr = []; oppl = []
+        rr = []; oppl = []; pks = PK[p['id']] = []
         for k, r in enumerate(range(NR, 39)):
             gl = sched.get((p['club'], r), [])
             v = 0.0
@@ -239,7 +240,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             elif chronic: pk = pn
             elif ie: pk = inj_later(ie, k, r)
             else: pk = 0.93 if games or p.get('club') else 0.0
-            rr.append(round(v * pk, 2))
+            rr.append(round(v * pk, 2)); pks.append(pk)
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
         res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
     redistribute(allp, res, R)
