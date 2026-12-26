@@ -71,4 +71,10 @@ for p in al:
             else: break
         C[0 if k == 0 else 1 if k == 1 else 3 if k <= 5 else 6].append(p['pts'][r - 1] is not None)
 pc = lambda k: f'{round(100 * S.mean(C[k]))} %'; add('Tikimybė žaisti pagal praleistus turus', f'žaidęs paskutinį turą žaidžia {pc(0)}, praleidęs vieną {pc(1)}, 2–5 turus {pc(3)}, 6 ir daugiau {pc(6)} ({nn(sum(map(len, C.values())))} atvejų)', True)
+# ar turo favorito šansai ne per dideli: kiek favoritų laimėjo ir kokia tokio ar mažesnio skaičiaus tikimybė pagal paskelbtus šansus
+H = [x for x in d['odds']['history'] if x.get('winner')]; q = [1.0]; hit = 0; ex = 0
+for x in H:
+    fv = max(x['teams'], key=lambda t: x['teams'][t]['next'][0]); z = x['teams'][fv]['next'][0]; hit += fv == x['winner']; ex += z
+    q = [(q[i] if i < len(q) else 0) * (1 - z) + (q[i - 1] * z if i else 0) for i in range(len(q) + 1)]
+pv = sum(q[:hit + 1]); add('Turo favorito šansai', f'favoritas laimėjo {hit} iš {len(H)} turų, pagal koeficientus laukta {lt(ex)}. Tiek ar mažiau pasitaiko {round(100 * pv)} % atvejų, ' + ('todėl tai gali būti atsitiktinumas' if pv >= .05 else 'šansai per dideli'), pv >= .05)
 d['proj_meta']['tests'] = dict(r=R, rows=T); json.dump(d, open(F, 'w'), ensure_ascii=False, separators=(',', ':'))

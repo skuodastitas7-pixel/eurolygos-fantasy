@@ -21,6 +21,7 @@ def odd(p):
     if o < 100: return float(round(o))
     return min(1000, round(o / 10) * 10)
 
+MVMIN = 1.0   # siūlome tik tada, kai nauda bent 1 FPTS per turą
 def advice(d):
     R = d['rounds_played']; NR = R + 1; NREM = 38 - R
     val = lambda k: (lambda p: (p['proj']['rr'][k] if p.get('proj') and p['proj'].get('rr') and len(p['proj']['rr']) > k else 0))
@@ -42,14 +43,17 @@ def advice(d):
         base_n = per[0]; mv = []
         fas = sorted([f for f in d['free_agents'] if f.get('proj') and f['proj'].get('rr')], key=lambda f: -mean_rr(f))[:25]
         for f in fas:
-            same = [p for p in ros if p['pos'] == f['pos']]
+            same = [p for p in ros if p['pos'] == f['pos'] and not (p.get('moves') and p['moves'][-1][0] >= NR)]   # ką tik gauto žaidėjo atsisakyti nesiūlome
             if not same: continue
             drop = min(same, key=mean_rr)
             ros2 = [f if p is drop else p for p in ros]
             ps = statistics.mean(opt(ros2, val(k))[0] * SC for k in range(0, NREM, 3)); pb = statistics.mean(per[0:NREM:3])
             nx = opt(ros2, val(0))[0] * SC
-            if ps - pb > 0.3: mv.append({'add': f['id'], 'drop': drop['id'], 'season': round(ps - pb, 2), 'next': round(nx - base_n, 2)})
-        A['moves'] = sorted(mv, key=lambda m: -m['season'])[:5]
+            if ps - pb >= MVMIN: mv.append({'add': f['id'], 'drop': drop['id'], 'season': round(ps - pb, 2), 'next': round(nx - base_n, 2)})
+        A['moves'] = sorted(mv, key=lambda m: -m['season'])[:5]; by = {p['id']: p for p in ros + fas}
+        for m in A['moves']:   # from = pirmas turas, kai sudėtis sustiprėja bent 0,5 FPTS
+            ros2 = [by[m['add']] if p['id'] == m['drop'] else p for p in ros]
+            m['from'] = next((NR + k for k in range(NREM) if opt(ros2, val(k))[0] * SC - per[k] >= 0.5), NR)
         cp = d['cardplan'][t]
         cp['rows'] = rows
         cp['h2'] = {'tc': max(rows, key=lambda r: r['tc'])['r'], 'bb': max(rows, key=lambda r: r['bb'])['r']}

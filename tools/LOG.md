@@ -46,3 +46,10 @@
 - `luCore`: 6 pozicijų deriniai vietoj 1287 penketų (4000 atsitiktinių sudėčių, 0 neatitikimų). Analitika Mainai 16,9 s → <0,7 s, Žaidėjai 4,7 → 1,05 s (4x sulėtintas CPU).
 - Ištrintas paslėptų skilčių kodas (24 skiltys), šriftų lotynų priedas apkarpytas. Pirmas vaizdas beveik nepakito (~2,0 → ~1,9 s).
 - `SECT_FOLD` (index.html): kurios skiltys suskleidžiamos ir kiek eilučių rodoma.
+
+## 2026-12-26: „darom visus“ (6 idėjos, II)
+- **Turo favoritas 2 iš 18:** laukta 3,35, P(≤2) = 32 %, todėl atsitiktinumas. 11–19 t.: vidutinis log-loss 2,459 (vienodi šansai 2,303), taigi šansai gali būti kiek per drąsūs (jei modelis teisingas, tiek ar blogiau 4,4 %), bet mažinant skirtumus taškų MAE blogėja. Komandos nuokrypio priedas (k = 20): porų log-loss −0,010 (SE 0,005), MSE −38 (SE 22), bet be Kornelijaus nauda dingsta (+0,6 %), todėl NEPRITAIKYTA. Sudėčių efektyvumas (act/opt) nekartojasi (r 0,22 tarp pusių). Pakartoti po ~25 turo. Eilutė „Turo favorito šansai“ tests.py.
+- `advice().moves`: riba MVMIN = 1 FPTS per turą, `from` = pirmas turas su bent +0,5, ką tik (nuo NR) gauto žaidėjo atsisakyti nesiūloma.
+- `keepCols` / `keepSet`: telefone plačios lentelės (11+ stulpelių) rodo svarbiausius, eilutės paspaudimas atidaro kitus (`tr.kd`). Naujai plačiai lentelei pridėti rinkinį į `keepSet`.
+- `shortNotes`: visose `p.note` nuo 24 žodžių lieka pirmas sakinys, kita po „Kaip skaičiuojama“. Todėl pirmas sakinys turi būti svarbiausias.
+- Mažiausias tekstas komandų ir žaidėjų puslapiuose 11 px, nuorodos lentelėse telefone bent 24 px.
