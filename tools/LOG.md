@@ -53,3 +53,9 @@
 - `keepCols` / `keepSet`: telefone plačios lentelės (11+ stulpelių) rodo svarbiausius, eilutės paspaudimas atidaro kitus (`tr.kd`). Naujai plačiai lentelei pridėti rinkinį į `keepSet`.
 - `shortNotes`: visose `p.note` nuo 24 žodžių lieka pirmas sakinys, kita po „Kaip skaičiuojama“. Todėl pirmas sakinys turi būti svarbiausias.
 - Mažiausias tekstas komandų ir žaidėjų puslapiuose 11 px, nuorodos lentelėse telefone bent 24 px.
+
+## 2026-12-26: „darom visus“ (6 idėjos, III)
+- **live_pull.js išbandytas BN skirtuke** (19 ir 20 turai). Rastos ir ištaisytos 2 klaidos: prieš turą BN grąžina `null` sudėtims, kurios dar nepateiktos (dabar imama mūsų siūloma, `suggested`), ir `pointsTotal` 0 vietoj sezono sumos. Rezultatas dabar trumpos eilutės su kontroline suma `H|` (~11 KB vietoj šimtų KB), `live.parse`. 19 turo BN duomenys (140 eilučių) sutapo su mūsų simbolis į simbolį, visų 10 komandų taškai lygūs; 20 turo linija prieš startą skiriasi nuo paskelbtos iki 0,008.
+- `uniqMoves`: jei komandai lieka tik jau kitam pasiūlyti žaidėjai, rodomas geriausias jos variantas ir „dar naudingesnis: X“.
+- `keepSet` papildytas (protokolai, prognozė, agentai, reitingas, klubai, sezonai, rekordai, teisėjai, kapitonai). Kompiuteryje `deskFit`: tarpai, tada stulpeliai pagal `KDROP`. Neliesta: drafto lenta, „Kuris baigs aukščiau“, „Kapitonai kiekviename ture“ (matricos).
+- `SECT_CLOSE`: telefone suskleistos komandos puslapio skiltys (`.scl`, `sectOpen`).

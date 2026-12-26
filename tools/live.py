@@ -1,6 +1,6 @@
 """Gyvo turo skaičiavimas (atkurta 2026-12-25).
-1) naršyklėje (BN skirtukas) paleisti tools/live_pull.js, rezultatą išsaugoti raw JSON faile;
-2) python3 tools/live.py raw.json [data.json]
+1) naršyklėje (BN skirtukas) paleisti tools/live_pull.js, tekstą gabalais įrašyti į raw.txt;
+2) python3 tools/live.py raw.txt [data.json]
 raw = {round, read, sc:{prev:[{pointsTotal fantasyTeam{id title wildcards}}], cur:[...]}, lu:{fantasyTeamId:{players:[...]}},
        pl:[{firstName middleName lastName f a}], games:[{home, away, at, done, hs, as}] (klubų kodai kaip svetainėje)}
 Turo taškai kiekvienai komandai privalo sutapti su BN (assert).
@@ -12,6 +12,31 @@ from lineup import opt
 from el_live import el_update
 ROOT = redo.ROOT
 norm = lambda s: unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower().replace('.', '').replace("'", '').strip()
+
+def parse(txt):
+    """tools/live_pull.js tekstas → raw. H| eilutė yra viso teksto kontrolinė suma."""
+    body, h = txt.rstrip('\n').rsplit('\nH|', 1); k = 0
+    for c in body: k = (k * 31 + ord(c)) % 1000000007
+    assert k == int(h), 'perrašant dingo ar pasikeitė simboliai'
+    raw = {'sc': {'prev': [], 'cur': []}, 'lu': {}, 'pl': [], 'games': []}; num = lambda x: float(x) if x != '' else None
+    def nm(x): a = x.split('~'); return {'firstName': a[0], 'middleName': a[1] or None, 'lastName': a[2]}
+    T = []
+    for l in body.split('\n'):
+        c = l.split('|')
+        if c[0] == 'R': raw['round'] = int(c[1]); raw['read'] = c[2]
+        elif c[0] == 'T':
+            ft = {'id': c[1], 'title': c[2], 'wildcards': [{'identifier': w, 'fantasyRound': raw['round'] - 1} for w in c[5].split(',') if w]}
+            T.append(c[1]); raw['lu'][c[1]] = {'players': []}
+            raw['sc']['cur'].append({'pointsTotal': float(c[3]), 'fantasyTeam': ft}); raw['sc']['prev'].append({'pointsTotal': float(c[4]), 'fantasyTeam': ft})
+        elif c[0] == 'P': raw['lu'][T[int(c[1])]]['players'].append({'cardIdentifier': c[2], 'captain': c[3] == 'C', 'player': dict(nm(c[4]), fantasy_pts=num(c[5]))})
+        elif c[0] == 'A': raw['pl'].append(dict(nm(c[1]), f=num(c[2]), a=num(c[3])))
+        elif c[0] == 'G': raw['games'].append({'home': c[1], 'away': c[2], 'at': c[3], 'done': c[4] == '1', 'hs': int(c[5]) if c[5] else None, 'as': int(c[6]) if c[6] else None})
+    return raw
+
+CI = {'C': 'g-1', 'S': 'g-2', 'B6': 'b-1', 'B': 'b-2', 'I': 'i-1'}
+def suggested(d, t):   # sudėtis dar nepateikta: laikinai imama mūsų siūloma
+    S = d['advice'][t]['slots']
+    return [{'cardIdentifier': CI[S[p['id']]], 'captain': S[p['id']] == 'C', 'player': {'firstName': p['full'].split(' ', 1)[0], 'middleName': None, 'lastName': p['full'].split(' ', 1)[-1], 'fantasy_pts': None}} for p in d['rosters'][t]]
 
 def matcher(d):
     allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
@@ -40,13 +65,14 @@ def build(d, raw):
     for x in raw['sc']['cur']:
         ft = x['fantasyTeam']; t = t2i[ft['title']]; tid[ft['id']] = t
         WC[t] = [w['identifier'] for w in ft['wildcards'] if w['fantasyRound'] == R - 1]
-        score[t] = round(x['pointsTotal'] - prev[ft['title']], 2)
+        score[t] = round(x['pointsTotal'] - prev[ft['title']], 2) if x['pointsTotal'] else 0.0   # kol turas neprasidėjo, BN grąžina 0, ne sezono sumą
     played = {c for g in raw['games'] if g['done'] for c in (g['home'], g['away'])}
     byclub = {c: g for g in raw['games'] for c in (g['home'], g['away'])}
     teams = {}; pl = {}; ids = {}; bad = {}
     for ftid, L in raw['lu'].items():
         t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []
-        for x in L['players']:
+        if not L['players']: print('sudėtis dar nepateikta:', t)
+        for x in L['players'] or suggested(d, t):
             p = site(x['player']); assert p, x['player']
             sl = slot_of(x['cardIdentifier'], x['captain'], tc); pts = x['player']['fantasy_pts']; done = p['club'] in played
             if not done: pts = None
@@ -118,7 +144,7 @@ def live_odds(d, ids, WC, N=20000):
     return O
 
 if __name__ == '__main__':
-    raw = json.load(open(sys.argv[1])); f = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data.json')
+    txt = open(sys.argv[1]).read(); raw = parse(txt) if txt.startswith('R|') else json.loads(txt); f = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f)); sc = build(d, raw)
     n = el_update(d, {(g['home'], g['away']): (g['hs'], g['as']) for g in raw['games'] if g['done']}, raw['round'])
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
