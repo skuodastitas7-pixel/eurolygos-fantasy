@@ -59,3 +59,9 @@
 - `uniqMoves`: jei komandai lieka tik jau kitam pasiūlyti žaidėjai, rodomas geriausias jos variantas ir „dar naudingesnis: X“.
 - `keepSet` papildytas (protokolai, prognozė, agentai, reitingas, klubai, sezonai, rekordai, teisėjai, kapitonai). Kompiuteryje `deskFit`: tarpai, tada stulpeliai pagal `KDROP`. Neliesta: drafto lenta, „Kuris baigs aukščiau“, „Kapitonai kiekviename ture“ (matricos).
 - `SECT_CLOSE`: telefone suskleistos komandos puslapio skiltys (`.scl`, `sectOpen`).
+
+## 2026-12-26: 2–6 idėjos (1 atmesta: žaidėjų sąrašų rikiavimo pagal prognozę nesiūlyti)
+- Traumos pagal BN 12.26 15:11 (Bolmaro smegenų sukrėtimas, S. Brown nežais, Lee ir Lo pasiruošę, kas nežaidė vietinėse lygose). Mainų ir FA ėjimų po 12.25 nėra, kreditai = BN. BasketballSphere 20 turo patarimai dar nepaskelbti: expert.round lieka 19.
+- `navDock`: nuo 1100 px rodyklės ir `#aibtn` šoninės juostos apačioje (`.sdock`). Telefone `.sdn` slepia #aibtn ir .totop slenkant žemyn.
+- Žaidėjo puslapis telefone 11,4 → 7,2 ekrano (statistikos blokas po Forma, SECT_CLOSE), Analitika Žaidėjai 12,3 → ~5, Sąveika 12,6 → 8,6.
+- `glTName` ima trumpą vardą iš hist.json teams; sezono lentelėse data be metų.
