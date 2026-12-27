@@ -80,6 +80,7 @@ pv = sum(q[:hit + 1]); add('Turo favorito šansai', f'favoritas laimėjo {hit} i
 import subprocess
 for x in ('cap', 'fa', 'card', 'idea', 'lu'):   # vienas patarimas prieš planą, laisvųjų agentų patarimai
     z = subprocess.run([sys.executable, 'tools/%s_test.py' % x, 'w'], capture_output=True, text=True); print(z.stdout.strip().split('\n')[-1] or z.stderr[-300:])
+    if z.returncode: sys.exit(f'NEPAVYKO tools/{x}_test.py, lentelė „Kas veikia“ neatnaujinta\n' + z.stderr[-600:])
 pm = json.load(open(F))['proj_meta']; d['proj_meta'].update(cap=pm['cap'], fa=pm['fa'], cards=pm['cards'], ideas=pm['ideas'], lu=pm['lu']); c, f = pm['cap'], pm['fa']
 add('Kapitono planas per kelias dienas', f'raištį pirmiausia davus anksčiau žaidžiančiam ir prireikus perkėlus, kapitonas surenka vid. {lt(c["plan"])} FPTS, neperkeliant {lt(c["one"])}, dalyvių pasirinkti kapitonai {lt(c["own"])} ({c["n"]} sudėtys)', c['plan'] > c['one'])
 add('Laisvųjų agentų patarimai', f'patarta gauti +{lt(f["say"])} FPTS per turą, iš tikrųjų gauta {"+" if f["got"] >= 0 else ""}{lt(f["got"])}, pasiteisino {round(100 * f["ok"])} % patarimų ({f["n"]})', f['got'] > 0 and f['ok'] > .5)

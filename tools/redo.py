@@ -87,7 +87,7 @@ def advice(d, z):
             if not same: continue
             drop = min(same, key=mean_rr)
             ros2 = [f if p is drop else p for p in ros]
-            ps = statistics.mean(opt(ros2, val(k))[0] * SC for k in range(0, NREM, 3)); pb = statistics.mean(per[0:NREM:3])
+            ps = statistics.mean(opt(ros2, val(k))[0] * SC for k in range(0, NREM, 3)); pb = statistics.mean(per[0:NREM:3])  # visi turai: tik 1,9 SE, netaikyta (LOG 12-27)
             nx = opt(ros2, val(0))[0] * SC
             if ps - pb >= MVMIN: mv.append({'add': f['id'], 'drop': drop['id'], 'season': round(ps - pb, 2), 'next': round(nx - base_n, 2)})
         A['moves'] = sorted(mv, key=lambda m: -m['season'])[:5]; by = {p['id']: p for p in ros + fas}

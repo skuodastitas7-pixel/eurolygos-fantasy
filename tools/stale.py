@@ -7,7 +7,7 @@ def ck(n, v, want):
     if v != want: bad.append((n, v, want))
 ck('box_games', X['box_games'], 10 * R); ck('PIR turai', len(X['pir']['rounds']), R); ck('refs', x['refs']['games_n'], 10 * R); ck('onoff', x['onoff']['games'], 10 * R); ck('hist/g', len(G['g']), 10 * R)
 ck('elhist g', x['elhist']['seasons'][-1]['g'], R); ck('hist 26/27 g', H['seasons']['26/27']['g'], R); ck('adv', d['adv_meta']['through'], R); ck('next_round', e['next_round'], R + 1); ck('linijos', len(X['lines']), sum(g[1] == R + 1 for g in e['games']))
-ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('tests.py', (d['proj_meta'].get('tests') or {}).get('r'), R); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
+ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
 ck('best', sum(str(g[0]) not in e['best'] for g in e['games'] if g[5] is not None), 0); ck('bx', sum(str(g[0]) not in e['bx'] for g in e['games'] if g[5] is not None), 0)
 for c, k in e['clubs'].items(): ck('klubo tvarkaraštis ' + c, [n[0] for n in k['next']], list(range(R + 1, min(38, R + 5) + 1))); ck('klubo rungtynės ' + c, k['m'], R); ck('klubo adv ' + c, k['adv']['gp'], R); ck('margin ' + c, len(X['clubs'][c]['margin']), R)
 ck('rotacija', max(int(r) for v in X['rotation'].values() for z in v for r in z[4]), R)
@@ -27,5 +27,9 @@ ck('kitų 5 turų prognozė', [i for i, p in al.items() if (p.get('proj') or {})
 # kas keičiasi po mainų ir praėjusių turų vertinimas: turi sutapti su redo.owners ir redo.hindsight
 c = copy.deepcopy(d); redo.owners(c); redo.hindsight(c)
 ck('drafto „Kur dabar“', [a['name'] for a, b in zip(d['draft'], c['draft']) if a != b], []); ck('sudėties vidurkis ir vieta', [a['id'] for a, b in zip(d['managers'], c['managers']) if a != b], []); ck('praėjusių turų vertinimas', [t for t in c['hindsight'] if d['hindsight'].get(t) != c['hindsight'][t]], [])
+for k in ('tests', 'cap', 'fa', 'cards', 'ideas', 'lu'): ck('patikimumo lentelė ' + k, (d['proj_meta'].get(k) or {}).get('r'), R)
+ck('minučių perskirstymo testas', (d['proj_meta'].get('known') or {}).get('rounds', [0])[-1], R)
+ck('klubų tempas vienodas', [c for c, k in d['euroleague']['clubs'].items() if k['adv']['poss'] != X['lmeta']['pace'][c]], []); ck('startinio penketo svoriai', sum(len(z) != 6 for v in X['rotation'].values() for z in v), 0)
+ck('istorijos rekordai', H['gl'].get('last'), R); ck('klubų sezonai 0-0 (išskyrus anuliuotus 21/22)', [(y, i) for y, s in H['seasons'].items() for i, t in s['tm'].items() if not t[1] + t[2] and y != '21/22'], [])
 print('pasenę:', len(bad)); [print('  ', b) for b in bad]
 if e.get('expert') is None and (d.get('expert') or {}).get('round') != R + 1: print('  pastaba: ekspertų patarimai', (d.get('expert') or {}).get('round'))

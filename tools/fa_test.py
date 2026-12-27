@@ -21,7 +21,7 @@ for cut in range(6,N-2):
             same=[p for p in ros if p['pos']==f['pos']]
             if not same:continue
             dr=min(same,key=mr);n=[val(R,[f if p is dr else p for p in ros],k,cut+k) for k in range(H)]
-            mv.append((S.mean(x[0]-y[0] for x,y in zip(n,b)),S.mean(x[1]-y[1] for x,y in zip(n,b)),mr(f)-mr(dr),S.mean((f['pts'][cut+k] or 0)-(dr['pts'][cut+k] or 0) for k in range(H)),cut,t,f['name'],dr['name']))
+            mv.append((S.mean(x[0]-y[0] for x,y in zip(n[::3],b[::3])),S.mean(x[1]-y[1] for x,y in zip(n,b)),mr(f)-mr(dr),S.mean((f['pts'][cut+k] or 0)-(dr['pts'][cut+k] or 0) for k in range(H)),cut,t,f['name'],dr['name']))
         mv.sort(reverse=True);X+=[m+(i,) for i,m in enumerate(mv[:5])]
 def rep(nm,q):
     if len(q)<5:print(nm,len(q));return

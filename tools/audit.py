@@ -1,5 +1,5 @@
 """Skaičių patikra visuose puslapiuose. Iš repo šaknies, kai veikia python3 -m http.server 8765:
-  python3 tools/audit.py [dalis/iš]   (pvz. 1/3; be argumento visi puslapiai)
+  python3 tools/audit.py [dalis/iš]   (pvz. 1/3; be argumento visi puslapiai; „duomenys“: tik data.json, be naršyklės)
 Ieško neįmanomų reikšmių (procentai virš 100, 10--6, NaN, tuščios lentelės) ir tikrina, ar žaidėjo prognozė, vidurkis, tikimybė žaisti
 bei komandos taškai ir koeficientai visuose puslapiuose sutampa su data.json."""
 import asyncio, json, re, sys
@@ -8,7 +8,7 @@ D = json.load(open('data.json')); N = D['rounds_played']; T = [m['id'] for m in 
 al = [p for v in list(D['rosters'].values()) + [D['free_agents']] for p in v]; P = {p['id']: p for p in al}
 top = sorted(al, key=lambda p: -(p.get('avg') or 0)); some = [p['id'] for p in top[::6][:40]]
 R = json.load(open('tools/routes.json')) + [f'eurolyga-turas-{N}', f'eurolyga-turas-{N+1}', f'elg-2026-{10*N}'] + ['komanda-' + t for t in T] + ['klubas-' + c.lower().replace('ž', 'z') for c in D['euroleague']['clubs']] + ['zaidejas-' + i for i in some]; R = list(dict.fromkeys(R))
-if len(sys.argv) > 1: a, b = map(int, sys.argv[1].split('/')); R = R[a - 1::b]
+if len(sys.argv) > 1 and '/' in sys.argv[1]: a, b = map(int, sys.argv[1].split('/')); R = R[a - 1::b]
 JS = r"""()=>{const v=document.getElementById('view'),bad=[],rows=[];
 const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(e.closest('style,script,option'))continue;const nt=e.closest('p.note,.nmore');const t=n.textContent;
  const m=t.match(/NaN|undefined|Infinity|\bnull\b|\d--\d|–-\d|--\d|\[object/);if(m)bad.push([m[0],t.trim().slice(0,60)]);const dd=t.match(/(^|[^\d.\w])\d{1,3}\.\d{1,2}(?![\d.])(?!\s?(d\b|val|png|MB))/);if(dd&&!/lapkrič|gruodž|\d{1,2}\.\d{2}\)|[Vv]ersija|12\.\d\d|11\.\d\d/.test(t))bad.push(['taškas vietoj kablelio',t.trim().slice(0,70)]);
@@ -46,7 +46,24 @@ def data():
         for k, want in (('win', 1), ('next', 1), ('top3', 3)):
             z = sum(x[k][0] for x in h['teams'].values())
             if abs(z - want) > .02: e.append(f'koeficientai {k}: tikimybių suma {z:.3f}, turi būti {want}')
-    print('duomenų sumos:', e[:12] or 'geros', len(e))
+    ex = D['odds']['history'][-1]['teams']; own = [p['id'] for v in D['rosters'].values() for p in v]; H = [x['total'] for x in D['standings']]; nm = {(p['name'], p['club']) for p in al}
+    if len({p['id'] for p in al}) != len(al): e.append('žaidėjas dviejose vietose')
+    if H != sorted(H, reverse=True) or [x['pos'] for x in D['standings']] != list(range(1, len(T) + 1)): e.append('lentelės eilė')
+    for x in D['rounds']:
+        if x['scores'][x['winner']] != max(x['scores'].values()): e.append(f'turo nugalėtojas {x["round"]}')
+    for t in T:
+        A = D['advice'][t]; ids = {p['id'] for p in D['rosters'][t]}
+        if len(ids) != 13 or set(A['slots']) != ids or any(s['id'] not in ids for s in A['cplan']['steps']): e.append(f'patarimo žaidėjai {t}')
+        if abs(A['next'] - ex[t]['exp']) > .06: e.append(f'prognozė {t}: {A["next"]}, koeficientuose {ex[t]["exp"]}')
+        for r in range(1, N + 1):   # savininkas, vieta ir taškai žaidėjo eilutėje = sudėtis
+            L = D['lineups'][t].get(str(r)) or []; O = {p['name']: (p['slot'][r - 1], p['pts'][r - 1]) for p in al if p['own'][r - 1] == t}
+            if len(L) != 13: e.append(f'nėra sudėties {t} {r} t.')
+            L = {x['name']: (x['slot'], x['pts']) for x in L if x['name'] in O or (x['name'], x.get('club')) in nm}
+            if O != L: e.append(f'žaidėjų savininkai ar taškai {t} {r} t.: {[k for k in set(O) | set(L) if O.get(k) != L.get(k)][:3]}')
+    for p in al:   # prognozė = lygis x tikimybė x varžovas ir aikštė x minučių perskirstymas
+        q = p.get('proj') or {}
+        if q.get('rr') and (q['x'] != q['rr'][0] or abs(q['e'] * q['p'] * q['opp'][0] * q.get('sc', 1) - q['x']) > .1): e.append(f'prognozės dalys {p["id"]}')
+    print('duomenų sumos:', e[:12] or 'geros', len(e)); return len(e)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); pg = await b.new_page(viewport={'width': 1280, 'height': 900})
@@ -73,4 +90,6 @@ async def main():
                 q = P[r[9:]]; st = o['st']; ck(r, 'juosta', r, 'prognozė', num(st.get(f'Prognozė {N+1} t.')), q['proj']['x'], .06); ck(r, 'juosta', r, 'tikimybė žaisti', num(st.get('Tikimybė žaisti')), round(100 * q['proj']['p']), 1.01); n += 2
         await b.close(); print('puslapių', len(R), 'palyginta skaičių', n, 'problemų rūšių', len(bad))
         for k, v in sorted(bad.items(), key=lambda z: -len(z[1])): print(f'{len(v):4d} {k}'); [print('       ', x[:170]) for x in v[:4]]
-data(); asyncio.run(main())
+n = data()
+if sys.argv[1:] == ['duomenys']: sys.exit(n > 0)   # tik duomenys, be naršyklės
+asyncio.run(main())

@@ -128,3 +128,20 @@
 - **`redo.hindsight`**: visiems turams viena taisyklė, geriausias kapitonas iš to turo penketo, su TC ×2. Lyga 1468 → 1407,5 (1639,5 būtų iš visų 13, bet kapitonas gali būti tik iš penketo). `card` tik TC/BB.
 - **lineup.py**: 1–3 centrai, sutampa su pilnu perrinkimu (600 iš 600); lygiosiose stipresnis penketas.
 - **`redo.owners`**: drafto „Kur dabar“ (55 iš 130 buvo neteisingi) ir roster_avg su vieta. stale.py tikrina abu.
+
+## 2026-12-27: turo užbaigimas, patikros, klubai ir istorija (20 tyrėjų ciklas, 2 paketas)
+- **Turo užbaigimas: `tools/fin.py`** vietoj fin19a–e ir hist19 (hist/g papildo el_stats.py). Po 20 turo:
+  1. BN duomenis surinkti į raw.json (forma fin.py viršuje; BN turai nuo 0, todėl 20 turui `sc` raktai „18“ ir „19“);
+  2. `python3 tools/fin.py 20 raw.json` (lentelė, sudėtys, kortos, taškai; neatitikimas sustabdo ir data.json nepakeičiamas);
+  3. `python3 tools/el_stats.py` (naujas tools/raw/el2026.json.gz), `redo.py > failas`, `tests.py`, `inj_snap.py`, `stale.py`, `audit.py`, `same.py`.
+  Kol 21 turo mainai neįrašyti: sudėtys svetainėje turi būti tokios, kokios buvo 20 ture. Kortos ir nauda iš BN įrašo ir sudėties, laisvos kortos iš `specials` pagal pusę (iki 19, nuo 20). Gyvo turo įrašai pakeičiami.
+- **`tools/fin_test.py`** (~90 s, „greitai“ 3 s): imituotas kitas turas be gyvo įrašo ir su juo: 2 naujos kortos, „liko 1 iš 4“, 6 sugadinti BN failai sustabdo. Senieji scenarijai: 0 iš 2 kortų, su gyvu Bench Boost lūždavo. 19 turas iš r19_final.json: lentelė, sudėtys, žaidėjų taškai sutampa su data.json (skiriasi tik vėliau ranka pataisyto Rogkavopoulos 16–18 t.).
+- **`tests.py`** sustoja, kai nulūžta pagalbinis testas; **`stale.py`** tikrina visų patikimumo lentelių turą, klubų tempą, istorijos rekordų turą, 0–0 sezonus.
+- **`same.py`**: reikšmė ieškoma tos komandos eilutėje su skaičiaus ribomis, nepagauna 16 iš 790 svetimų reikšmių (buvo 143 iš 798; `same.py jautrumas`), dar tikrina klubų reitingus abiejuose puslapiuose.
+- **`audit.py duomenys`** (be naršyklės) ir **`tools/mut_test.py`**: 23 iš 23 sugadinimų pagauta (buvo 0 iš 11). Prognozė = lygis × tikimybė × varžovas × minutės (paklaida iki 0,1), savininkas, vieta ir taškai = sudėtis. Patikra rado tikrą klaidą: Sissoko 1 ture priklausė Emiliui, bet nebuvo įrašytas; pataisyta.
+- **Laisvųjų agentų patarimai iš visų likusių turų: NETAIKYTA** (−0,20, SE 0,10 = 1,9 SE, riba 2; pirmas patarimas gauta 0,91 → 0,14). `redo.advice` lieka kas trečias turas, `fa_test.py` dabar atrenka taip pat (anksčiau vertino kitą, visų turų, variantą). Pakartoti po ~25 turo.
+- **Klubų tempas ir reitingai (`el_stats.rates`)**: vienintelis šaltinis protokolai, atakos per 40 min. ir taškai per 100 tikrų atakų. BN atakos skaičiuoja ir pratęsimus (ryšys su pratęsimų skaičiumi 0,79). Buvo skirtingi 20 iš 20 klubų, dabar 0. Teisėjų skaičiai per 40 min.: tarp 8 didžiausių nuokrypių pratęsimų 4 → 0, rungtynių su pratęsimu nuokrypis +35,8 → +5,3 FPTS.
+- **Tikėtinas penketas** (`x5.rotation[..][5]`): startai su svoriu 0,5 už kiekvieną ankstesnį turą: atspėta 3,21 → 3,66 iš 5 (+0,454, SE 0,077); tikriausiai nežaisiantys neįtraukiami. Pasikeitė 28 iš 100 žymų.
+- **Eurolygos lentelės simuliacija**: lygiosios pagal tarpusavio pergales, tarpusavio skirtumą, bendrą skirtumą, atsiskyrus vienam pradedama iš naujo; pratęsimų taškai neskaičiuojami. Olympiacos 1 vieta 68,0 → 61,5 %, Žalgirio top 10 46,6 → 51,6 %.
+- **Istorija (`tools/el_hist.py`, kviečia el_stats.py)**: rekordai ir karjeros perskaičiuojami iš hist/g (140 061 → 141 402 žaidėjų rungtynės, 31 klaidingas karjeros rekordas, 13 suskaidytų ar laikinų žaidėjų raktų sujungta). Legendos = visi žaidėjo profilio sezonai (Mike James 6827 → 7032), todėl sutampa su žaidėjo puslapiu. Šio sezono karjeros žurnalą svetainė ima iš hist/g/2026.json (hist/pg baigiasi 13 turu, nekeisti).
+- **Klubų sezonai**: užpildyta 73 (02/03, 03/04, 07/08, Napoli 06/07), 05/06 ir 06/07 pridėtas Top 16, 22/23 Panathinaikos 9–23 → 11–23. 8 klubų kodai susieti ranka (taškai sutampa tiksliai). 21/22 neliesta: CSKA, Zenit, UNICS lieka 0–0. Neaiškių kodų neliko.
