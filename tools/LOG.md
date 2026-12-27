@@ -133,7 +133,7 @@
 - **Turo užbaigimas: `tools/fin.py`** vietoj fin19a–e ir hist19 (hist/g papildo el_stats.py). Po 20 turo:
   1. BN duomenis surinkti į raw.json (forma fin.py viršuje; BN turai nuo 0, todėl 20 turui `sc` raktai „18“ ir „19“);
   2. `python3 tools/fin.py 20 raw.json` (lentelė, sudėtys, kortos, taškai; neatitikimas sustabdo ir data.json nepakeičiamas);
-  3. `python3 tools/el_stats.py` (naujas tools/raw/el2026.json.gz), `redo.py > failas`, `tests.py`, `inj_snap.py`, `stale.py`, `audit.py`, `same.py`.
+  3. `python3 tools/el_stats.py` (naujas tools/raw/el2026.json.gz), naujas BN traumų sąrašas (`injuries.entries`, `ref` = kitas turas), `redo.py > failas`, `tests.py`, `inj_snap.py`, `stale.py`, `audit.py`, `same.py`.
   Kol 21 turo mainai neįrašyti: sudėtys svetainėje turi būti tokios, kokios buvo 20 ture. Kortos ir nauda iš BN įrašo ir sudėties, laisvos kortos iš `specials` pagal pusę (iki 19, nuo 20). Gyvo turo įrašai pakeičiami.
 - **`tools/fin_test.py`** (~90 s, „greitai“ 3 s): imituotas kitas turas be gyvo įrašo ir su juo: 2 naujos kortos, „liko 1 iš 4“, 6 sugadinti BN failai sustabdo. Senieji scenarijai: 0 iš 2 kortų, su gyvu Bench Boost lūždavo. 19 turas iš r19_final.json: lentelė, sudėtys, žaidėjų taškai sutampa su data.json (skiriasi tik vėliau ranka pataisyto Rogkavopoulos 16–18 t.).
 - **`tests.py`** sustoja, kai nulūžta pagalbinis testas; **`stale.py`** tikrina visų patikimumo lentelių turą, klubų tempą, istorijos rekordų turą, 0–0 sezonus.
@@ -157,3 +157,12 @@
 - **Klubo puslapis**: vienas tvarkaraštis, `next[3]` arba `clubOpp` (varžovas ir aikštė) ir pergalės tikimybė (47 iš 100 skyrėsi ženklu). Pašalinta medalių lentelė ir kapitono kandidatų skiltis analizėje.
 - **AI**: `aiSeason` („2023“ = 22/23 su pastaba, neatpažintas grąžina klaidą su sąrašu), lentelė su ease5, luck su taškais virš prognozių (`luckRows`), player_detail visi likę turai, club_detail FPTS pagal pozicijas.
 - same.py papildyta mainų, prizų kelio ir minučių patikromis, stale.py mainų skaičiumi ir kreditais, ai_test.py sezonais.
+
+## 2026-12-27: telefonas, planšetė, paieška, įskaitomumas, greitis (20 tyrėjų ciklas, 4 paketas)
+- **Telefonas**: mygtukai po komandos ar žaidėjo pavadinimu (uždengta 360 px 8 iš 10 → 0, 390 px 3 → 0, 412 px 1 → 0; žaidėjai 12 iš 30 → 0). Protokolo „Tšk.“ nukirptas 34 iš 38 → 0 (360 px), 9 → 0 (390 px). Analitikos etiketė „Pralaimėta turų“.
+- **Kompiuteris, planšetė**: `secTitle` nebegrąžina tuščio (rungtynių juosta 24 iš 24 → 0). Tvarkaraščio kortelės (telefono išdėstymas) ir 720–979 bei 1100–1279 px: perteklius iki 155 px → 0, nukirpti klubų vardai iki 7 → 0. Dvikovų procentai krašte (134 px → 0). Pasukus planšetę `deskFit` parenka stulpelius iš naujo (1024→768 lentelės perteklius iki 255 px → kaip atidarius).
+- **Paieška (`tools/search_test.py`)**: `srStem`, `srEq`, `SR_CLUB`. Linksniai 383 iš 385, klubai 40 iš 40 (ir „kada žaidžia X“), bendrapavardžiai 30 iš 30, vadovai 80 iš 80. `search_test.py lyginti SENAS.html`: iš 2108 užklausų pasikeitė 86, visos anksčiau rodė ne tą žaidėją ar klubą arba vietoj tvarkaraščio žaidėjų sąrašą. Linksniai ieškomi tik kai įprasta paieška nieko neranda.
+- **Įskaitomumas**: `inkBg` skaičiuoja gradiento spalvų vidurkį, slenkstis 3 tik nuo 24 px arba 18,6 px paryškinto. 14 puslapių, 390 px, pagal nuotraukos taškus: šviesiai 81 iš 873 → 1, tamsiai 239 iš 2194 → 5 (4 iš jų matavimo klaida: nukirptas tekstas). `fixInk` +2–33 ms su 4x lėtesniu procesoriumi, dalimis po 8 ms. Komandų eilutės su žyma nebeblunka (taisyklė skirta traumuotiems). `contrast.py` matuoja ir tekstą ant gradientų.
+- **Langai (`tools/keys_test.py`)**: Esc uždaro, Tab lieka lange, fokusas grįžta (`dlgIn`, `dlgBack`). Lentelės rikiuojamos Enter ir tarpu, `aria-sort`; numatytoji tvarka ta pati.
+- **Greitis** (4x lėtesnis procesorius, poromis): pirmas atidarymas 1344 → 818 ms, paieškos atidarymas 1287 → 634 ms, ilgiausias stabdymas 1185 → 311 ms. Puslapių tekstas sutampa (79 puslapiai × 2 pločiai), išskyrus skilčių juostos pavadinimus ir etiketę. 1–3 paketai: puslapių laikai svyruoja, pakartojus 12 kartų nė vienas nelėtesnis daugiau nei 20 % (didžiausias „eurolyga-turas-14“ 148 → 172 ms).
+- `crawl_dist.py` dar tikrina tuščius juostos mygtukus, nukirptą protokolą ir mygtukus ant pavadinimo.

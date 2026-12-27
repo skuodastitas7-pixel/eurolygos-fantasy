@@ -21,6 +21,12 @@ M = {'nieko': lambda d: None,
      'komandos taškai +10': lambda d: d['rounds'][-1]['scores'].update({a: d['rounds'][-1]['scores'][a] + 10}),
      'žaidėjo vidurkis +1': lambda d: z(d).update(avg=z(d)['avg'] + 1),
      'klubo pergalės +1': lambda d: next(iter(d['euroleague']['clubs'].values())).update(w=99),
+     'komandos vėlesnio turo prognozė +30': lambda d: d['advice'][a]['per'].__setitem__(5, d['advice'][a]['per'][5] + 30),
+     'komandos sezono tempas +10': lambda d: d['advice'][a].update(season=d['advice'][a]['season'] + 10),
+     'žaidėjo vėlesnio turo prognozė': lambda d: z(d)['proj']['rr'].__setitem__(7, 40),
+     'žaidėjo sezono prognozė +5': lambda d: z(d)['proj'].update(season=z(d)['proj']['season'] + 5),
+     'laisva korta': lambda d: d['advice'][a].update(tc_free=not d['advice'][a]['tc_free']),
+     'sveiko žaidėjo tikimybė 0,9': lambda d: next(p for p in d['rosters'][a] if p['proj']['p'] == 1).update(proj=dict(next(p for p in d['rosters'][a] if p['proj']['p'] == 1)['proj'], p=.9)),
      'klubo tempas': lambda d: next(iter(d['euroleague']['clubs'].values()))['adv'].update(poss=1)}
 for k in ('tests', 'cap', 'fa', 'cards', 'ideas', 'lu'): M[f'patikimumo lentelė {k} iš ankstesnio turo'] = lambda d, k=k: d['proj_meta'][k].update(r=R - 1)
 W = tempfile.mkdtemp(prefix='mut_test'); miss = []

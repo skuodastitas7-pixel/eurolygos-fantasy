@@ -34,5 +34,11 @@ ck('istorijos rekordai', H['gl'].get('last'), R); ck('klubų sezonai 0-0 (išsky
 # mainai: skaičius ir kreditai turi sutapti su sandorių sąrašu ir BasketNews likučiu
 for t, v in d['transfer_stats'].items():
     k = d['credits']['teams'][t]; ck('mainų skaičius ' + t, v['trades'], sum(z['kind'] == 'trade' and not z.get('undo') and t in (z['a'], z['b']) for g in d['transfers'] for z in g['deals'])); ck('kreditų likutis ' + t, k['bal'], d['credits']['start'] - k['fa'] + k['tin'] - k['tout']); ck('mainų kreditai ' + t, v['trade_net'], k['tin'] - k['tout'])
+ck('sezono tempas = turų vidurkis', [t for t, a in d['advice'].items() if abs(a['season'] - sum(a['per']) / len(a['per'])) > .006], []); ck('žaidėjo sezono prognozė = turų vidurkis', [i for i, p in al.items() if (p.get('proj') or {}).get('rr') and abs(p['proj']['season'] - sum(p['proj']['rr']) / len(p['proj']['rr'])) > .006], [])
+# vartotojo taisyklė: žaidęs paskutinį turą ir nesantis traumų sąraše = 100 % kitam turui
+inj = {e.get('id') for e in d['injuries']['entries']}; ck('sveikas žaidėjas = 100 %', [i for i, p in al.items() if i not in inj and (p['min'][-1] or 0) > 0 and p['proj']['p'] != 1], [])
+half = lambda r: r >= 20
+for t, a in d['advice'].items():
+    for k, n in (('tc_free', 'Triple Captain'), ('bb_free', 'Bench Boost')): ck(f'laisva korta {n} {t}', bool(a[k]), not any(s['team'] == t and s['card'] == n and half(s['round']) == half(R + 1) for s in d['specials']))
 print('pasenę:', len(bad)); [print('  ', b) for b in bad]
 if e.get('expert') is None and (d.get('expert') or {}).get('round') != R + 1: print('  pastaba: ekspertų patarimai', (d.get('expert') or {}).get('round'))

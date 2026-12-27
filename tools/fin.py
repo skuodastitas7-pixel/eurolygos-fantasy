@@ -110,9 +110,10 @@ def finish(d, raw, R):
         t = m['id']; q = [r['places'][t] for r in d['rounds']]; sc = [r['scores'][t] for r in d['rounds']]; bi = max(range(len(sc)), key=lambda i: sc[i])
         m.update(avg_place=round(statistics.mean(q), 2), top3=sum(x <= 3 for x in q), seconds=q.count(2), lasts=q.count(len(tot)), wins=wins[t], avg_score=round(statistics.mean(sc), 2), best_round=d['rounds'][bi]['round'], best_score=sc[bi])
     specials(d, LU, WC, R)
-    # kas žaidė, tas sveikas; ekspertų patarimų faktas; koeficientų istorijos laimėtojas; Eurolygos rezultatai, jei jų dar nėra
-    P = {p['id']: p for p in al}; I = d['injuries']; I['entries'] = [e for e in I['entries'] if e.get('kind') == 'season' or e.get('id') not in P or P[e['id']]['pts'][R - 1] is None]; k = {e.get('id') for e in I['entries']}
-    for e in I['entries']: e['ref'] = R + 1
+    # BN pataisyti praeities taškai: BN vidurkis turi sutapti su turų taškais
+    bad = [(p['name'], BN[p['id']]['a'], round(statistics.mean(q), 3)) for p in al if (BN.get(p['id']) or {}).get('a') is not None for q in [[x for x in p['pts'] if x is not None]] if q and abs(BN[p['id']]['a'] - statistics.mean(q)) > .006]; assert not bad, ('BN vidurkis nesutampa su turų taškais: pataisyk ankstesnių turų pts', bad)
+    # kas žaidė (turi minučių), tas sveikas; sąrašo ref keičia tik naujas traumų sąrašas; ekspertų patarimų faktas; koeficientų istorijos laimėtojas; Eurolygos rezultatai, jei jų dar nėra
+    P = {p['id']: p for p in al}; I = d['injuries']; I['entries'] = [e for e in I['entries'] if e.get('kind') == 'season' or e.get('id') not in P or not P[e['id']]['min'][R - 1]]; k = {e.get('id') for e in I['entries']}
     for p in al:
         if p.get('inj') and p['id'] not in k: p['inj'] = None
     X = d['expert']
