@@ -3,7 +3,7 @@ python3 tools/redo.py [data.json]   (rašo vietoje)
 """
 import json, sys, os, statistics, random, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import model3, credits as CR
+import model3, spread, credits as CR
 from lineup import opt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SC = 1.0561          # komandos kalibravimas (vadybininkai pakeičia nežaidžiančius)
@@ -77,14 +77,14 @@ def advice(d):
         o = sorted(d['advice'], key=lambda t: -d['advice'][t][key])
         for i, t in enumerate(o): d['advice'][t]['rank_' + key] = i + 1
 
-def ptop(d, n=20000):
+def ptop(d, z, n=20000):
     """Rezultatyviausias turo žaidėjas ir FPTS linijos: 15 žaidėjų su didžiausia tikimybe."""
     import numpy as np
     P = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v if (p.get('proj') or {}).get('x', 0) >= 10 and p['proj']['p'] > 0]
-    m = np.array([p['proj']['x'] / p['proj']['p'] for p in P]); q = np.array([p['proj']['p'] for p in P]); sd = np.array([max(5, (p['proj']['hi'] - p['proj']['lo']) / 2.4) for p in P])
-    rng = np.random.default_rng(d['rounds_played']); X = np.where(rng.random((n, len(P))) < q, m + sd * rng.standard_normal((n, len(P))), -99); c = np.bincount(X.argmax(1), minlength=len(P)) / n; out = []
+    m = np.array([p['proj']['x'] / p['proj']['p'] for p in P]); q = np.array([p['proj']['p'] for p in P]); sd = np.array([p['proj']['sd'] for p in P])
+    rng = np.random.default_rng(d['rounds_played']); X = np.where(rng.random((n, len(P))) < q, m + sd * rng.choice(np.array(z), (n, len(P))), -99); c = np.bincount(X.argmax(1), minlength=len(P)) / n; out = []
     for i in np.argsort(-c)[:15]:
-        ln = math.floor(m[i]) + .5; po = 0.5 * (1 - math.erf((ln - m[i]) / sd[i] / math.sqrt(2))); out.append([P[i]['id'], round(float(c[i]), 3), odd(float(c[i])), ln, odd(po), odd(1 - po)])
+        ln = math.floor(m[i] + sd[i] * z[len(z) // 2]) + .5; po = float(np.mean(m[i] + sd[i] * np.array(z) > ln)); out.append([P[i]['id'], round(float(c[i]), 3), odd(float(c[i])), ln, odd(po), odd(1 - po)])
     d['x5']['ptop'] = out
 
 def checks(d):
@@ -176,6 +176,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); advice(d); tm = odds(d); ptop(d); checks(d); CR.normalize(d); CR.run(d)
+    model3.apply(d); z = spread.run(d); advice(d); tm = odds(d); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])

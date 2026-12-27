@@ -77,4 +77,8 @@ for x in H:
     fv = max(x['teams'], key=lambda t: x['teams'][t]['next'][0]); z = x['teams'][fv]['next'][0]; hit += fv == x['winner']; ex += z
     q = [(q[i] if i < len(q) else 0) * (1 - z) + (q[i - 1] * z if i else 0) for i in range(len(q) + 1)]
 pv = sum(q[:hit + 1]); add('Turo favorito šansai', f'favoritas laimėjo {hit} iš {len(H)} turų, pagal koeficientus laukta {lt(ex)}. Tiek ar mažiau pasitaiko {round(100 * pv)} % atvejų, ' + ('todėl tai gali būti atsitiktinumas' if pv >= .05 else 'šansai per dideli'), pv >= .05)
+sp = d['proj_meta'].get('spread')
+if sp: add('30+ FPTS tikimybė', f'vidutiniškai spėta {lt(100 * sp["p30"])} %, iš tikrųjų 30+ surinkta {lt(100 * sp["r30"])} % atvejų, į 80 % ribas pateko {round(100 * sp["in80"])} % ({nn(sp["n"])})', abs(sp['p30'] - sp['r30']) < .015)
+E = [r['scores'][t] - v['exp'] for h in d['odds']['history'] for r in d['rounds'] if r['round'] == int(h['before']) for t, v in h['teams'].items()]
+sdc = d['odds']['params']['sd']; ic = S.mean(abs(x) < 1.2816 * sdc for x in E); add('Komandos taškų ribos', f'80 % ribos plotis ±{round(1.2816 * sdc)} FPTS, į jas pateko {round(100 * ic)} % komandų rezultatų ({len(E)})', .74 <= ic <= .86)
 d['proj_meta']['tests'] = dict(r=R, rows=T); json.dump(d, open(F, 'w'), ensure_ascii=False, separators=(',', ':'))
