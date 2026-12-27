@@ -24,7 +24,8 @@ def mk(A, B):
     return lambda m, s, n: math.sqrt((n * s * s + K * (A + B * m) ** 2) / (n + K)) if n >= 3 else A + B * m
 
 def run(d):
-    D = data(d); A, B = fit(D); f = mk(A, B); z = sorted((a - m) / f(m, s, n) for r, m, s, n, a in D if m >= 8); L = len(z)
+    pk = copy.deepcopy(model3.PK); D = data(d); model3.PK.clear(); model3.PK.update(pk)   # project() praeitiems turams perrašo PK, o jo reikia kortų planui
+    A, B = fit(D); f = mk(A, B); z = sorted((a - m) / f(m, s, n) for r, m, s, n, a in D if m >= 8); L = len(z)
     cdf = lambda x: (bisect.bisect_left(z, x) + .5) / (L + 1)
     for p in [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]:
         q = p.get('proj')

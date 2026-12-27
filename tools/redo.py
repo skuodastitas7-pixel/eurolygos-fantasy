@@ -35,8 +35,34 @@ def card_rows(ros, NR, NREM, n=300):
         out.append({'tc': round(tc / n, 1), 'bb': round(bb / n, 1), 'cap': o[1]['id'], 'bench': [z['id'] for z in o[4]]})
     return out
 
+SCT, SCB, LAM = SC, 1.09, 0.5
+def tc_net(rows, ros, NR, D, z):
+    """Tikra kortų nauda (tools/card_test.py). Su Triple Captain raiščio perkelti negalima: nauda = kapitonas x1,0561 - pusė teorinio kapitono
+    plano pranašumo (6-19 t. pasitvirtino 47 % pranašumo). Bench Boost x1,09 (suolas surenka daugiau nei prognozuota)."""
+    zs = [z[int((i + .5) * len(z) / 25)] for i in range(25)]
+    for k, r in enumerate(rows):
+        by = {}
+        for p in ros:
+            q = p.get('proj') or {}; pk = (model3.PK.get(p['id']) or [])[k:k + 1] or [0]
+            if pk[0] < .05 or len(q.get('rr') or []) <= k or (p['club'], NR + k) not in D: continue
+            by.setdefault(D[(p['club'], NR + k)], []).append((q['rr'][k] / pk[0], pk[0], q.get('sd', 9)))
+        V = 0
+        for day in sorted(by, reverse=True):
+            m, p, s = max(by[day], key=lambda x: x[0] * x[1]); V = p * sum(max(m + s * y, V) for y in zs) / len(zs) + (1 - p) * V
+        r['tc'] = round(max(0, SCT * r['tc'] - LAM * max(0, V - r['tc'])), 1); r['bb'] = round(SCB * r['bb'], 1)
+
+def game_days(d):
+    import datetime
+    from zoneinfo import ZoneInfo
+    o = {}
+    for g in d['euroleague']['games']:
+        k = (datetime.datetime.fromtimestamp(g[2] / (1000 if g[2] > 1e11 else 1), ZoneInfo('Europe/Vilnius')) - datetime.timedelta(hours=6)).date()
+        o[(g[3], g[1])] = o[(g[4], g[1])] = k
+    return o
+
 MVMIN = 1.0   # siūlome tik tada, kai nauda bent 1 FPTS per turą
-def advice(d):
+def advice(d, z):
+    DAYS = game_days(d)
     R = d['rounds_played']; NR = R + 1; NREM = 38 - R
     val = lambda k: (lambda p: (p['proj']['rr'][k] if p.get('proj') and p['proj'].get('rr') and len(p['proj']['rr']) > k else 0))
     mean_rr = lambda p: statistics.mean(p['proj']['rr'][:NREM]) if p.get('proj') and p['proj'].get('rr') else 0
@@ -70,6 +96,9 @@ def advice(d):
             m['from'] = next((NR + k for k in range(NREM) if opt(ros2, val(k))[0] * SC - per[k] >= 0.5), NR)
         cp = d['cardplan'][t]
         for a, b in zip(rows, card_rows(ros, NR, NREM)): a.update(b)
+        tc_net(rows, ros, NR, DAYS, z)
+        A['tc'] = rows[0]['tc']; A['bb'] = rows[0]['bb']
+        assert rows[0]['tc'] <= SCT * max(p['proj']['x'] / max(p['proj']['p'], .3) for p in ros) + 1 and all(abs(model3.PK[p['id']][0] - p['proj']['p']) < .02 for p in ros if model3.PK.get(p['id'])), 'sugadinta PK (spread.py)'
         cp['rows'] = rows; tf, bf = A.get('tc_free'), A.get('bb_free')   # abi kortos tą patį turą negalimos: geriausia pora
         i, j = max(((i, j) for i in range(NREM) for j in range(NREM) if i != j or NREM == 1), key=lambda z: rows[z[0]]['tc'] * bool(tf) + rows[z[1]]['bb'] * bool(bf))
         cp['h2'] = {'tc': NR + i if tf else None, 'bb': NR + j if bf else None}
@@ -95,7 +124,7 @@ def capplan(d, z):
             if V and keep < .05: continue
             plan.append({'id': p['id'], 'ts': day[p['club']][1], 'min': round(V, 1), 'keep': round(keep, 3)})
             V = pr['p'] * sum(max(x, V) for x in xs) / len(xs) + (1 - pr['p']) * V
-        A['cplan'] = {'steps': plan[::-1], 'v': round(V, 1), 'one': round(max(p['proj']['x'] for p in q), 1)}
+        one = max(p['proj']['x'] for p in q); A['cplan'] = {'steps': plan[::-1], 'v': round(one + LAM * max(0, V - one), 1), 'one': round(one, 1)}   # teorinio pranašumo pasitvirtina pusė
 
 def ptop(d, z, n=20000):
     """Rezultatyviausias turo žaidėjas ir FPTS linijos: 15 žaidėjų su didžiausia tikimybe."""
@@ -196,6 +225,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); z = spread.run(d); advice(d); tm = odds(d); capplan(d, z); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
+    model3.apply(d); z = spread.run(d); advice(d, z); tm = odds(d); capplan(d, z); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])
