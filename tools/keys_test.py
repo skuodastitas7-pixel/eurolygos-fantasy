@@ -23,7 +23,9 @@ with sync_playwright() as p:
     g.evaluate("location.hash='komanda-titas'"); g.wait_for_timeout(2500); dlg('komandos nuotrauka','[data-tphoto]:visible','#tphdlg',1500)
     g.evaluate("location.hash='turai'"); g.wait_for_timeout(2500); dlg('skilties nuotrauka','#view h3.sect .snapb:visible','#snap-sheet',800)
     T="()=>{const t=[...document.querySelectorAll('#view table.ag')].filter(t=>t.offsetParent)[0];return [...t.tBodies[0].rows].map(r=>r.cells[0].textContent).join('|')}"
-    a=g.evaluate(T); h=g.locator('#view table.ag thead th:visible').nth(2); h.focus(); g.keyboard.press('Enter'); c=g.evaluate(T)
-    ok('rikiavimas Enter',h.get_attribute('aria-sort')=='descending'); g.keyboard.press('Space'); ok('rikiavimas tarpu',h.get_attribute('aria-sort')=='ascending' and g.evaluate(T)!=c)
+    V="()=>{const k=document.querySelector('#view th[aria-sort]').cellIndex,t=[...document.querySelectorAll('#view table.ag')].filter(t=>t.offsetParent)[0];return [...t.tBodies[0].rows].filter(r=>!r.classList.contains('sum')).map(r=>parseFloat(r.cells[k].textContent.replace(/\\s/g,'').replace('−','-').replace(',','.')))}"
+    a=g.evaluate(T); h=g.locator('#view table.ag thead th:visible').nth(2); h.focus(); g.keyboard.press('Enter'); c=g.evaluate(T); v=g.evaluate(V)
+    ok('rikiavimas Enter: žyma',h.get_attribute('aria-sort')=='descending'); ok('rikiavimas Enter: eilutės nuo didžiausio',c!=a and len(v)>5 and v==sorted(v,reverse=True))
+    g.keyboard.press('Space'); v=g.evaluate(V); ok('rikiavimas tarpu: žyma',h.get_attribute('aria-sort')=='ascending'); ok('rikiavimas tarpu: eilutės nuo mažiausio',g.evaluate(T)!=c and v==sorted(v))
     ok('be klaidų '+str(er),not er); print('blogų',len(bad)); b.close()
 sys.exit(bool(bad))

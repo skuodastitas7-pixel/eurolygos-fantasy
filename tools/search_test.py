@@ -39,7 +39,18 @@ with sync_playwright() as p:
     for k,(x,n,no) in o.items():
         ok=x>=n*MIN.get(k,1); bad+=not ok; print('' if ok else 'BLOGAI',k,x,'iš',n,no[:8])
     N=g.evaluate("__x('S.data.rounds_played')"); T=g.evaluate("r=>{const x=__x('S.data').rounds.find(z=>+z.round===r);return ['dovydas','vakaris'].map(t=>[__x('team')(t),__x('n')(x.scores[t])])}",5)
-    for q,w in [('Vakario 5 turo taškai',f'{T[1][0]}, 5 turas: {T[1][1]}'),('Dovydo 5 turo taškai',f'{T[0][0]}, 5 turas: {T[0][1]}'),('Dovydo rekordas',T[0][0]+' geriausias turas'),('turo rekordas','Turo rekordas'),(f'kas laimėjo {N} turą',f'{N} turą laimėjo')]:
-        a=g.evaluate(RUN,[q])[0][1]; ok=bool(a) and a[0].startswith(w); bad+=not ok; print('' if ok else 'BLOGAI',q,a[:1])
+    C=lambda i:g.evaluate("i=>__x('team')(i)",i); cap=g.evaluate("()=>__x('lineupOf')('titas',5).find(z=>z.slot==='C').name")
+    # užklausa: [ko laukiama pradžioje], ko neturi būti niekur; „f“ = tarp paprastų rezultatų
+    for q,w,no in [('Vakario 5 turo taškai',f'{T[1][0]}, 5 turas: {T[1][1]}',0),('Dovydo 5 turo taškai',f'{T[0][0]}, 5 turas: {T[0][1]}',0),('Dovydo rekordas',T[0][0]+' geriausias turas',0),('turo rekordas','Turo rekordas',0),(f'kas laimėjo {N} turą',f'{N} turą laimėjo',0),
+        ('Luko Lekavičiaus rekordas','Lukas Lekavi',C('lukas')),('Val Sabak kapitonas','Siūlomas kapitonas',0),('Luko rekordas',C('lukas')+' geriausias',0),('Tito 5 turo kapitonas',C('titas')+', 5 turo kapitonas: '+cap,0),(f'Tito {N+1} turo kapitonas','Siūlomas kapitonas',0),(f'Tito {N+1} turas',C('titas')+f', {N+1} turas: dar ne',0),('Tito 38 turas',C('titas')+', 38 turas: dar ne',0),('Tito 60 turas','60 turo nėra',0),
+        ('Luko centrai',f"Centrai ({C('lukas')})",0),('Vakario centrai',f"Centrai ({C('vakaris')})",0),('Barsos centrai','Centrai (Barça)',0),('Monako gynėjai','Monaco Basket šį sezoną Eurolygoje nežaidžia',0),('kieno Williams','N. Williams-Goss','Willis'),
+        ('Stambulo centrai','Centrai (Fenerbahçe, Anadolu Efes, Beşiktaş)',0),('Belgrado gynėjai','Gynėjai (Partizan Mozzart, Crvena zvezda)',0),('Atėnų puolėjai','Puolėjai (Panathinaikos)',0),('Pirėjo centrai','Centrai (Olympiacos)',0),('Miuncheno centrai','Centrai (Bayern)',0),('Vitorijos centrai','Centrai (Baskonia)',0),('Tel Avivo centrai','Centrai (Hapoel TA, Maccabi',0),('kada žaidžia Stambulas','Fenerbahçe: ',0)]:
+        a=g.evaluate(RUN,[q])[0][1]; x=w.split('(')
+        ok=bool(a) and (a[0].startswith(w) or (len(x)>1 and a[0].startswith(x[0]) and sorted(x[1].strip(')').split(', '))==sorted(a[0].split('(')[1].split(')')[0].split(', ')))) or (q.startswith('kada žaidžia Stam') and len(a)==3) or (q.startswith('Tel') and 'Hapoel' in a[0] and 'Maccabi' in a[0]); ok=ok and not(no and any(no in z for z in a)); bad+=not ok; print('' if ok else 'BLOGAI',q,a[:1])
+    for q in ('Luko','Lukas','Tito','Dovydui'):
+        i={'L':'lukas','T':'titas','D':'dovydas'}[q[0]]; a=g.evaluate(RUN,[q])[0][2]; ok=any(z.endswith('#komanda-'+i) for z in a[:5]); bad+=not ok; print('' if ok else 'BLOGAI',q,a[:2])
+    # apžvalgos atėjo vėliausiai, paieška jau atidaryta
+    f=g.evaluate("()=>{const r=__x('S.reviews');__x('S.reviews=null;SRCH.idx=null;0');__x('srFind')('5 turo apzvalga');window.__r=r;const i=document.getElementById('srch-in');i.value='5 turo apzvalga';__x('srRender()');const a=document.querySelectorAll('.srch-it[href*=apzvalga]').length;__x('S.reviews=window.__r;revShow();0');return [a,document.querySelectorAll('.srch-it[href*=apzvalga-]').length]}")
+    ok=f[0]==0 and f[1]>0; bad+=not ok; print('' if ok else 'BLOGAI','vėliau atėjusios apžvalgos',f)
     print('blogų',bad); b.close()
 sys.exit(bool(bad))
