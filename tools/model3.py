@@ -151,10 +151,10 @@ def inj_later(e, k, r):
     m = re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt)
     if m:
         a, b = int(m.group(1)), int(m.group(2))
-        return 0.0 if r < a else (0.5 if r <= b else 0.93)
+        return 0.0 if r < a else (0.5 if r <= b else ret_p(1, r - b + 1))
     if 'trenerio sprendimas' in lt: return 0.2
-    if 'apie mėnesį' in lt: return 0.0 if k < 3 else 0.93
-    if isinstance(back, int): return 0.93 if r >= back else 0.0
+    if isinstance(back, int): return ret_p(1, r - back + 1) if r >= back else 0.0   # nuo grįžimo turo žaidžia ne iš karto (41 atvejis: spėta 93 %, žaidė 63 %; log-loss 1,02 -> 0,58)
+    if 'apie mėnesį' in lt: return 0.0 if k < 3 else ret_p(1, k - 2)
     if kind == 'indefinite': return 0.0 if k < 4 else 0.6
     if kind == 'roster': return 0.3
     return 0.93
@@ -164,6 +164,11 @@ def inj_later(e, k, r):
 RET = {1: (.59, .67, .72, .76, .77, .82, .85), 2: (.42, .53, .60, .62, .69, .73, .75), 4: (.32, .38, .46, .50, .52, .54, .55), 6: (.18, .26, .30, .32, .33, .34, .35)}
 def ret_p(ks, k):
     c = RET[1 if ks <= 1 else 2 if ks <= 3 else 4 if ks <= 5 else 6]; return round(0.93 * c[min(k, len(c)) - 1], 3)
+
+# Laisvojo agento, žaidusio paskutiniame ture, tikimybė žaisti vėlesniuose turuose pagal sužaistų klubo rungtynių dalį (<50, 50-80, 80-99 %, visos).
+# Lentelė iš 2021-2025 m., testas šio sezono 6-19 t. (tools/later_test.py): prieš 93 % log-loss -0,09 (SE 0,007). Komandų žaidėjams nepasitvirtino, jiems 93 %.
+FA_P = (.63, .762, .847, .902)
+def fa_p(share): return FA_P[0 if share < .5 else 1 if share < .8 else 2 if share < .99 else 3]
 
 PK = {}   # tikimybė žaisti kiekviename likusiame ture (kortų planui; į data.json nerašoma)
 def project(d, NR=None, w=None, cut=None, verbose=True):
@@ -188,8 +193,9 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
     for gm in G:
         if gm[1] <= R and gm[6] is not None: clubr.setdefault(gm[3], set()).add(gm[1]); clubr.setdefault(gm[4], set()).add(gm[1])
     allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
-    res = {}
+    res = {}; mine = {p['id'] for t in d['rosters'] for p in d['rosters'][t]}
     for p in allp:
+        free = p['id'] not in mine if cut is None else not (p.get('own') or [None] * R)[R - 1]
         pts = p['pts'][:R]; mins = (p.get('min') or [None] * R)[:R]
         games = [(i + 1, v, mins[i] or 0, 0, None, None) for i, v in enumerate(pts) if v is not None]
         pid = rev.get(p['id'])
@@ -223,7 +229,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                     if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.7   # žaidė praėjusį turą, būsena neaiški: 16-19 t. žaidė 14 iš 19
                     else: pn = min(0.25, mp) if mp is not None else 0.25
             if ie.get('kind') == 'season': pn = 0.0
-            if isinstance(ie.get('back'), int) and ie['back'] <= NR: pn = 0.93
+            if isinstance(ie.get('back'), int): pn = ret_p(1, NR - ie['back'] + 1) if ie['back'] <= NR else 0.0
         if pn is None and cut is not None and not played_last:
             pn = miss_p(*missed_streak(p, R, clubr)) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
         if pn is None:
@@ -235,9 +241,12 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             else: pn = 0.3 if p.get('club') else 0.0
         rr = []; oppl = []; pks = PK[p['id']] = []
         ms = missed_streak(p, R, clubr) if p.get('club') else (1, True)
+        hp = 0.93 if not free or not games else fa_p(len(games) / max(1, len(clubr.get(p['club'], ()))))   # sveiko žaidėjo tikimybė vėlesniuose turuose
         def later_ie(ie, k, r):
-            v = inj_later(ie, k, r); lt = ie.get('lt') or ''; fixed = ie.get('kind') != 'short' or isinstance(ie.get('back'), int) or 'apie mėnesį' in lt or re.search(r'grįžti tikimasi \d', lt)
-            if fixed or ie.get('status') in ('Ready', 'Expected') and played_last: return v
+            v = inj_later(ie, k, r); lt = ie.get('lt') or ''; st = ie.get('status')
+            if v == 0.93: v = hp
+            fixed = ie.get('kind') not in ('short', 'indefinite') or ie.get('kind') == 'indefinite' and st not in ('Uncertain', 'Doubtful') or isinstance(ie.get('back'), int) or 'apie mėnesį' in lt or re.search(r'grįžti tikimasi \d', lt)
+            if fixed or st in ('Ready', 'Expected') and played_last: return v
             if not ms[1]: return 0.15
             if 'trenerio sprendimas' in lt and ms[0] >= 4: return 0.2
             return ret_p(max(ms[0], 1), k)
@@ -253,10 +262,10 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             elif chronic: pk = pn
             elif ie: pk = later_ie(ie, k, r)
             elif not played_last and games: pk = ret_p(ms[0], k)
-            else: pk = 0.93 if games or p.get('club') else 0.0
+            else: pk = hp if games or p.get('club') else 0.0
             rr.append(round(v * pk, 2)); pks.append(pk)
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
-        res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), rr=rr, opp=oppl[:5], sd=sd, n5=info.get('f5'), mm=info.get('mm'), n=info['n'])
+        res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), rr=rr, opp=oppl[:5], sd=sd, mm=info.get('mm'), n=info['n'])
     redistribute(allp, res, R)
     return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 
@@ -312,7 +321,7 @@ def apply(d, SC=1.0561):
         pr = p.get('proj') or {}
         e = r['e']
         pr.update(x=r['rr'][0] if r['rr'] else 0, e=e, base=e, p=r['p'], avail=r['p'], rr=r['rr'], opp=r['opp'] or [1.0] * 5,
-                  src='model3', n5=round(r['n5'], 2) if r['n5'] is not None else None,
+                  src='model3', n5=round(statistics.mean(r['rr'][:5]), 2) if r['rr'] else 0,   # kitų 5 turų vidurkis per turą
                   season=round(statistics.mean(r['rr']), 2) if r['rr'] else 0,
                   lo=round(max(e - 1.2 * r['sd'], -2), 1), hi=round(e + 1.2 * r['sd'], 1))
         pr['sc'] = r.get('mf', 1.0)   # minučių perskirstymas kitam turui (rodo Traumų puslapis)

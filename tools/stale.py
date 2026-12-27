@@ -1,5 +1,6 @@
 """Ar visi duomenys siekia paskutinį turą. python3 tools/stale.py  (0 pasenusių = galima publikuoti)"""
-import json, os
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); J = lambda f: json.load(open(os.path.join(ROOT, f)))
 d, x, H, G = J('data.json'), J('data-x.json'), J('hist.json'), J('hist/g/2026.json'); R = d['rounds_played']; e = d['euroleague']; X = d['x5']; bad = []
 def ck(n, v, want):
@@ -12,5 +13,19 @@ for c, k in e['clubs'].items(): ck('klubo tvarkaraštis ' + c, [n[0] for n in k[
 ck('rotacija', max(int(r) for v in X['rotation'].values() for z in v for r in z[4]), R)
 for a in d['advice'].values(): ck('advice.per', len(a['per']), 38 - R)
 if any(k['after_loss'][1] + k['after_win'][1] != R - 1 or k[q][0] > k[q][1] for k in X['clubs'].values() for q in ('after_loss', 'after_win', 'long', 'top8')): bad.append('x5.clubs after_*: turi būti [pergalės, rungtynės]')
+# grįžimo po traumos turas ne ankstesnis nei traumos tekste (tools/ret_date.py)
+import ret_date, copy, redo
+al = {p['id']: p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v}
+for i, lt, q, need, back, kind in ret_date.rows(d):
+    if (back or 0) < need: bad.append(('grįžimo turas ' + i, back, f'ne anksčiau kaip {need} ({q})'))
+for e in d['injuries']['entries']:
+    p = al.get(e.get('id')); b = e.get('back')
+    if not p: continue
+    if (p.get('inj') or {}).get('back') != b: bad.append(('grįžimo turas žaidėjo ir traumų sąraše ' + e['id'], (p.get('inj') or {}).get('back'), b))
+    if isinstance(b, int) and any(p['proj']['rr'][:max(0, b - R - 1)]): bad.append(('prognozė iki grįžimo turo ' + e['id'], p['proj']['rr'][:b - R - 1], 0))
+ck('kitų 5 turų prognozė', [i for i, p in al.items() if (p.get('proj') or {}).get('rr') and abs(p['proj']['n5'] - sum(p['proj']['rr'][:5]) / len(p['proj']['rr'][:5])) > .006], [])
+# kas keičiasi po mainų ir praėjusių turų vertinimas: turi sutapti su redo.owners ir redo.hindsight
+c = copy.deepcopy(d); redo.owners(c); redo.hindsight(c)
+ck('drafto „Kur dabar“', [a['name'] for a, b in zip(d['draft'], c['draft']) if a != b], []); ck('sudėties vidurkis ir vieta', [a['id'] for a, b in zip(d['managers'], c['managers']) if a != b], []); ck('praėjusių turų vertinimas', [t for t in c['hindsight'] if d['hindsight'].get(t) != c['hindsight'][t]], [])
 print('pasenę:', len(bad)); [print('  ', b) for b in bad]
 if e.get('expert') is None and (d.get('expert') or {}).get('round') != R + 1: print('  pastaba: ekspertų patarimai', (d.get('expert') or {}).get('round'))

@@ -28,7 +28,7 @@ def market_k(d):
     q = S.quantiles(v, n=4)
     return round(q[2], 3), round(S.median(v), 3), len(v)
 
-def per_round(ros, R, step=3):
+def per_round(ros, R, step=1):
     ks = range(0, 38 - R, step)
     return S.mean(opt(ros, lambda p, k=k: (p['proj']['rr'][k] if p.get('proj') and len(p['proj'].get('rr') or []) > k else 0))[0] for k in ks) * SC
 
@@ -52,13 +52,10 @@ def credit_value(d, ros, C, k, R, taken=()):
         gain_tot += g; left -= price; used.add(f['id']); ros = r2; base = per_round(ros, R)
     return gain_tot
 
-def _find(ros, names):
-    return [p for p in ros if any(p['name'] == n or p['name'].split(' ', 1)[-1] == n or p['name'].endswith(n) for n in names)]
-
-def eval_deal(d, x, k, R, bal_after, ros):
+def eval_deal(d, x, k, R, bal_after, ros, mv):
     """ros: komandų sudėtys iškart po šių mainų (vėlesni mainai jau atšaukti)."""
     a, b = x['a'], x['b']
-    got_a = _find(ros[a], x['b_gives']); got_b = _find(ros[b], x['a_gives'])
+    got_a = [p for p, m in mv if m[3] == a]; got_b = [p for p, m in mv if m[3] == b]
     assert len(got_a) == len(x['b_gives']) and len(got_b) == len(x['a_gives']), (x['a'], x['b'], x['a_gives'], x['b_gives'])
     now_a = ros[a]; now_b = ros[b]
     pre_a = [p for p in now_a if p not in got_a] + got_b; pre_b = [p for p in now_b if p not in got_b] + got_a
@@ -82,21 +79,25 @@ def normalize(d):
                 n += 1
     return n
 
-def run(d):
+def run(d, out=False):
     R = d['rounds_played']
     k, kmed, n = market_k(d)
     d['credits']['k'] = {'k': k, 'median': kmed, 'n': n}
     bal = {t: c['bal'] for t, c in d['credits']['teams'].items()}
-    g = d['transfers'][0]
+    g = d['transfers'][0]; ros = None
     if g['round'] == R + 1:
         # vertinama atbuline tvarka: vėlesnių mainų kreditai jau įskaityti likučiuose
         ros = {t: list(v) for t, v in d['rosters'].items()}
-        for x in reversed(g['deals']):
-            if x['kind'] != 'trade': continue
-            x['ev'] = eval_deal(d, x, k, R, bal, ros)
+        al = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]
+        for i, x in sorted(enumerate(g['deals']), key=lambda z: (z[1].get('date') or g.get('fa_date') or '', z[0]), reverse=True):
+            mv = [(p, m) for p in al for m in p.get('moves') or [] if m[0] == R + 1 and m[1] == i]
+            if x.get('undo'): bal[x['a']] -= x.get('net_a') or 0; bal[x['b']] += x.get('net_a') or 0; continue
+            if x['kind'] == 'fa':
+                t = x['team']; ros[t] = [p for p in ros[t] if not any(q is p and m[3] == t for q, m in mv)] + [p for p, m in mv if m[2] == t]; bal[t] += x.get('credits') or 0; continue
+            x['ev'] = eval_deal(d, x, k, R, bal, ros, mv)
             pay = x.get('a_pays') or 0
             bal[x['a']] += pay; bal[x['b']] -= pay
-    return k, kmed, n
+    return ros if out else (k, kmed, n)
 
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')

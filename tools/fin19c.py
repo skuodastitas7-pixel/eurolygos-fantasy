@@ -73,20 +73,7 @@ for s in d['specials']:
         s.pop('live'); cap=[r for r in LU[s['team']] if r['slot']=='T'][0]
         s['gain']=cap['pts']; s['note']='Ant Tubelio: %s FPTS, tik %s papildomų taškų.'%(str(cap['counted']).replace('.',','),str(cap['pts']).replace('.',','))
         d['advice'][s['team']]['tc_free']=False
-# hindsight
-for t,rows in LU.items():
-    ros=[{'pos':r['pos'],'name':r['name'],'pts':r['pts'] or 0} for r in rows]
-    card='Triple Captain' if 'triple_points_captain' in WC[t] else ('Bench Boost' if 'boost_bench' in WC[t] else None)
-    o=opt(ros,lambda p:p['pts'],bb=card=='Bench Boost',tc=card=='Triple Captain')
-    cap=[r for r in rows if r['slot'] in ('C','T')][0]; starters=[r for r in rows if r['slot'] in ('C','T','S')]
-    bench=[r for r in rows if r['slot'] in ('B6','B')]; six=[r for r in rows if r['slot']=='B6']
-    best=max(rows,key=lambda r:r['pts'] or -99); capb=max(starters,key=lambda r:r['pts'] or -99); sb=max(bench,key=lambda r:r['pts'] or -99)
-    act=score[t]; optv=round(o[0],2)
-    d['hindsight'][t].append({'r':R,'act':act,'opt':optv,'lost':round(optv-act,2),'best':best['name'],'best_pts':best['pts'],'hit':cap['name']==capb['name'],
-      'inact':sum((r['pts'] or 0) for r in rows if r['slot']=='I'),'six':six[0]['name'] if six else None,'six_pts':six[0]['pts'] if six else None,
-      'six_best':sb['name'],'six_best_pts':sb['pts'],'six_ok':bool(six) and (six[0]['pts'] or -99)>=(sb['pts'] or -99),'card':card,
-      'cap':cap['name'],'cap_pts':cap['pts'],'cap_best':capb['pts'],'cap_lost':round((capb['pts'] or 0)-(cap['pts'] or 0),2),
-      'opt_cap':o[1]['name'],'opt_cap_pts':o[1]['pts'],'opt_five':[x['name'] for x in sorted(o[2],key=lambda x:-x['pts'])]})
+import redo; redo.hindsight(d)   # visiems turams viena taisyklė
 d['live']=None; d['livetips']=None
 d['updated']='2026-12-24'
 json.dump(d,open('/tmp/d19f.json','w'),ensure_ascii=False)

@@ -117,3 +117,14 @@
 - **Traumų būsenos (`tools/injh_test.py`, git istorija prieš 16–19 t.)**: neaišku ir žaidė praėjusį turą 14 iš 19 (0,6 → 0,7), abejotinas nežaidęs 22 % iš 36, tikėtina 14 iš 16, nežais 6 % iš 190, ne sąraše ir žaidę praėjusį 93 % iš 904 (vartotojo taisyklė: rodome 100 %).
 - **AI**: fantasy_team grąžina captain_plan, cards, reliability; pataisyta kortų taisyklė (du kartus per sezoną, ne vieną). `python3 tools/ai_test.py` tikrina sutapimą su data.json. Paties AI atsakymų iš čia išbandyti negalima.
 - Mainų pasiūlymai tik skaičiuoklėje, `labTrades` variklis pašalintas.
+
+## 2026-12-27: prognozių ir skaičiavimo pataisos (20 tyrėjų ciklas, 1 paketas)
+- **`proj.n5`** buvo paskutinių 5 rungtynių vidurkis, dabar kitų 5 turų `rr` vidurkis (model3.apply). Testas į priekį: MAE 4,96 → 4,06 (−0,90, SE 0,07). Modelio f5 požymis nepakeistas. AI laukas `next5_per_round`.
+- **Grįžimo turai (`tools/ret_date.py`)**: iš teksto (data + trukmė) ir klubo datų. Guduric 21, Malcolm 22, Perrin 24, Dossou-Yovo 24, Nebo, Pons, Deck 29, Djurisic 21. stale.py neleidžia įrašyti ankstesnio. Iki `back` tikimybė 0.
+- **Nuo grįžimo turo `ret_p(1, …)`** (55 %, 62 %, 67 %…) vietoj 93 %: 41 atvejis, faktas 63 %, log-loss 1,019 → 0,584 (pagal turą −0,473, SE 0,161; pagal žaidėją −0,766, SE 0,33). „Neaišku“ be termino (Yabusele) gauna tą pačią kreivę kaip kiti neaiškūs.
+- **Laisvųjų agentų vėlesni turai (`FA_P`, `tools/later_test.py`)**: n 7401, faktas 81,3 %, spėta 81,7 %; prieš 93 % log-loss −0,087 (SE 0,007), FPTS kvadratinė paklaida −0,73 (SE 0,20). Komandų žaidėjams 93 % lieka. Patarimų testas: žadėta/gauta 1,8/1,3 → 1,7/1,6, patarimų 269 → 176.
+- **`advice.per` nuo antro turo** = card_rows simuliacija su pakeitimais: nuokrypis −11,1 → −1,8, MAE −1,35 (SE 0,58). Be bendro lygio komandas atskiria beveik taip pat (−0,13, SE 0,10). Mainų skaičiuoklės ir AI bazė = `advice.season`.
+- **credits.py**: visi likę turai vietoj kas trečio; laisvojo agento ėjimai po mainų nebelaužo. `tools/credits_test.py`: 20 langų, 0 blogų (sena versija 19).
+- **`redo.hindsight`**: visiems turams viena taisyklė, geriausias kapitonas iš to turo penketo, su TC ×2. Lyga 1468 → 1407,5 (1639,5 būtų iš visų 13, bet kapitonas gali būti tik iš penketo). `card` tik TC/BB.
+- **lineup.py**: 1–3 centrai, sutampa su pilnu perrinkimu (600 iš 600); lygiosiose stipresnis penketas.
+- **`redo.owners`**: drafto „Kur dabar“ (55 iš 130 buvo neteisingi) ir roster_avg su vieta. stale.py tikrina abu.

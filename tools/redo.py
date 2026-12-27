@@ -28,11 +28,11 @@ def card_rows(ros, NR, NREM, n=300):
     rnd = random.Random(7); U = [[rnd.random() for _ in ros] for _ in range(n)]; out = []
     for k in range(NREM):
         x = [(p['proj']['rr'][k] if p.get('proj') and len(p['proj'].get('rr') or []) > k else 0) for p in ros]; pk = [(model3.PK.get(p['id']) or [1] * NREM)[k] for p in ros]
-        e = [a / b if b > 0 else 0 for a, b in zip(x, pk)]; tc = bb = 0
+        e = [a / b if b > 0 else 0 for a, b in zip(x, pk)]; tc = bb = tv = 0
         for u in U:
-            v = {p['id']: (e[i] if u[i] < pk[i] else 0) for i, p in enumerate(ros)}; o = opt(ros, lambda p: v[p['id']]); tc += v[o[1]['id']]; bb += 0.5 * sum(v[z['id']] for z in o[4])
+            v = {p['id']: (e[i] if u[i] < pk[i] else 0) for i, p in enumerate(ros)}; o = opt(ros, lambda p: v[p['id']]); tv += o[0]; tc += v[o[1]['id']]; bb += 0.5 * sum(v[z['id']] for z in o[4])
         ev = {p['id']: e[i] if pk[i] >= 0.5 else x[i] for i, p in enumerate(ros)}; o = opt(ros, lambda p: ev[p['id']])
-        out.append({'tc': round(tc / n, 1), 'bb': round(bb / n, 1), 'cap': o[1]['id'], 'bench': [z['id'] for z in o[4]]})
+        out.append({'vv': tv / n, 'tc': round(tc / n, 1), 'bb': round(bb / n, 1), 'cap': o[1]['id'], 'bench': [z['id'] for z in o[4]]})
     return out
 
 SCT, SCB, LAM = SC, 1.09, 0.5
@@ -96,6 +96,9 @@ def advice(d, z):
             m['from'] = next((NR + k for k in range(NREM) if opt(ros2, val(k))[0] * SC - per[k] >= 0.5), NR)
         cp = d['cardplan'][t]
         for a, b in zip(rows, card_rows(ros, NR, NREM)): a.update(b)
+        # vėlesni turai: nežaidžiantys pakeičiami (tools/later_test.py, po 2-7 turų: nuokrypis -11,1 -> -1,8, paklaida -1,35, SE 0,58)
+        A['per'] = per[:1] + [round(r['vv'] * SC, 2) for r in rows[1:]]; A['season'] = round(statistics.mean(A['per']), 2)
+        for r in rows: del r['vv']
         tc_net(rows, ros, NR, DAYS, z)
         A['tc'] = rows[0]['tc']; A['bb'] = rows[0]['bb']
         assert rows[0]['tc'] <= SCT * max(p['proj']['x'] / max(p['proj']['p'], .3) for p in ros) + 1 and all(abs(model3.PK[p['id']][0] - p['proj']['p']) < .02 for p in ros if model3.PK.get(p['id'])), 'sugadinta PK (spread.py)'
@@ -135,6 +138,32 @@ def ptop(d, z, n=20000):
     for i in np.argsort(-c)[:15]:
         ln = math.floor(m[i] + sd[i] * z[len(z) // 2]) + .5; po = float(np.mean(m[i] + sd[i] * np.array(z) > ln)); out.append([P[i]['id'], round(float(c[i]), 3), odd(float(c[i])), ln, odd(po), odd(1 - po)])
     d['x5']['ptop'] = out
+
+def hindsight(d):
+    """Kiekvieno turo sudėtis žinant rezultatus, visiems turams vienodai. Kapitonas lyginamas su geriausiu to turo penketo žaidėju
+    (kapitonas gali būti tik iš penketo); su Triple Captain praradimas dvigubas (x3 vietoj x2)."""
+    CD = {'Triple Captain': 'TC', 'Bench Boost': 'BB'}; card = {(s['team'], s['round']): CD[s['card']] for s in d['specials']}; g = lambda p: p['pts'] or 0; H = {}
+    for t, L in d['lineups'].items():
+        H[t] = []
+        for r in range(1, d['rounds_played'] + 1):
+            rows = L[str(r)]; c = card.get((t, r)); act = d['rounds'][r - 1]['scores'][t]; o = opt(rows, g, bb=c == 'BB', tc=c == 'TC')
+            cap = next(p for p in rows if p['slot'] in ('C', 'T')); cb = max((p for p in rows if p['slot'] in ('C', 'T', 'S')), key=g); best = max(rows, key=g)
+            sb = max((p for p in rows if p['slot'] in ('B6', 'B')), key=g); six = next((p for p in rows if p['slot'] == 'B6'), None)
+            H[t].append({'r': r, 'act': act, 'opt': round(o[0], 2), 'lost': round(o[0] - act, 2), 'best': best['name'], 'best_pts': best['pts'], 'hit': g(cap) >= g(cb),
+                         'inact': sum(g(p) for p in rows if p['slot'] == 'I'), 'six': six and six['name'], 'six_pts': six and six['pts'], 'six_best': sb['name'], 'six_best_pts': sb['pts'],
+                         'six_ok': bool(six) and g(six) >= g(sb), 'card': c, 'cap': cap['name'], 'cap_pts': cap['pts'], 'cap_best': cb['pts'], 'cap_best_n': cb['name'],
+                         'cap_lost': round((g(cb) - g(cap)) * (2 if c == 'TC' else 1), 2), 'opt_cap': o[1]['name'], 'opt_cap_pts': o[1]['pts'], 'opt_five': [p['name'] for p in sorted(o[2], key=lambda p: -g(p))]})
+    d['hindsight'] = H
+
+def owners(d):
+    """Po kiekvienų mainų pasikeičia: kur dabar drafto žaidėjai ir komandų sudėties vidurkis bei vieta."""
+    al = [(p, t) for t, v in d['rosters'].items() for p in v] + [(p, None) for p in d['free_agents']]
+    for x in d.get('draft') or []:
+        k = [z for z in al if z[0]['name'] == x['name']]; k = [z for z in k if z[0]['club'] == x['club']] or k
+        assert len(k) < 2, x; p, t = k[0] if k else ({'own': []}, None)   # nebėra Eurolygoje: niekieno
+        x['now'] = t; x['back'] = t == x['id'] and any(o != t for o in p['own'])
+    for m in d['managers']: m['roster_avg'] = round(statistics.mean(p['avg'] or 0 for p in d['rosters'][m['id']]), 2)
+    for i, m in enumerate(sorted(d['managers'], key=lambda m: -m['roster_avg'])): m['roster_avg_rank'] = i + 1
 
 def checks(d):
     """Tikros duomenų patikros (rodomos svetainėje)."""
@@ -225,6 +254,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); z = spread.run(d); advice(d, z); tm = odds(d); capplan(d, z); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
+    model3.apply(d); z = spread.run(d); advice(d, z); tm = odds(d); capplan(d, z); ptop(d, z); hindsight(d); owners(d); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])
