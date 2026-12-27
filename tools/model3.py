@@ -159,6 +159,12 @@ def inj_later(e, k, r):
     if kind == 'roster': return 0.3
     return 0.93
 
+# Grįžimas po praleistų turų (1-19 t., tools/LOG.md 2026-12-27): tikimybė žaisti po k+1 turo, padalyta iš sveikų žaidėjų tikimybės tame pačiame horizonte.
+# Anksčiau jau po turo buvo duodama 93 %. Testas į priekį (8-18 t.): log-loss 1,54 -> 0,67, prognozuota 43 %, žaidė 43 %.
+RET = {1: (.59, .67, .72, .76, .77, .82, .85), 2: (.42, .53, .60, .62, .69, .73, .75), 4: (.32, .38, .46, .50, .52, .54, .55), 6: (.18, .26, .30, .32, .33, .34, .35)}
+def ret_p(ks, k):
+    c = RET[1 if ks <= 1 else 2 if ks <= 3 else 4 if ks <= 5 else 6]; return round(0.93 * c[min(k, len(c)) - 1], 3)
+
 PK = {}   # tikimybė žaisti kiekviename likusiame ture (kortų planui; į data.json nerašoma)
 def project(d, NR=None, w=None, cut=None, verbose=True):
     """Recompute proj for all players. cut = use only rounds <= cut (for backtest)."""
@@ -228,6 +234,13 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                 pn = (0.5 if ks <= 1 else 0.1) * (dom_f(d.get('dom'), p['id'], ks, NR) if cut is None else 1)
             else: pn = 0.3 if p.get('club') else 0.0
         rr = []; oppl = []; pks = PK[p['id']] = []
+        ms = missed_streak(p, R, clubr) if p.get('club') else (1, True)
+        def later_ie(ie, k, r):
+            v = inj_later(ie, k, r); lt = ie.get('lt') or ''; fixed = ie.get('kind') != 'short' or isinstance(ie.get('back'), int) or 'apie mėnesį' in lt or re.search(r'grįžti tikimasi \d', lt)
+            if fixed or ie.get('status') in ('Ready', 'Expected') and played_last: return v
+            if not ms[1]: return 0.15
+            if 'trenerio sprendimas' in lt and ms[0] >= 4: return 0.2
+            return ret_p(max(ms[0], 1), k)
         for k, r in enumerate(range(NR, 39)):
             gl = sched.get((p['club'], r), [])
             v = 0.0
@@ -238,7 +251,8 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             if not gl and k < 5: oppl.append(1.0)
             if k == 0: pk = pn
             elif chronic: pk = pn
-            elif ie: pk = inj_later(ie, k, r)
+            elif ie: pk = later_ie(ie, k, r)
+            elif not played_last and games: pk = ret_p(ms[0], k)
             else: pk = 0.93 if games or p.get('club') else 0.0
             rr.append(round(v * pk, 2)); pks.append(pk)
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0

@@ -80,3 +80,9 @@
 - `cardsLeft(id)`: po 19 turo nepanaudotos pirmos pusės kortos nebeskaičiuojamos (Kornelijus rodė 3 iš 4, turi 2).
 - **`python3 tools/audit.py 1/2` ir `2/2` prieš kiekvieną publikavimą** (kai veikia 8765 serveris): neįmanomos reikšmės visuose 145 puslapiuose ir ~1800 skaičių sutapimas su data.json, plius duomenų sumos. Turi rodyti 0 (išskyrus „Versija 5.0“).
 - Pašalintos dubliuotos skiltys (SECT_DROP), 32 paaiškinimai pradedami svarbiausiu sakiniu.
+
+## 2026-12-27: „darom visus“ (6 idėjos, VI)
+- **Grįžimo kreivė (`RET`, `ret_p` model3.py; testas `tools/ret_test.py`)**: praleidusio žaidėjo tikimybė vėlesniems turams pagal praleistų turų seriją, ne šuolis į 93 %. 8–18 t. testas į priekį (h 1–6): log-loss 1,537 → 0,666 (skirtumas −0,871, SE 0,082), prognozė 43 %, faktas 43 %. Pritaikyta. Kreivę perskaičiuoti po ~25 turo.
+- **Mainų skaičiuoklė (`tools/trade_test.py`)**: 43 tikri mainai, ryšio tarp prognozės ir rezultato nematyti (nuolydis −0,05, SE 0,42; pusė pataikyta 53 %), imtis per maža. 11 478 tos pačios pozicijos porų: nuolydis 1,0, nuokrypio nėra, todėl korekcija nereikalinga. Pataikymas pagal skirtumą <1/1–2/2–4/4–7/7+: 54/59/67/77/90 % (rodoma `tcResult`).
+- `srLive`: paieška gerbia SECT_DROP, SECT_MERGE, SECT_RENAME. `LAB_G`: 10 Analitikos grupių, maršrutai tie patys. `colPick`: table.board, .capx, .h2x telefone po vieną komandą (`S.cpk`).
+- **Greitis**: stabdė ne sąrašų piešimas, o `fixInk` (kontrastas kiekvienam elementui) ir `scrollHeight` matavimas prieš suskleidžiant. Dabar fono atmintis per praėjimą ir 8 ms gabalai, aukštis nematuojamas, kai tekstas > 9400 ženklų. 13 ilgiausių puslapių, 4x lėtesnis procesorius: iki paskutinio stabdymo mediana 1122 → 559 ms. Matuoti: Profiler per CDP.
