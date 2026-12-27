@@ -77,6 +77,26 @@ def advice(d):
         o = sorted(d['advice'], key=lambda t: -d['advice'][t][key])
         for i, t in enumerate(o): d['advice'][t]['rank_' + key] = i + 1
 
+def capplan(d, z):
+    """Kapitono planas: raištis pirmiausia anksčiausiai žaidžiančiam; jei jis surenka mažiau už tolesnio plano vertę, raištis perkeliamas.
+    Testas (tools/cap_test.py, 6-19 t.): vienas kapitonas 22,3, planas 24,5, dalyvių kapitonai 23,8 FPTS."""
+    import datetime
+    from zoneinfo import ZoneInfo
+    NR = d['rounds_played'] + 1; day = {}
+    for g in d['euroleague']['games']:
+        if g[1] == NR:
+            t = datetime.datetime.fromtimestamp(g[2] / (1000 if g[2] > 1e11 else 1), ZoneInfo('Europe/Vilnius')); k = (t - datetime.timedelta(hours=6)).date()
+            for c in (g[3], g[4]): day[c] = (k, g[2])
+    for t, ros in d['rosters'].items():
+        A = d['advice'][t]; q = [p for p in ros if p['club'] in day and p['proj']['p'] >= .5 and p['proj']['x'] > 0]; plan = []; V = 0
+        for k in sorted({day[p['club']][0] for p in q}, reverse=True):
+            p = max((p for p in q if day[p['club']][0] == k), key=lambda p: p['proj']['x']); pr = p['proj']; m = pr['x'] / pr['p']; xs = [m + pr['sd'] * v for v in z]
+            keep = sum(x >= V for x in xs) / len(xs) * pr['p']
+            if V and keep < .05: continue
+            plan.append({'id': p['id'], 'ts': day[p['club']][1], 'min': round(V, 1), 'keep': round(keep, 3)})
+            V = pr['p'] * sum(max(x, V) for x in xs) / len(xs) + (1 - pr['p']) * V
+        A['cplan'] = {'steps': plan[::-1], 'v': round(V, 1), 'one': round(max(p['proj']['x'] for p in q), 1)}
+
 def ptop(d, z, n=20000):
     """Rezultatyviausias turo žaidėjas ir FPTS linijos: 15 žaidėjų su didžiausia tikimybe."""
     import numpy as np
@@ -176,6 +196,6 @@ def odds(d, seed=None):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
     d = json.load(open(f))
-    model3.apply(d); z = spread.run(d); advice(d); tm = odds(d); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
+    model3.apply(d); z = spread.run(d); advice(d); tm = odds(d); capplan(d, z); ptop(d, z); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])
