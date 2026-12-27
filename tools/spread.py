@@ -39,5 +39,5 @@ def run(d):
         g = [x for x in D if x[0] < r]; a, b = fit(g); h = mk(a, b); w = sorted((y - m) / h(m, s, n) for _, m, s, n, y in g if m >= 8); l = len(w)
         for q, m, s, n, y in D:
             if q == r and m >= 10: c = h(m, s, n); X.append((1 - (bisect.bisect_left(w, (29.75 - m) / c) + .5) / (l + 1), y >= 30, m + c * w[int(.1 * l)] <= y <= m + c * w[int(.9 * l)]))
-    d['proj_meta']['spread'] = dict(A=A, B=B, n=len(X), p30=round(S.mean(x[0] for x in X), 3), r30=round(S.mean(x[1] for x in X), 3), in80=round(S.mean(x[2] for x in X), 3))
-    print('sklaida:', d['proj_meta']['spread']); return z
+    d['proj_meta']['spread'] = dict(z=[round(z[int((i + .5) * L / 40)], 3) for i in range(40)], A=A, B=B, n=len(X), p30=round(S.mean(x[0] for x in X), 3), r30=round(S.mean(x[1] for x in X), 3), in80=round(S.mean(x[2] for x in X), 3))
+    print('sklaida:', {k: v for k, v in d['proj_meta']['spread'].items() if k != 'z'}); return z

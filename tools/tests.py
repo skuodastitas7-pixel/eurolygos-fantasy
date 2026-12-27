@@ -78,11 +78,18 @@ for x in H:
     q = [(q[i] if i < len(q) else 0) * (1 - z) + (q[i - 1] * z if i else 0) for i in range(len(q) + 1)]
 pv = sum(q[:hit + 1]); add('Turo favorito šansai', f'favoritas laimėjo {hit} iš {len(H)} turų, pagal koeficientus laukta {lt(ex)}. Tiek ar mažiau pasitaiko {round(100 * pv)} % atvejų, ' + ('todėl tai gali būti atsitiktinumas' if pv >= .05 else 'šansai per dideli'), pv >= .05)
 import subprocess
-for x in ('cap', 'fa', 'card'):   # vienas patarimas prieš planą, laisvųjų agentų patarimai
+for x in ('cap', 'fa', 'card', 'idea'):   # vienas patarimas prieš planą, laisvųjų agentų patarimai
     z = subprocess.run([sys.executable, 'tools/%s_test.py' % x, 'w'], capture_output=True, text=True); print(z.stdout.strip().split('\n')[-1] or z.stderr[-300:])
-pm = json.load(open(F))['proj_meta']; d['proj_meta'].update(cap=pm['cap'], fa=pm['fa'], cards=pm['cards']); c, f = pm['cap'], pm['fa']
+pm = json.load(open(F))['proj_meta']; d['proj_meta'].update(cap=pm['cap'], fa=pm['fa'], cards=pm['cards'], ideas=pm['ideas']); c, f = pm['cap'], pm['fa']
 add('Kapitono planas per kelias dienas', f'raištį pirmiausia davus anksčiau žaidžiančiam ir prireikus perkėlus, kapitonas surenka vid. {lt(c["plan"])} FPTS, neperkeliant {lt(c["one"])}, dalyvių pasirinkti kapitonai {lt(c["own"])} ({c["n"]} sudėtys)', c['plan'] > c['one'])
 add('Laisvųjų agentų patarimai', f'patarta gauti +{lt(f["say"])} FPTS per turą, iš tikrųjų gauta {"+" if f["got"] >= 0 else ""}{lt(f["got"])}, pasiteisino {round(100 * f["ok"])} % patarimų ({f["n"]})', f['got'] > 0 and f['ok'] > .5)
+i1, i2 = pm['ideas']['1'], pm['ideas']['2']; add('Mainų pasiūlymai', f'1 už 1: žadėta +{lt(i1["say"])}, gauta {sg(i1["got"])} FPTS per turą, pasiteisino {round(100 * i1["ok"])} % ({i1["n"]}), 2 už 2: žadėta +{lt(i2["say"])}, gauta {sg(i2["got"])}, pasiteisino {round(100 * i2["ok"])} % ({i2["n"]})', i1['ok'] >= .57 and i1['got'] > .3)
+# pozicijos ir namų pataisa: taikyti tik jei kvadratinė paklaida sumažėja bent 2 SE, palyginti su bendru daugikliu
+sq = lambda f: [S.mean((z['y'] - f(z)) ** 2 - (z['y'] - z['x'] * 1.053) ** 2 for z in D if z['r'] == r) for r in range(R0, R + 1)]; hm = lambda z: G[(z['p']['club'], z['r'])][1]
+m2 = d['proj_meta']['model2']; cb = S.mean(z['y'] - z['x'] for z in D if z['p']['pos'] == 'C' and z['x'] >= 8)
+for nm, f, tx in (('Didesnės centrų prognozės', lambda z: z['x'] * (1.106 if z['p']['pos'] == 'C' else 1.037), f'centrai surenka {sg(cb)} FPTS daugiau nei prognozuota, bet antroje sezono dalyje skirtumas išnyko'),
+                  ('Mažesnė namų nauda', lambda z: z['x'] * 1.053 / (m2['home'] if hm(z) else m2['away']) * (1.04 if hm(z) else .96), 'šį sezoną namų nauda mažesnė nei 2021–2025 m.')):
+    v = sq(f); m, se = S.mean(v), S.stdev(v) / len(v) ** .5; add(nm, f'{tx}, paklaidos pokytis {sg(m, 2)} (atsitiktinė riba ±{lt(2 * se, 2)})', m < -2 * se)
 k = pm['cards']; add('Kortų vertės prognozė', f'Triple Captain tikra nauda: spėta vid. {lt(k["tc_say"])}, gauta {lt(k["tc_got"])} FPTS, Bench Boost: spėta {lt(k["bb_say"])}, gauta {lt(k["bb_got"])} ({k["n"]} sudėtys)', abs(k['tc_say'] - k['tc_got']) < 1.5 and abs(k['bb_say'] - k['bb_got']) < 1.5)
 sp = d['proj_meta'].get('spread')
 if sp: add('30+ FPTS tikimybė', f'vidutiniškai spėta {lt(100 * sp["p30"])} %, iš tikrųjų 30+ surinkta {lt(100 * sp["r30"])} % atvejų, į 80 % ribas pateko {round(100 * sp["in80"])} % ({nn(sp["n"])})', abs(sp['p30'] - sp['r30']) < .015)

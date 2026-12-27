@@ -103,3 +103,10 @@
 - Kapitono plano vertė `cplan.v` taip pat su puse pranašumo.
 - Mainų skaičiuoklė: kito turo skaičiai be daugiklio 1,0561, pataisyta; telefone `data-tcadd`, `data-tcdel`. Laisvieji agentai: `faWorth` vietoj `faRadar`.
 - **Vartotojui netiko (3 idėja): Mano komandos puslapio perrikiavimas pagal svarbą.** Išvada: Mano puslapio skilčių tvarkos nekeisti ir nesiūlyti pagrindinių puslapių perdėliojimo pagal mano nuomonę apie svarbą; tinka klaidų taisymas, tikslesni skaičiai, pasikartojimų sujungimas, trumpesni įvedimai.
+
+## 2026-12-27: „darom visus“ (5 idėjos, X)
+- **Centrai (`tools/pos_test.py`)**: vid. +1,9–2,0 FPTS virš prognozės, bet 6–12 t. daugiklis 1,106, 13–19 t. 1,058 = bendras 1,053. MSE pokytis −0,16 (SE 0,16). ATMESTA. Bendrą 1,053 komandoms jau atstoja SC.
+- **Namų nauda**: šį sezoną namie/išvykoje 1,095 (SE 0,044), 2021–2025 m. ~1,16, geriausias ±0,04, MSE −0,21 (SE 0,26). NEPATVIRTINTA, tests.py tikrina po kiekvieno turo (pradės rodyti „Veikia“, kai pagerėjimas viršys 2 SE; tada taikyti model3 home_factor).
+- **Mainų pasiūlymai (`tools/idea_test.py`)**: 1 už 1 žadėta +0,64, gauta +0,14, pasiteisino 49 % (325); 2 už 2 +1,16, +0,21, 52 % (316). Rodoma `ideaRel`.
+- **Gyvas kapitono patarimas**: `capSteps` (JS = redo.capplan), `capLive`. Raištis tik tarp žaidimo dienų. `python3 tools/cap_live_test.py` tikrina sutapimą ir 4 turo būsenas (0 problemų). Senas pilnas patarėjas (livetips.teams) išjungtas, todėl #turo-patarejas turo metu veda į #komanda-<mano>, kitu metu į #analitika-patikra.
+- **`python3 tools/same.py` prieš kiekvieną publikavimą**: 140 reikšmių (prognozė, sezono tempas, šansai, kortos, kapitono planas) 9 puslapiuose turi sutapti su data.json. Rasta ir pataisyta: streso testas, labTrades ir AI mainų vertinimas be daugiklio 1,0561.
