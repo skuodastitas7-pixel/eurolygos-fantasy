@@ -31,5 +31,8 @@ for k in ('tests', 'cap', 'fa', 'cards', 'ideas', 'lu'): ck('patikimumo lentelė
 ck('minučių perskirstymo testas', (d['proj_meta'].get('known') or {}).get('rounds', [0])[-1], R)
 ck('klubų tempas vienodas', [c for c, k in d['euroleague']['clubs'].items() if k['adv']['poss'] != X['lmeta']['pace'][c]], []); ck('startinio penketo svoriai', sum(len(z) != 6 for v in X['rotation'].values() for z in v), 0)
 ck('istorijos rekordai', H['gl'].get('last'), R); ck('klubų sezonai 0-0 (išskyrus anuliuotus 21/22)', [(y, i) for y, s in H['seasons'].items() for i, t in s['tm'].items() if not t[1] + t[2] and y != '21/22'], [])
+# mainai: skaičius ir kreditai turi sutapti su sandorių sąrašu ir BasketNews likučiu
+for t, v in d['transfer_stats'].items():
+    k = d['credits']['teams'][t]; ck('mainų skaičius ' + t, v['trades'], sum(z['kind'] == 'trade' and not z.get('undo') and t in (z['a'], z['b']) for g in d['transfers'] for z in g['deals'])); ck('kreditų likutis ' + t, k['bal'], d['credits']['start'] - k['fa'] + k['tin'] - k['tout']); ck('mainų kreditai ' + t, v['trade_net'], k['tin'] - k['tout'])
 print('pasenę:', len(bad)); [print('  ', b) for b in bad]
 if e.get('expert') is None and (d.get('expert') or {}).get('round') != R + 1: print('  pastaba: ekspertų patarimai', (d.get('expert') or {}).get('round'))

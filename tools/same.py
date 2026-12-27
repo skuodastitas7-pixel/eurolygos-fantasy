@@ -47,5 +47,22 @@ async def main():
             for k,x,y in zip(('poss','ortg','drtg','net'),v,w if i%7==0 else v):
                 n+=1
                 if abs(num(x)-K[c][k])>.051 or abs(num(y)-K[c][k])>.051:bad+=1;print('NESUTAMPA klubas',c,k,x,y,'laukta',K[c][k])
+        # mainai: skaičius ir kreditai Mainų puslapyje ir Analitikoje; prizų kelio šansas; minutės žaidėjo puslapyje ir agentų lentelėje
+        TR=[x for g in d['transfers'] for x in g['deals'] if x['kind']=='trade' and not x.get('undo')];CR=d['credits']['teams'];sg=lambda v:('+' if v>0 else '−' if v<0 else '')+str(abs(v))
+        TB="t=>{const T=[...document.querySelectorAll('#view table')].find(x=>x.tHead?.textContent.replace(/\\s/g,'').startsWith(t));return T?[...T.tBodies[0].rows].map(r=>[r.querySelector('a[href^=\"#komanda-\"]').getAttribute('href').slice(9),...[...r.cells].slice(1).map(c=>c.textContent.replace(/[\\s\\u00a0]+/g,''))]):[]}"
+        tx=await go('mainai',900);A1={x[0]:x[1:] for x in await pg.evaluate(TB,'KomandaMainaiLaimėti')};n+=1
+        if not re.search(f'Iš viso ?{len(TR)} ?įvykusių',tx):bad+=1;print('NESUTAMPA mainai iš viso, laukta',len(TR))
+        await go('analitika-mainai',1200);A2={x[0]:x[1:] for x in await pg.evaluate(TB,'KomandaMainųBalansas')}
+        for t in T:
+            c=sum(t in(x['a'],x['b']) for x in TR);n+=3
+            if A1.get(t,['']*3)[0]!=str(c) or A2.get(t,[''])[0]!=str(c):bad+=1;print('NESUTAMPA mainų skaičius',t,A1.get(t),A2.get(t),'laukta',c)
+            if A1.get(t,['']*3)[2]!=sg(CR[t]['tin']-CR[t]['tout']):bad+=1;print('NESUTAMPA mainų kreditai',t,A1.get(t),'laukta',sg(CR[t]['tin']-CR[t]['tout']))
+        await go('analitika-sezonas',1200);A3={x[0]:x[1] for x in await pg.evaluate(TB,'KomandaIki3vietos')}
+        for t in T:
+            if 'top3:'+pc(H[t]['top3'][0])[0].replace(' ','') not in A3.get(t,''):bad+=1;print('NESUTAMPA prizų kelias',t,A3.get(t),H[t]['top3'][0])
+        ap={p['id']:p for v in d['rosters'].values() for p in v}|{p['id']:p for p in d['free_agents']};zero=[i for i,p in ap.items() if (p.get('bs') or [0])[0] and any(m==0 for m,v in zip(p['min'],p['pts']) if v is not None)][:6]
+        for i in zero:
+            tx=await go('zaidejas-'+i,500);n+=1;z=[m or 0 for m,v in zip(ap[i]['min'],ap[i]['pts']) if v is not None];w=sum(z)/len(z);g=set(re.findall(r'Minutės ?(\d+,\d)',tx))
+            if len(g)!=1 or abs(num(min(g))-w)>.07:bad+=1;print('NESUTAMPA minutės',i,g,'laukta',w)
         print('palyginta',n,'nesutampa',bad);await b.close();return bad
 sys.exit(asyncio.run(main())>0)

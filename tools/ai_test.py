@@ -2,7 +2,7 @@
 import asyncio,json
 from playwright.async_api import async_playwright
 d=json.load(open('data.json'))
-SRC=open('index.html').read().replace('function capSteps(list){','window.__A=function(n,a){return Promise.resolve(AI_TOOLS.filter(function(t){return t.name===n})[0].execute(a))};\nfunction capSteps(list){',1)
+SRC=open('index.html').read().replace('function capSteps(list){','window.__A=function(n,a){return Promise.resolve(AI_TOOLS.filter(function(t){return t.name===n})[0].execute(a))};window.__A=(function(f){return function(n,a){try{return f(n,a)}catch(e){return Promise.reject(e)}}})(window.__A);\nfunction capSteps(list){',1)
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)[:200]))
@@ -14,5 +14,16 @@ async def main():
         print(json.dumps({k:o[k] for k in o if k!='roster'},ensure_ascii=False)[:2600])
         r=d['rosters'];x=await pg.evaluate("a=>window.__A('trade_eval',a)",dict(team_a='titas',team_b='vakaris',a_gives=[next(p['full'] for p in r['titas'] if p['pos']=='G')],a_gets=[next(p['full'] for p in r['vakaris'] if p['pos']=='G')]))
         print(x);bad+=abs(x['a']['next_before']-d['advice']['titas']['next'])>.11
-        x=await pg.evaluate("a=>window.__A('site_insights',a)",dict(topic='patterns'));print(len(x['tested']),x['no_effect']);print('problemų',bad+len(er),er);await b.close()
+        x=await pg.evaluate("a=>window.__A('site_insights',a)",dict(topic='patterns'));print(len(x['tested']),x['no_effect'])
+        # istorijos sezonas: visi rašymo būdai, neatpažintas grąžina klaidą su sąrašu
+        T=lambda n,a:pg.evaluate("([n,a])=>window.__A(n,a).catch(e=>({ERR:e.message}))",[n,a])
+        for s,w in{'22/23':'22/23','2022/23':'22/23','2022-23':'22/23','2022–2023':'22/23','2022/2023':'22/23','2022-2023 m. sezonas':'22/23','2223':'22/23','2023':'22/23','2000':'00/01','':'26/27','2022/24':None,'1995/96':None,'praeitas':None,'2050':None}.items():
+            o=await T('el_history',dict(kind='season',query=s));ok=(o.get('season')==w and (s not in('2023','2000') or o.get('note'))) if w else ('ERR' in o and '22/23' in o['ERR']);bad+=not ok
+            if not ok or s=='2023':print('sezonas',repr(s),o.get('season'),o.get('note'),o.get('ERR','')[:80])
+        o=await T('el_history',dict(kind='top_games'));bad+=not all(len(g['season'])==5 and g['season'][2]=='/' for g in o) or o[0]['season']!='23/24';print(o[0])
+        # aprašymuose pažadėti laukai tikrai grąžinami
+        o=await T('euroleague_standings',{});bad+=not(len(o['columns'])==len(o['table'][0]) and any(abs(r[5])>1 for r in o['table']));print(o['columns'],o['table'][0])
+        o=await T('site_insights',dict(topic='luck'));bad+=not all(isinstance(z['fpts_over_projection'],(int,float)) for z in o['teams']);print(o['teams'][0])
+        o=await T('player_detail',dict(player=d['rosters']['titas'][0]['id']));bad+=len(o['proj_by_round'])!=38-d['rounds_played'];o=await T('club_detail',dict(club='ŽAL'));bad+=not(o['fpts_allowed_per_game'] or {}).get('G');print(o['fpts_allowed_per_game'])
+        print('problemų',bad+len(er),er);await b.close()
 asyncio.run(main())
