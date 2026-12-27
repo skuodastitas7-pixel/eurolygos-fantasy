@@ -220,7 +220,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                     pn = inj_later(ie, 0, NR); mp = None; chronic = False
                 else:
                     chronic = chronic and ('trenerio sprendimas' in lt or not ever)
-                    if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.6
+                    if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.7   # žaidė praėjusį turą, būsena neaiški: 16-19 t. žaidė 14 iš 19
                     else: pn = min(0.25, mp) if mp is not None else 0.25
             if ie.get('kind') == 'season': pn = 0.0
             if isinstance(ie.get('back'), int) and ie['back'] <= NR: pn = 0.93

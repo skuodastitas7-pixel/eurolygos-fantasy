@@ -78,11 +78,12 @@ for x in H:
     q = [(q[i] if i < len(q) else 0) * (1 - z) + (q[i - 1] * z if i else 0) for i in range(len(q) + 1)]
 pv = sum(q[:hit + 1]); add('Turo favorito šansai', f'favoritas laimėjo {hit} iš {len(H)} turų, pagal koeficientus laukta {lt(ex)}. Tiek ar mažiau pasitaiko {round(100 * pv)} % atvejų, ' + ('todėl tai gali būti atsitiktinumas' if pv >= .05 else 'šansai per dideli'), pv >= .05)
 import subprocess
-for x in ('cap', 'fa', 'card', 'idea'):   # vienas patarimas prieš planą, laisvųjų agentų patarimai
+for x in ('cap', 'fa', 'card', 'idea', 'lu'):   # vienas patarimas prieš planą, laisvųjų agentų patarimai
     z = subprocess.run([sys.executable, 'tools/%s_test.py' % x, 'w'], capture_output=True, text=True); print(z.stdout.strip().split('\n')[-1] or z.stderr[-300:])
-pm = json.load(open(F))['proj_meta']; d['proj_meta'].update(cap=pm['cap'], fa=pm['fa'], cards=pm['cards'], ideas=pm['ideas']); c, f = pm['cap'], pm['fa']
+pm = json.load(open(F))['proj_meta']; d['proj_meta'].update(cap=pm['cap'], fa=pm['fa'], cards=pm['cards'], ideas=pm['ideas'], lu=pm['lu']); c, f = pm['cap'], pm['fa']
 add('Kapitono planas per kelias dienas', f'raištį pirmiausia davus anksčiau žaidžiančiam ir prireikus perkėlus, kapitonas surenka vid. {lt(c["plan"])} FPTS, neperkeliant {lt(c["one"])}, dalyvių pasirinkti kapitonai {lt(c["own"])} ({c["n"]} sudėtys)', c['plan'] > c['one'])
 add('Laisvųjų agentų patarimai', f'patarta gauti +{lt(f["say"])} FPTS per turą, iš tikrųjų gauta {"+" if f["got"] >= 0 else ""}{lt(f["got"])}, pasiteisino {round(100 * f["ok"])} % patarimų ({f["n"]})', f['got'] > 0 and f['ok'] > .5)
+lz = pm['lu']; add('Patariama sudėtis', f'su kapitono planu būtų surinkusi vid. {lt(lz["adv"])} FPTS, dalyvių sudėtys surinko {lt(lz["own"])} ({lz["n"]} sudėtys)', lz['adv'] > lz['own'])
 i1, i2 = pm['ideas']['1'], pm['ideas']['2']; add('Mainų pasiūlymai', f'1 už 1: žadėta +{lt(i1["say"])}, gauta {sg(i1["got"])} FPTS per turą, pasiteisino {round(100 * i1["ok"])} % ({i1["n"]}), 2 už 2: žadėta +{lt(i2["say"])}, gauta {sg(i2["got"])}, pasiteisino {round(100 * i2["ok"])} % ({i2["n"]})', i1['ok'] >= .57 and i1['got'] > .3)
 # pozicijos ir namų pataisa: taikyti tik jei kvadratinė paklaida sumažėja bent 2 SE, palyginti su bendru daugikliu
 sq = lambda f: [S.mean((z['y'] - f(z)) ** 2 - (z['y'] - z['x'] * 1.053) ** 2 for z in D if z['r'] == r) for r in range(R0, R + 1)]; hm = lambda z: G[(z['p']['club'], z['r'])][1]

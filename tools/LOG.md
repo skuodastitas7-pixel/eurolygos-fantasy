@@ -110,3 +110,10 @@
 - **Mainų pasiūlymai (`tools/idea_test.py`)**: 1 už 1 žadėta +0,64, gauta +0,14, pasiteisino 49 % (325); 2 už 2 +1,16, +0,21, 52 % (316). Rodoma `ideaRel`.
 - **Gyvas kapitono patarimas**: `capSteps` (JS = redo.capplan), `capLive`. Raištis tik tarp žaidimo dienų. `python3 tools/cap_live_test.py` tikrina sutapimą ir 4 turo būsenas (0 problemų). Senas pilnas patarėjas (livetips.teams) išjungtas, todėl #turo-patarejas turo metu veda į #komanda-<mano>, kitu metu į #analitika-patikra.
 - **`python3 tools/same.py` prieš kiekvieną publikavimą**: 140 reikšmių (prognozė, sezono tempas, šansai, kortos, kapitono planas) 9 puslapiuose turi sutapti su data.json. Rasta ir pataisyta: streso testas, labTrades ir AI mainų vertinimas be daugiklio 1,0561.
+
+## 2026-12-27: „darom visus“ (5 idėjos, XI)
+- **Sudėtis (`tools/lu_test.py`, 140 sudėčių, 6–19 t.)**: rikiavimas pagal sezono vidurkį −0,38 (SE 0,94), formą 5 −1,53, minutes −3,68, mišinius iki +0,27 (SE 0,73): nė vienas aiškiai negerina, formulė palikta. Su kapitono planu 149,5, dalyviai 150,3 (skirtumas −0,8, SE 1,9). Rodoma `luRel`.
+- **Dvikovų šansai**: istorinė linija favoritui davė 58 %, laimėjo 63 %, bet su dabartiniu modeliu 60,2 % ir 59,3 %: kalta buvo senesnių prognozių versija. NEKEISTA.
+- **Traumų būsenos (`tools/injh_test.py`, git istorija prieš 16–19 t.)**: neaišku ir žaidė praėjusį turą 14 iš 19 (0,6 → 0,7), abejotinas nežaidęs 22 % iš 36, tikėtina 14 iš 16, nežais 6 % iš 190, ne sąraše ir žaidę praėjusį 93 % iš 904 (vartotojo taisyklė: rodome 100 %).
+- **AI**: fantasy_team grąžina captain_plan, cards, reliability; pataisyta kortų taisyklė (du kartus per sezoną, ne vieną). `python3 tools/ai_test.py` tikrina sutapimą su data.json. Paties AI atsakymų iš čia išbandyti negalima.
+- Mainų pasiūlymai tik skaičiuoklėje, `labTrades` variklis pašalintas.
