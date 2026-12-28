@@ -52,7 +52,7 @@ try:
         if hit != (n != 'nieko'): miss.append(n)
     json.dump(d0, open(W + '/data.json', 'w'), ensure_ascii=False)
     def h1(H): r = next(r for r in H['seasons']['04/05']['rows'] if r[2] > 9); r[2] -= 1
-    def h2(H): k = next(iter(H['gl']['same'])); b = H['gl']['same'].pop(k); H['players'][k] = list(H['players'][b])
+    def h2(H): k = next(k for k, b in H['gl']['same'].items() if H['players'][b][5]); b = H['gl']['same'].pop(k); H['players'][k] = list(H['players'][b])
     for n, F1, f in (('nėra paskutinio turo apžvalgos', 'reviews.json', lambda v: v.pop(0)), ('istorijos lentelėje trūksta rungtynių', 'hist.json', h1), ('istorijoje žaidėjas dviem įrašais', 'hist.json', h2),
                      ('istorijos MVP', 'data-x.json', lambda x: x['elhist']['seasons'][0].update(mvp=1))):
         q = json.load(open(f'{ROOT}/{F1}')); f(q); os.remove(f'{W}/{F1}'); json.dump(q, open(f'{W}/{F1}', 'w'), ensure_ascii=False)

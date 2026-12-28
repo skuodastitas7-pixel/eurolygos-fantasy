@@ -7,6 +7,8 @@ d, x, H, G = J('data.json'), J('data-x.json'), J('hist.json'), J('hist/g/2026.js
 LV = bool(d.get('live')); done = lambda g: g[5] is not None and (g[1] <= R or not LV)   # turo metu R+1 rezultatai jau yra, o statistika dar iki R
 def ck(n, v, want):
     if v != want: bad.append((n, v, want))
+NX = [g for g in e['games'] if g[1] == R + 1]
+if LV and NX: ck(f'{R + 1} turas baigtas, paleisk fin.py', all(g[5] is not None for g in NX), False)
 ck('box_games', X['box_games'], 10 * R); ck('PIR turai', len(X['pir']['rounds']), R); ck('refs', x['refs']['games_n'], 10 * R); ck('onoff', x['onoff']['games'], 10 * R); ck('hist/g', len(G['g']), 10 * R)
 ck('elhist g', x['elhist']['seasons'][-1]['g'], R); ck('hist 26/27 g', H['seasons']['26/27']['g'], R); ck('adv', d['adv_meta']['through'], R); ck('next_round', e['next_round'], R + 1); ck('linijos', len(X['lines']), sum(g[1] == R + 1 for g in e['games']))
 ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('klubų lažybų poros', sorted(X['sim'].get('pairs') or {}), sorted(b['ca'] + '>' + b['cb'] for b in d.get('bets_open') or [] if b.get('kind') == 'el')); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)

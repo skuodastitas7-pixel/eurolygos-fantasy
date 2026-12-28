@@ -409,6 +409,7 @@ def history(db, d, raw, H, E, H26):
         s = sid.get(L[-1]['key'])
         if not s or str(s) not in H['players']:   # dar be Sofascore profilio: raktas kaip rungtynių žurnale (el_hist.keys)
             c = L[-1]['key']; q = H26['pl'].setdefault(c, [el_name(L[-1]['nm']), '']); q[1] = q[1] or str(s or ''); k = q[1] or el_hist.ALIAS.get('e' + c, 'e' + c); H['players'].setdefault(k, [el_name(L[-1]['nm']), L[-1]['pos'] or '', '', '', None, None, [], None]); s = int(k) if k.isdigit() else k
+        p = db.P.get(i); L = [dict(z, f=p['pts'][z['r'] - 1]) if p and len(p['pts']) >= z['r'] and p['pts'][z['r'] - 1] is not None else z for z in L]   # FPTS kaip BasketNews ir rungtynių žurnale
         rows.append(el_hist.season_row(s, tmid[L[-1]['club']], L, rnd(st.mean(rat[s]), 2) if rat.get(s) else None))
     q = el_hist.rank(rows, R)
     S['rows'] = rows; S['g'] = R; S['tm'] = {str(tmid[c]): [H['teams'][str(tmid[c])][0], k['w'], k['l'], k['pf'], k['pa']] for c, k in e['clubs'].items()}
