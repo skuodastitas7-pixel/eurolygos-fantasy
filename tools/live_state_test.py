@@ -1,10 +1,12 @@
 """Ar turo metu visi puslapiai rodo tą pačią turo prognozę ir šansus. Trys imituotos būsenos: prieš turą, po pirmos dienos, po visų rungtynių.
+Taip pat ar nemaišomi baigti turai su vykstančiu: klubų FPTS, galios reitingas, Eurolygos lentelės prognozė, tvarkaraštis, klubų forma.
 data.json nekeičiamas (būsenos tik atmintyje). Reikia 8765 serverio.
   python3 tools/live_state_test.py            (visos būsenos, ~90 s)
-  python3 tools/live_state_test.py diena      (viena: pries, diena, pabaiga)"""
+  python3 tools/live_state_test.py diena      (viena: pries, diena, pabaiga)
+  ... --html SENAS.html                       (kita index.html versija)"""
 import asyncio,copy,datetime,json,math,os,random,re,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import live
-from el_live import el_update
+import el_stats
 from playwright.async_api import async_playwright
 fin=json.load(open('data.json'));NR=fin['rounds_played']+1;H0=fin['odds']['history'][-1]['teams'];TM={m['id']:m for m in fin['managers']}
 G=sorted([g for g in fin['euroleague']['games'] if g[1]==NR],key=lambda g:g[2]);iso=lambda t:datetime.datetime.fromtimestamp(t,datetime.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -18,16 +20,32 @@ def state(k,seed=5):
         for p in ros:
             v=pts[p['id']] if p['club'] in cl else None;s+=(v or 0)*live.mult(S[p['id']],False);L.append(dict(cardIdentifier=live.CI[S[p['id']]],captain=S[p['id']]=='C',player=dict(sp(p['full']),fantasy_pts=v)))
         lu[t]={'players':L};ft=dict(id=t,title=TM[t]['team'],wildcards=[]);b=d['totals'][str(NR-1)][t];prev.append(dict(pointsTotal=b,fantasyTeam=ft));cur.append(dict(pointsTotal=b+s if k else 0,fantasyTeam=ft))
-    pl=[dict(sp(p['full']),f=pts[p['id']],a=p['avg']) for p in P if p['club'] in cl]
+    pl=[dict(sp(p['full']),f=pts[p['id']],a=((p['total'] or 0)+pts[p['id']])/((p['gp'] or 0)+1)) for p in P if p['club'] in cl and pts[p['id']] is not None]   # vidurkis jau su šiuo turu, kaip BasketNews
     games=[dict(home=g[3],away=g[4],at=iso(g[2]),done=i<k,hs=res[i][0] if i<k else None,**{'as':res[i][1] if i<k else None}) for i,g in enumerate(G)]
-    live.build(d,dict(round=NR,read='testas',sc=dict(prev=prev,cur=cur),lu=lu,pl=pl,games=games));el_update(d,{(g['home'],g['away']):(g['hs'],g['as']) for g in games if g['done']},NR);return d
+    live.run(d,dict(round=NR,read='testas',sc=dict(prev=prev,cur=cur),lu=lu,pl=pl,games=games));return d
 n1=sum(g[2]<G[0][2]+18*3600 for g in G);ST={'pries':(None,None),'diena':(n1,G[0][2]+16*3600),'pabaiga':(len(G),G[-1][2]+9000)}
 f1=lambda v:f'{math.floor(abs(v)*10+.5+1e-9)/10:.1f}'.replace('.',',');pc=lambda v:'<1 %' if 0<v<.005 else f'{math.floor(v*100+.5)} %'
 TXT="(()=>{const w=document.createTreeWalker(document.getElementById('view'),4);let n,q=[];while(n=w.nextNode()){const x=n.textContent.replace(/[\\s\\u00a0]+/g,' ').trim();if(x)q.push(x)}return q.join('|')})()"
 # puslapiai, kur sena linija rodoma tyčia (šalia parašyta „prieš turą“)
-OLD={'koeficientai'}
+OLD={'koeficientai','galios-reitingas'}
 finds=lambda t,v:re.finditer(r'(?<![\d,])'+re.escape(v)+r'(?!\d|,\d)',t)
 def has(t,v):return re.search(r'(?<![\d,])'+re.escape(v)+r'(?!\d|,\d)',t)
+HT=sys.argv[sys.argv.index('--html')+1] if '--html' in sys.argv else None
+low=lambda c:c.lower().replace('ž','z')
+def clubf():
+    """klubo žaidėjų ir varžovų FPTS per rungtynes iš baigtų turų, nepriklausomai nuo svetainės kodo"""
+    P=[p for r in fin['rosters'].values() for p in r]+fin['free_agents'];A={};B={};n={};at=lambda p,r:(p.get('cl') or {}).get(str(r)) or p['club']
+    S={}
+    for p in P:
+        for i,v in enumerate(p['pts']):
+            if v is not None:S[at(p,i+1),i+1]=S.get((at(p,i+1),i+1),0)+v
+    for g in fin['euroleague']['games']:
+        if g[1]<NR and g[5] is not None:
+            for c,o in((g[3],g[4]),(g[4],g[3])):A[c]=A.get(c,0)+S.get((c,g[1]),0);B[c]=B.get(c,0)+S.get((o,g[1]),0);n[c]=n.get(c,0)+1
+    return {c:(A[c]/n[c],B[c]/n[c]) for c in A}
+def power():
+    """galios reitingas: 60 % paskutinių 3 turų, 25 % sezono, 15 % prognozės prieš turą"""
+    S={t:[r['scores'][t] for r in fin['rounds']] for t in H0};return sorted(H0,key=lambda t:-(.6*sum(S[t][-3:])/3+.25*sum(S[t])/len(S[t])+.15*H0[t]['exp']))
 async def main(which):
     bad=0;n=0;RT=[r for r in json.load(open('tools/routes.json')) if not r.startswith(('elp-','eurolyga-istorija','apzvalg','elg-','zaidejas-'))]+['prizai',f'eurolyga-turas-{NR}','komanda-martynas','komanda-emilis']
     async with async_playwright() as p:
@@ -38,7 +56,10 @@ async def main(which):
             if now:await pg.add_init_script(f"(()=>{{const D=Date,o={now*1000}-D.now();window.Date=class extends D{{constructor(...a){{a.length?super(...a):super(D.now()+o)}}static now(){{return D.now()+o}}}}}})()")
             await pg.add_init_script("localStorage.setItem('ef-me','titas')")
             async def h(rt,req):await rt.fulfill(body=dj,content_type='application/json')
-            await pg.route('**/data.json*',h);await pg.route('**/accounts.google.com/**',lambda r:r.abort());await pg.goto('http://localhost:8765/index.html',wait_until='domcontentloaded');await pg.wait_for_function("document.getElementById('view').innerText.length>500",timeout=40000);await pg.wait_for_timeout(1200)
+            await pg.route('**/data.json*',h)
+            async def hh(rt,req):await rt.fulfill(body=open(HT).read(),content_type='text/html; charset=utf-8')
+            if HT:await pg.route('**/index.html*',hh)
+            await pg.route('**/accounts.google.com/**',lambda r:r.abort());await pg.goto('http://localhost:8765/index.html',wait_until='domcontentloaded');await pg.wait_for_function("document.getElementById('view').innerText.length>500",timeout=40000);await pg.wait_for_timeout(1200)
             async def go(r,w=350):
                 await pg.evaluate("r=>{location.hash=r}",r);await pg.wait_for_timeout(w);return await pg.evaluate(TXT)
             def ck(ok,*a):
@@ -78,6 +99,26 @@ async def main(which):
                 for i,c in rows:ck(i in PL and sl(opp[PL[i]['club']])==c,r,i,'varžovas',c,'turo varžovas',opp[PL[i]['club']])
             cap=await pg.evaluate("()=>{location.hash='mano';return new Promise(z=>setTimeout(()=>{const s=[...document.querySelectorAll('#view h3.sect')].find(x=>/Kapitono pagalbininkas/.test(x.textContent));z(s?[...s.closest('section').querySelectorAll('table a[href^=\"#zaidejas-\"]')].map(a=>a.getAttribute('href').slice(10)):[])},900))}")
             for i in cap:ck(PL[i]['club'] not in lk,'kapitono kandidatas jau žaidęs',i)
+            # klubų FPTS: žaidėjų taškai yra tik iš baigtų turų, todėl ir rungtynės tik iš jų
+            for c,(fa,fb) in clubf().items():
+                await go('klubas-'+low(c),130);v=await pg.evaluate("[...document.querySelectorAll('#view dl.strip.an div')].filter(x=>/^(Klubo žaidėjai|Leidžia varžovams)/.test(x.textContent)).map(x=>x.querySelector('dd').firstChild.textContent.trim())")
+                ck(v==[f1(fa),f1(fb)],'klubo FPTS',c,v,(f1(fa),f1(fb)))
+            # galios reitingas turo metu nesikeičia, pradžios puslapyje tas pats
+            await go('galios-reitingas',500);PW=power();v=await pg.evaluate("[...document.querySelectorAll('.pwjump a')].map(a=>a.getAttribute('href').split('~pw-')[1])");ck(v==PW,'galios reitingas',v,PW)
+            t=await go('galios-reitingas',300);[ck(('Kito turo prognozė|' if k is None else f'Prognozė prieš {NR} turą|')+PRE[u] in t,'galios reitingo prognozė',u,PRE[u]) for u in H0]
+            await go('lentele',600);v=await pg.evaluate("(()=>{const s=[...document.querySelectorAll('#view h3.sect')].find(x=>x.textContent.startsWith('Galios reitingas'));return s?[...s.parentElement.querySelectorAll('.data p a[href^=\"#komanda-\"]')].map(a=>a.getAttribute('href').slice(9)).slice(0,3):[]})()");ck(v==PW[:3],'galios reitingas pradžioje',v,PW[:3])
+            # Eurolygos lentelės prognozė iš tų pačių rezultatų kaip lentelė
+            e=d['euroleague'];o={tuple(z[:3]) for z in d['x5']['otg']};w=el_stats.sim(d,{g[0] for g in e['games'] if (g[1],g[3],g[4]) in o})[0];q=d['x5']['sim'];ck(q==w,'Eurolygos lentelės prognozė pasenusi','liko',q['left'],w['left'],[(c,q['clubs'][c]['top6'],w['clubs'][c]['top6']) for c in q['clubs'] if abs(q['clubs'][c]['top6']-w['clubs'][c]['top6'])>.05][:5])
+            ck(set(q.get('pairs') or {})=={x['ca']+'>'+x['cb'] for x in d.get('bets_open') or [] if x.get('kind')=='el'},'klubų lažybų poros',q.get('pairs'));ck(d['x5']['lines']==fin['x5']['lines'],'linijos prieš turą pakeistos')
+            # tvarkaraščio stulpelis = turas, vidurkiai iš tų pačių langelių
+            await go('eurolyga-tvarkarastis',500);v=await pg.evaluate("(()=>{const r=[...document.querySelectorAll('.schr')],n=x=>+(x||'').replace('−','-').replace(',','.').replace(/[^-\\d.]/g,'');return [[...r[0].children].slice(1,-2).map(x=>parseInt(x.textContent)),r.slice(1).map(x=>[x.querySelector('.schnm a').getAttribute('href').slice(8),[...x.children].slice(1,-2).map(y=>y.querySelector('.ox b')?.textContent),[...x.querySelectorAll('.ox em')].map(y=>n(y.textContent)),[...x.querySelectorAll('.sche .eff')].map(y=>n(y.textContent))])]})()")
+            rr0=min(g[1] for g in e['games'] if g[5] is None);op={(c,g[1]):x for g in e['games'] for c,x in((g[3],g[4]),(g[4],g[3]))};ck(v[0]==list(range(rr0,rr0+5)),'tvarkaraščio turai',v[0]);cs={low(c):c for c in e['clubs']}
+            for c,ob,ef,m in v[1]:ck(ob==[op[cs[c],r] for r in v[0]] and abs(sum(ef[:3])/3-m[0])<.11 and abs(sum(ef)/len(ef)-m[1])<.11,'tvarkaraštis',c,ob,ef,m)
+            # klubo „artimiausi turai“ ir jų vidurkis be jau sužaisto turo
+            for c,k in e['clubs'].items():
+                left=sorted((g for g in e['games'] if c in g[3:5] and g[5] is None),key=lambda g:g[1])[:5];ck([x[0] for x in k['next']]==[g[1] for g in left] and abs(k['ease3']-(sum(x[3] for x in k['next'][:3])/3-1))<2e-4,'artimiausi turai',c,k['next'],k['ease3'])
+                z=d['x5']['clubs'][c];ck(z['after_win'][1]+z['after_loss'][1]==k['m']-1 and sum(x>0 for x in z['margin'])==k['w'],'klubo pergalės ir po pergalės / pralaimėjimo',c,z['after_win'],z['after_loss'],k['w'],k['m'])
+            await go('eurolyga-klubai',700);v=await pg.evaluate("[...document.querySelectorAll('#view table.fhm tbody tr')].map(r=>[[...r.querySelectorAll('.fh.w')].length+'–'+[...r.querySelectorAll('.fh.l')].length,r.cells[r.cells.length-1].textContent])");ck(len(v)==20,'formos žemėlapis',len(v));[ck(x==y,'formos žemėlapis',x,y) for x,y in v]
             print(nm,'patikrinta',n,'nesutampa',bad-nb,'klaidos',er[:3]);bad+=len(er);await pg.close()
         print('iš viso nesutampa',bad);await b.close();return bad
-if __name__=='__main__':sys.exit(asyncio.run(main(sys.argv[1:] or list(ST)))>0)
+if __name__=='__main__':sys.exit(asyncio.run(main([a for a in sys.argv[1:] if a in ST] or list(ST)))>0)

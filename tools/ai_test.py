@@ -1,8 +1,8 @@
-"""AI asistento įrankių išvestis turi sutapti su svetainės patarimais. Reikia 8765 serverio."""
-import asyncio,json,sys
+"""AI asistento įrankių išvestis turi sutapti su svetainės patarimais. Reikia 8765 serverio. --html SENAS.html tikrina kitą index.html."""
+import asyncio,json,math,sys
 from playwright.async_api import async_playwright
 d=json.load(open('data.json'))
-SRC=open('index.html').read().replace('function capSteps(list){','window.__A=function(n,a){return Promise.resolve(AI_TOOLS.filter(function(t){return t.name===n})[0].execute(a))};window.__A=(function(f){return function(n,a){try{return f(n,a)}catch(e){return Promise.reject(e)}}})(window.__A);\nfunction capSteps(list){',1)
+SRC=open(sys.argv[sys.argv.index('--html')+1] if '--html' in sys.argv else 'index.html').read().replace('function capSteps(list){','window.__A=function(n,a){return Promise.resolve(AI_TOOLS.filter(function(t){return t.name===n})[0].execute(a))};window.__A=(function(f){return function(n,a){try{return f(n,a)}catch(e){return Promise.reject(e)}}})(window.__A);\nwindow.__R=function(){return aiRules()};\nfunction capSteps(list){',1)
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)[:200]))
@@ -29,5 +29,28 @@ async def main():
         for z in o['teams']:bad+=abs(z['fpts_over_projection']-sum(d['rounds'][r-1]['scores'][nm[z['team']]]-G(nm[z['team']],r)-HB[r][nm[z['team']]]['exp'] for r in HB))>.11
         o=await T('site_insights',dict(topic='coach'));w=sum(z['trades_net'] for z in o['season']);bad+=abs(w)>.6;print('mainų balansų suma',round(w,2));mx=max(z['lineup_pct'] for z in o['last_round']);print('turo maksimumas',mx)
         o=await T('player_detail',dict(player=d['rosters']['titas'][0]['id']));bad+=len(o['proj_by_round'])!=38-d['rounds_played'];o=await T('club_detail',dict(club='ŽAL'));bad+=not(o['fpts_allowed_per_game'] or {}).get('G');print(o['fpts_allowed_per_game'])
+        # neatpažintas klubas, savininkas ar keliems tinkanti pavardė: klaida su galimais, o ne visas sąrašas
+        P=[p for r in d['rosters'].values() for p in r]+d['free_agents'];cn=lambda c:sum(p['club']==c for p in P)
+        def ck(ok,*a):
+            nonlocal bad
+            if not ok:bad+=1;print('  AI',*a)
+        for q,c in {'Barcelona':'BAR','Barselona':'BAR','Žalgirio':'ŽAL','Paryžius':'PBB','Makabi':'MTA','Olimpiakas':'OLY','Milanas':'EA7','Real':'RMB','VIRT':'VIRT'}.items():
+            o=await T('search_players',dict(club=q));ck(o.get('count')==cn(c),'search_players klubas',q,o.get('count'),cn(c));o=await T('injuries',dict(club=q));ck(all(z['club']==c for z in o.get('list',[1])),'injuries',q);o=await T('club_detail',dict(club=q));ck(o.get('code')==c,'club_detail',q,o.get('code') or o.get('ERR'))
+        for n,a,w in (('search_players',dict(club='Monaco'),'ŽAL Žalgiris'),('search_players',dict(club='Belgradas'),'PAR'),('injuries',dict(club='Tel Aviv'),'HTA'),('club_detail',dict(club='xyz'),'ŽAL'),('search_players',dict(owner='Tomas'),'titas'),('fantasy_team',dict(team='Tomas'),'titas'),('el_history',dict(kind='team',query='xyz'),'Žalgiris'),
+                      ('player_detail',dict(player='Jones'),'Carlik Jones (PAR'),('player_detail',dict(player=''),'nerastas'),('player_detail',dict(player='Doncic'),'nerastas')):
+            o=await T(n,a);ck(w in (o.get('ERR','') if isinstance(o,dict) else ''),n,a,'turi būti klaida su sąrašu:',str(o)[:160])
+        o=await T('search_players',dict(owner='Tito'));ck(o.get('count')==len(d['rosters']['titas']),'savininkas Tito',o.get('count'));o=await T('search_players',dict(owner='laisvasis agentas'));ck(o.get('count')==len(d['free_agents']),'laisvieji agentai',o.get('count'))
+        o=await T('el_history',dict(kind='team',query='Žalgirio'));ck(isinstance(o,list) and len(o)>20 and {z['team'] for z in o}=={'Žalgiris'},'istorija Žalgirio',str(o)[:120])
+        for q,i in {'Lo':'maodo-lo','Vezenkovas':'aleksandr-vezenkov','RJ Cole':'r-j-cole','Bryant':'elijah-bryant','Hayes-Davis':'nigel-hayes-davis'}.items():
+            o=await T('player_detail',dict(player=q));ck((o.get('summary') or {}).get('id')==i,'pavardė',q,o.get('ERR') or o['summary']['id'])
+        for p in P:   # visas vardas ir id visada randa tą patį žaidėją
+            if (await T('player_detail',dict(player=p['full']))).get('summary',{}).get('id')!=p['id']:ck(False,'visas vardas',p['full'])
+        # mainai: tikri savininkai ir patikimumas kaip svetainėje
+        rs=d['rosters'];a1,a2=rs['titas'][:2];b1,b2=rs['martynas'][:2];fa=d['free_agents'][0];E=lambda **k:T('trade_eval',dict(team_a='titas',**k));I=d['proj_meta']['ideas'];pr=lambda z:f"{math.floor(z['ok']*100+.5)} %"
+        for a,w in ((dict(a_gives=[b1['id']],a_gets=[a1['id']],team_b='martynas'),'martynas'),(dict(a_gives=[a1['id']],a_gets=[b1['id']]),'martynas'),(dict(a_gives=[a1['id']],a_gets=[b1['id']],team_b='vakaris'),'martynas'),(dict(a_gives=[a1['id']],a_gets=[fa['id']],team_b='martynas'),'laisvasis agentas'),(dict(a_gives=[fa['id']],a_gets=[b1['id']],team_b='martynas'),'laisvasis agentas'),(dict(a_gives=[a1['id']],a_gets=[b1['id']],team_b='Tomas'),'nerasta'),(dict(a_gives=[a1['id']],a_gets=[]),'bent po vieną')):
+            o=await E(**a);ck(w in o.get('ERR',''),'trade_eval turi būti klaida',a,str(o)[:140])
+        for a,w in ((dict(a_gives=[a1['id']],a_gets=[b1['id']],team_b='martynas'),pr(I['1'])),(dict(a_gives=[a1['id'],a2['id']],a_gets=[b1['id'],b2['id']],team_b='martynas'),pr(I['2'])),(dict(a_gives=[a1['id']],a_gets=[fa['id']]),pr(d['proj_meta']['fa']))):
+            o=await E(**a);ck(w in o.get('reliability','') and '90 %' not in o['reliability'],'patikimumas',w,o.get('reliability') or o.get('ERR'));ck(bool(o.get('b'))==('team_b' in a),'antra pusė',a)
+        R=await pg.evaluate('window.__R()');ck('viena korta' in R and '0 min' in R and 'Triple Captain' in R and not __import__('re').search('kiek siūlyti|kreditų patarėj',R,2),'sisteminis tekstas',R[:200])
         print('problemų',bad+len(er),er);await b.close();return bad+len(er)
 sys.exit(asyncio.run(main())>0)

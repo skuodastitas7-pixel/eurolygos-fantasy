@@ -21,7 +21,7 @@ async def main():
     bad=0;n=0
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1280,'height':900});
-        SRC=open(OPT.get('--html','index.html')).read();HK='function roundGrades(r){';assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={rg:roundGrades,sec:roundGradeSection,coach:coachData,on:onCourt,all:allPlayers,an:analysis};\n'+HK)   # svetainės funkcijos patikroms be puslapio
+        SRC=open(OPT.get('--html','index.html')).read();HK='function roundGrades(r){';assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={rg:roundGrades,sec:roundGradeSection,coach:coachData,on:onCourt,all:allPlayers,an:analysis,vc:valueCurve,pi:p=>PIDX[p]};\n'+HK)   # svetainės funkcijos patikroms be puslapio
         await pg.route('**/index.html*',lambda r,q:r.fulfill(body=SRC,content_type='text/html; charset=utf-8'))
         if '--data' in OPT:await pg.route('**/data.json*',lambda r,q,b=open(OPT['--data']).read():r.fulfill(body=b,content_type='application/json'))
         await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(4000)
@@ -157,5 +157,16 @@ async def main():
             for i,z in L:
                 if i in rz and 'gali nežaisti' not in z:await eq('kapitono rizika '+i,(' svyruoja' in z and 'vidutiniškai' not in z,'stabilus' in z),(rz[i]=='rizikingas',rz[i]=='saugus'))
         tx=await go('agentai',700);await eq('be patarimo, kiek siūlyti','Siūlyti' in tx or 'Kreditų patarėjas' in tx,False)
+        # laikraščio rinka: naujausi mainai (prieš paskutinį turą ir po jo), kaip veiklos puslapyje
+        nt=[x for g in sorted((g for g in d['transfers'] if g['round']>=R),key=lambda g:g['round']) for x in g['deals'] if not x.get('undo')];tr=[x for x in nt if x['kind']=='trade'][-3:];fn={m['id']:m['name'].split()[0] for m in d['managers']};tx=await go('laikrastis',700)
+        await eq('laikraščio mainai',[f"{fn[x['a']]} ir {fn[x['b']]} ({', '.join(x['a_gives'])} už {', '.join(x['b_gives'])})" in tx for x in tr],[True]*len(tr));await eq('laikraščio laisvieji agentai',f"Laisvųjų agentų ėjimų: {sum(x['kind']!='trade' for x in nt)}." in tx,True)
+        # seniai nežaidusiam (0 min. = nežaidė) dabartinės formos nėra
+        def lastp(p):return next((r for r in range(R,0,-1) if p['pts'][r-1] is not None and (p.get('min') or [None]*R)[r-1]!=0),0)
+        for p in al:
+            if sum(v is not None for v in p['pts'])<5:continue
+            l=lastp(p);v=await pg.evaluate("i=>window.__G.vc(window.__G.pi(i))",p['id']);await eq('forma '+p['id'],(f'Paskutinį kartą žaidė {l} ture' in v,'Dabar žaidžia' in v and R-l>=2),(R-l>=2,False))
+        # paaiškinimai, kurie buvo netikri
+        tx=await go('eurolyga-prognoze',600);await eq('lygiųjų paaiškinimas kaip el_stats.tie','tarpusavio pergalių, tada tarpusavio taškų skirtumo ir tik tada bendro skirtumo' in tx,True)
+        pf=sum(x['act']>=x['opt']-.01 for v in d['hindsight'].values() for x in v);tx=await go('sprendimai',600);await eq('„niekas nepasieks“, nors pasiekta '+str(pf)+' k.','niekas nepasieks' in tx and pf>0,False)
         print('palyginta',n,'nesutampa',bad);await b.close();return bad
 sys.exit(asyncio.run(main())>0)

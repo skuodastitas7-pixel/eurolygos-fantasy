@@ -143,10 +143,24 @@ def live_odds(d, ids, WC, N=20000):
     d['livetips'] = {'round': str(R), 'odds': O}   # round tekstas: pilnas patarėjas (teams, tips) išjungtas, rodoma tik linija
     return O
 
+def el_sim(d):
+    """Eurolygos lentelės prognozė, atvirų klubų lažybų poros (sim pairs) ir klubų forma su jau įrašytais turo rezultatais. Kviesti po el_update. x5.lines (linijos prieš turą) nekeičiamos.
+    Pratęsimai iš x5.otg; vykstančio turo pratęsimo protokole dar nėra, iki turo užbaigimo jo skirtumas imamas visas."""
+    import el_stats
+    o = {tuple(z[:3]) for z in d['x5']['otg']}; ot = {g[0] for g in d['euroleague']['games'] if (g[1], g[3], g[4]) in o}
+    el_stats.clubs5(d)   # kelionės ir rezultatai po pergalės, pralaimėjimo, ilgos kelionės: iš tų pačių rungtynių kaip pergalių stulpelis
+    d['x5']['sim'] = el_stats.sim(d, ot)[0]
+
+def run(d, raw):
+    """Visas gyvo turo skaičiavimas; tą patį kviečia ir tools/live_state_test.py."""
+    sc = build(d, raw); n = el_update(d, {(g['home'], g['away']): (g['hs'], g['as']) for g in raw['games'] if g['done']}, raw['round'])
+    if n: el_sim(d)
+    redo.owners(d)   # sudėties vidurkis iš tų pačių (jau su šiuo turu) žaidėjų vidurkių
+    return sc, n
+
 if __name__ == '__main__':
     txt = open(sys.argv[1]).read(); raw = parse(txt) if txt.startswith('R|') else json.loads(txt); f = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data.json')
-    d = json.load(open(f)); sc = build(d, raw)
-    n = el_update(d, {(g['home'], g['away']): (g['hs'], g['as']) for g in raw['games'] if g['done']}, raw['round'])
+    d = json.load(open(f)); sc, n = run(d, raw)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     print('sutampa su BN:', sc, '| Eurolygos rezultatų įrašyta', n)
     for t, x in sorted(d['livetips']['odds']['teams'].items(), key=lambda q: -q[1]['win'][0]): print(t, d['live']['teams'][t]['pts'], x)

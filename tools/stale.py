@@ -9,12 +9,12 @@ def ck(n, v, want):
     if v != want: bad.append((n, v, want))
 ck('box_games', X['box_games'], 10 * R); ck('PIR turai', len(X['pir']['rounds']), R); ck('refs', x['refs']['games_n'], 10 * R); ck('onoff', x['onoff']['games'], 10 * R); ck('hist/g', len(G['g']), 10 * R)
 ck('elhist g', x['elhist']['seasons'][-1]['g'], R); ck('hist 26/27 g', H['seasons']['26/27']['g'], R); ck('adv', d['adv_meta']['through'], R); ck('next_round', e['next_round'], R + 1); ck('linijos', len(X['lines']), sum(g[1] == R + 1 for g in e['games']))
-ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(not done(g) for g in e['games'])); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
+ck('linijų turas', {g[1] for g in e['games'] for l in X['lines'] if g[0] == l['id']}, {R + 1}); ck('sim likę', X['sim']['left'], sum(g[5] is None for g in e['games'])); ck('klubų lažybų poros', sorted(X['sim'].get('pairs') or {}), sorted(b['ca'] + '>' + b['cb'] for b in d.get('bets_open') or [] if b.get('kind') == 'el')); ck('minučių korekcija (sc)', sum('sc' not in p['proj'] for v in d['rosters'].values() for p in v), 0); ck('koeficientai', d['odds']['history'][-1]['before'], R + 1)
 ck('best', sum(str(g[0]) not in e['best'] for g in e['games'] if done(g)), 0); ck('bx', sum(str(g[0]) not in e['bx'] for g in e['games'] if done(g)), 0)
-for c, k in e['clubs'].items(): q = [n[0] for n in k['next']]; ck('klubo tvarkaraštis ' + c, q, [r for r in range(R + 1, min(38, R + 5) + 1) if not (LV and k['m'] > R and r == R + 1)]); ck('klubo rungtynės ' + c, k['m'], R + (LV and k['m'] > R)); ck('klubo adv ' + c, k['adv']['gp'], R); ck('margin ' + c, len(X['clubs'][c]['margin']), R)
+for c, k in e['clubs'].items(): q = [n[0] for n in k['next']]; ck('klubo tvarkaraštis ' + c, q, list(range(R + 1 + (LV and k['m'] > R), min(38, R + 5 + (LV and k['m'] > R)) + 1))); ck('klubo palankumas ' + c, abs(sum(n[3] - 1 for n in k['next'][:3]) / max(1, len(k['next'][:3])) - k['ease3']) < 2e-4, True); ck('klubo rungtynės ' + c, k['m'], R + (LV and k['m'] > R)); ck('klubo adv ' + c, k['adv']['gp'], R); ck('margin ' + c, len(X['clubs'][c]['margin']), k['m'])
 ck('rotacija', max(int(r) for v in X['rotation'].values() for z in v for r in z[4]), R)
 for a in d['advice'].values(): ck('advice.per', len(a['per']), 38 - R)
-if any(k['after_loss'][1] + k['after_win'][1] != R - 1 or k[q][0] > k[q][1] for k in X['clubs'].values() for q in ('after_loss', 'after_win', 'long', 'top8')): bad.append('x5.clubs after_*: turi būti [pergalės, rungtynės]')
+if any(k['after_loss'][1] + k['after_win'][1] != e['clubs'][c]['m'] - 1 or k[q][0] > k[q][1] for c, k in X['clubs'].items() for q in ('after_loss', 'after_win', 'long', 'top8')): bad.append('x5.clubs after_*: turi būti [pergalės, rungtynės]')
 # grįžimo po traumos turas ne ankstesnis nei traumos tekste (tools/ret_date.py)
 import ret_date, copy, redo
 al = {p['id']: p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v}

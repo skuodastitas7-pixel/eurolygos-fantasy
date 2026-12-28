@@ -12,7 +12,10 @@ def el_update(d,res,R):
             k['results'].append([R,o,home,pf,pa]); k['m']+=1; k['w']+=win; k['l']+=1-win; k['pf']+=pf; k['pa']+=pa
             sp=k['home' if home else 'away']; sp[0]+=1; sp[1]+=win; sp[2]+=1-win; sp[3]+=pf; sp[4]+=pa
             k['streak']=(k['streak']+1 if k['streak']>0 else 1) if win else (k['streak']-1 if k['streak']<0 else -1)
-            k['next']=[x for x in k['next'] if x[0]!=R]
+            # kiti 5 turai be jau sužaisto, kaip el_stats.club_sched
+            q=sorted((g for g in e['games'] if g[1]>R and g[5] is None and c in g[3:5]),key=lambda g:g[1])[:5];at=lambda g:(g[4],1) if g[3]==c else (g[3],0)
+            k['next']=[[g[1],at(g)[0],at(g)[1],round(C[at(g)[0]]['def']*e['home_factor' if at(g)[1] else 'away_factor'],4)] for g in q]
+            v=[x[3]-1 for x in k['next']];k['ease3']=round(sum(v[:3])/len(v[:3]),4) if v else 0;k['ease5']=round(sum(v)/len(v),4) if v else 0
     order=sorted(C,key=lambda c:(-C[c]['w'],-(C[c]['pf']-C[c]['pa'])))
     for i,c in enumerate(order): C[c]['pos']=i+1
     return n
