@@ -68,20 +68,24 @@ def build(d, raw):
         score[t] = round(x['pointsTotal'] - prev[ft['title']], 2) if x['pointsTotal'] else 0.0   # kol turas neprasidėjo, BN grąžina 0, ne sezono sumą
     played = {c for g in raw['games'] if g['done'] for c in (g['home'], g['away'])}
     byclub = {c: g for g in raw['games'] for c in (g['home'], g['away'])}
-    teams = {}; pl = {}; ids = {}; bad = {}
+    teams = {}; pl = {}; ids = {}; bad = {}; own = {p['id']: t for t in d['rosters'] for p in d['rosters'][t]}
     for ftid, L in raw['lu'].items():
-        t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []
+        t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []; part = 0; going = False
         if not L['players']: print('sudėtis dar nepateikta:', t)
         for x in L['players'] or suggested(d, t):
             p = site(x['player']); assert p, x['player']
             sl = slot_of(x['cardIdentifier'], x['captain'], tc); pts = x['player']['fantasy_pts']; done = p['club'] in played
-            if not done: pts = None
+            if own.get(p['id']) != t: print('PERSPĖJIMAS: BN sudėtyje', t, 'yra', p['name'], '(svetainėje', (own.get(p['id']) or 'laisvasis agentas') + '): pirma atnaujinti sudėtis')
+            if not done:   # rungtynės vyksta: BN komandos suma jau su daliniais taškais, svetainė juos ima tik pasibaigus
+                part += round((pts or 0) * mult(sl, bb), 2); going = going or pts is not None; pts = None
             r = {'name': p['name'], 'club': p['club'], 'slot': 'C' if sl == 'T' else sl, 'pts': pts, 'counted': round((pts or 0) * mult(sl, bb), 2), 'played': done}
             rows.append(r); ids[(t, p['id'])] = (r, sl)
             if done: pl[p['id']] = [pts, t, r['slot']]
         rows.sort(key=lambda r: 'CSB6BI'.index(r['slot'][0]) + (0.5 if r['slot'] == 'B' else 0))
         s = round(sum(r['counted'] for r in rows), 2)
-        if abs(s - score[t]) > 0.01: bad[t] = (s, score[t])
+        df = abs(s + part - score[t])
+        if going and .02 < df <= 15: print('PERSPĖJIMAS: rungtynės vyksta, BN suma ir sudėtis perskaitytos ne tuo pačiu metu:', t, round(s + part, 2), score[t])
+        elif df > .02: bad[t] = (round(s + part, 2), score[t])
         teams[t] = {'pts': s, 'left': sum(1 for r in rows if not r['played'] and r['slot'] != 'I' and r['club'] in byclub), 'rows': rows}
         if tc: teams[t]['tc'] = True
         if bb: teams[t]['bb'] = True
@@ -95,7 +99,10 @@ def build(d, raw):
     return score
 
 def cards(d, WC, ids):
-    R = d['live']['round']; d['specials'] = [s for s in d['specials'] if not s.get('live')]
+    R = d['live']['round']
+    for s in d['specials']:   # ankstesnio skaitymo korta galėjo būti atšaukta: įrašoma iš naujo tik jei tebenaudojama
+        if s.get('live'): d['advice'][s['team']][{'Triple Captain': 'tc', 'Bench Boost': 'bb'}[s['card']] + '_free'] = True
+    d['specials'] = [s for s in d['specials'] if not s.get('live')]
     for t, w in WC.items():
         for ident, name, key in (('triple_points_captain', 'Triple Captain', 'tc'), ('boost_bench', 'Bench Boost', 'bb')):
             if ident not in w: continue
@@ -111,7 +118,7 @@ def live_odds(d, ids, WC, N=20000):
     """Turo likutis: sudėtys lieka tokios, kokios yra; išsibarstymas proporcingas likusiai prognozės daliai.
     Sezono likutis: kaip redo.odds (SDE, SDP, kortų planas). Prieš turą sutampa su linija prieš turą, po turo su linija po turo."""
     L = d['live']; R = L['round']; T = list(L['teams']); A = d['advice']; NREM = 38 - R
-    P = {p['id']: p for t in d['rosters'] for p in d['rosters'][t]}
+    P = {p['id']: p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v}
     tot = d['totals'][str(R - 1)]; rnd = random.Random(R); W0 = [r['winner'] for r in d['rounds']]
     mean = {}; frac = {}; now = {t: L['teams'][t]['pts'] for t in T}
     cur = d['odds']['history'][-1]['teams']

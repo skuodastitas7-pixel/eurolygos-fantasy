@@ -4600,6 +4600,8 @@ function liveExt(p){
   q.pts = p.pts.concat([e[0]]); q.own = p.own.concat([e[1]]); q.slot = p.slot.concat([sl]); q.cnt = (p.cnt || []).concat([e[0] == null ? null : Math.round(e[0] * m * 100) / 100]);
   q._live = p.pts.length; return q;
 }
+/* formai: gyvas turas įskaitomas tik turint taškų; 0 be minučių gali reikšti, kad rungtynės nesibaigė ar jis nežaidė */
+function liveForm(p){ var q = liveExt(p); return q !== p && q.pts[q.pts.length - 1] === 0 ? p : q; }
 function chartSvg(p, w, key, big){
   var G = big ? PLB : PL;
   var pw = w - G.ml - G.mr, ph = G.h - G.mt - G.mb, slot = pw / p.pts.length, bw = Math.max(5, Math.min(big ? 30 : 16, slot * 0.62));
@@ -6780,6 +6782,7 @@ function valueCurve(p){
   if (pl.length < 5 || p.avg == null) return '';
   var l5 = pl.slice(-5), f5 = l5.reduce(function(a, v){ return a + v; }, 0) / l5.length, av = p.avg;
   var R = p.pts.length, last = R; while (last && !onCourt(p, last)) last--; var idle = R - last >= 2;
+  if (idle){ l5 = p.pts.slice(0, last).filter(function(v){ return v != null; }).slice(-5); if (!l5.length) return ''; f5 = amean(l5); }
   var msg = idle ? 'Paskutinį kartą žaidė ' + last + ' ture, todėl dabartinės formos nėra.' : f5 >= av * 1.1 ? 'Dabar žaidžia geriau nei įprastai.' : f5 <= av * 0.9 ? 'Dabar žaidžia prasčiau nei įprastai.' : 'Forma atitinka sezono lygį.';
   return '<section><h3 class="sect">Forma ir sezono vidurkis</h3><dl class="strip an"><div><dt>' + (idle ? 'Pask. 5 rungt. iki ' + last + ' t.' : 'Forma, pask. 5 rungt.') + '</dt><dd>' + nf1(f5) + '</dd></div><div><dt>Sezono vidurkis</dt><dd>' + nf1(av) + '</dd></div><div><dt>Skirtumas</dt><dd>' + (f5 >= av ? '+' : '−') + NF1.format(Math.abs(f5 - av)) + '</dd></div></dl><p class="data">' + msg + '</p></section>';
 }
@@ -6882,7 +6885,7 @@ function coachData(){
   var F = fxCalc(); if (F.coach) return F.coach;
   var d = S.data, rows = d.standings.map(function(s){ var H = d.hindsight[s.id] || [], act = 0, opt = 0, cl = 0;
     H.forEach(function(x){ act += x.act; opt += x.opt; cl += x.cap_lost || 0; });
-    var cards = d.specials.filter(function(x){ return x.team === s.id; }), cg = cards.reduce(function(a, x){ return a + (x.gain || 0); }, 0), tn = tradeNet(s.id);
+    var cards = d.specials.filter(function(x){ return x.team === s.id && !x.live; }), cg = cards.reduce(function(a, x){ return a + (x.gain || 0); }, 0), tn = tradeNet(s.id);
     return {id: s.id, eff: opt ? act / opt : 0, cap: cl, cards: cg, ncards: cards.length, trade: tn.net, fa: tn.fa}; });
   rankGr(rows, 'eff'); rankGr(rows, 'cap', true); rankGr(rows, 'cards'); rankGr(rows, 'trade'); rankGr(rows, 'fa');
   rows.forEach(function(x){ x.total = (x.g_eff * 2 + x.g_cap + x.g_cards + x.g_trade + x.g_fa) / 6; });
@@ -8129,8 +8132,8 @@ function pagePlayer(pid){
   p.own.forEach(function(o, k){ if (o) lastOwn = [o, k + 1]; });
   var h = '<p class="kicker"><a href="#zaidejai">Žaidėjai</a> · ' + (p.cur ? teamLink(p.cur) : '<a href="#agentai">Laisvasis agentas</a>') + '</p>' + ssPlayerTop(p) + '<div class="ss-act">' + playerActions(p) + '<button type="button" class="tog ppsave" data-save="' + p.id + '"><span>Išsaugoti kortelę</span></button></div>';
   h += playerAnalysisHtml(p);
-  h += typicalHtml(liveExt(p));
-  h += valueCurve(liveExt(p));   /* vidurkis turo metu jau su to turo FPTS, todėl ir forma */
+  h += typicalHtml(liveForm(p));
+  h += valueCurve(liveForm(p));   /* vidurkis turo metu jau su to turo FPTS, todėl ir forma */
   h += injuryHistHtml(p);
   h += pcomSection(p);
   h += advHtml(p);
@@ -8321,7 +8324,7 @@ function labStats(){
       pr.total = SC(t, r);
       s.perR[r] = pr;
     });
-    (d.specials || []).forEach(function(x){ if (x.team === t) s.cardGain += x.gain || 0; });
+    (d.specials || []).forEach(function(x){ if (x.team === t && !x.live) s.cardGain += x.gain || 0; });
   });
   S.lab = {data: d, st: st, ids: ids, R: R};
   return S.lab;
@@ -10039,32 +10042,41 @@ var AI = {open: false, turns: [], busy: false, ctl: null, sample: undefined, too
 function aiR(x, k){ return x == null || isNaN(x) ? null : Math.round(x * (k || 10)) / (k || 10); }
 function aiNorm(s){ return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 function aiOwner(p){ return p.cur ? {id: p.cur, team: team(p.cur), manager: who(p.cur)} : 'laisvasis agentas'; }
-function aiForm(p, k){ var v = p.pts.filter(function(x){ return x != null; }).slice(-k); return v.length ? aiR(v.reduce(function(a, x){ return a + x; }, 0) / v.length) : null; }
+function aiForm(p, k){ var v = liveForm(p).pts.filter(function(x){ return x != null; }).slice(-k); return v.length ? aiR(v.reduce(function(a, x){ return a + x; }, 0) / v.length) : null; }
+/* žaidėjo klubo turo rungtynės baigtos: prognozės rodomos nuo kito turo */
+function aiPast(p){ var L = liveData(); return L && L.games.some(function(g){ return g.done && (g.home === p.club || g.away === p.club); }) ? 1 : 0; }
+function aiX(p){ var q = p.proj; return !q ? 0 : aiPast(p) ? (q.rr || [])[1] || 0 : q.x; }
 function aiP(p){
-  var pr = p.proj || {};
+  var pr = p.proj || {}, i = aiPast(p), n5 = (pr.rr || []).slice(i, i + 5);
   return {id: p.id, name: p.full || p.name, club: p.club, pos: p.pos, owner: aiOwner(p), gp: p.gp, avg: aiR(p.avg), form3: aiForm(p, 3), total: p.total,
-    proj_next: aiR(pr.x), proj_if_plays: aiR(pr.e), play_prob: aiR(pr.p, 100), proj_season_per_round: aiR(pr.season), next5_per_round: aiR(pr.n5),
+    proj_next: p.proj ? aiR(aiX(p)) : null, proj_round: EL().next_round + i, proj_if_plays: i ? null : aiR(pr.e), play_prob: i ? null : aiR(pr.p, 100), proj_season_per_round: aiR(pr.season), next5_per_round: i && n5.length ? aiR(amean(n5)) : aiR(pr.n5),
     status: p.status || null, injury: p.inj ? (p.inj.lt || p.inj.status_lt || p.inj) : null};
 }
 /* paieška pagal vardą: lygiu žemyn, kol kas nors tinka; keliems tinkant ar neradus klaida su sąrašu, kad asistentas nespėtų */
-function aiKey(s){ return aiNorm(s).replace(/đ/g, 'd').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim(); }
+function aiKey(s){ return aiNorm(s).replace(/đ/g, 'd').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/[.'’]/g, '').replace(/[\s,\-\u2010-\u2015]+/g, ' ').trim(); }
+function aiFree(x){ return x != null && /^(fa|none|null|nėra|-|)$|laisv|free/i.test(String(x).trim()); }
 function aiPick(list, tests){ for (var i = 0; i < tests.length; i++){ var r = list.filter(tests[i]); if (r.length) return r; } return []; }
-function aiFindPlayer(q){
-  var n = aiKey(q), w = n.split(' '), all = allPlayers(), K = function(p){ return aiKey(p.full || p.name); }, T = function(p){ return (K(p) + ' ' + aiKey(p.name)).split(' '); };
-  if (PIDX[q] || PIDX[n]) return PIDX[q] || PIDX[n];
-  var r = n ? aiPick(all, [function(p){ return K(p) === n || (w.length > 1 && aiKey(p.name) === n); }, function(p){ var t = K(p).split(' ').slice(1); return w.every(function(x){ return t.indexOf(x) >= 0; }); }, function(p){ var t = T(p); return w.every(function(x){ return t.indexOf(x) >= 0; }); },
+function aiPlayers(q){
+  var n = aiKey(q), w = n.split(' '), all = allPlayers(), id = PIDX[q] || PIDX[aiNorm(q)], K = function(p){ return aiKey(p.full || p.name); }, T = function(p){ return (K(p) + ' ' + aiKey(p.name)).split(' '); };
+  if (id) return [id];
+  return n ? aiPick(all, [function(p){ return K(p) === n || (w.length > 1 && aiKey(p.name) === n); }, function(p){ var t = K(p).split(' ').slice(1); return w.every(function(x){ return t.indexOf(x) >= 0; }); }, function(p){ var t = T(p); return w.every(function(x){ return t.indexOf(x) >= 0; }); },
     function(p){ var t = T(p); return w.every(function(x){ return t.some(function(y){ return srEq(x, y, 4); }); }); }, function(p){ return n.length >= 3 && K(p).indexOf(n) >= 0; }]) : [];
-  if (r.length === 1) return r[0];
+}
+function aiFindPlayer(q){
+  var r = aiPlayers(q); if (r.length === 1) return r[0];
   throw new Error(r.length ? '„' + q + '“ tinka keliems žaidėjams: ' + r.slice(0, 15).map(function(p){ return (p.full || p.name) + ' (' + p.club + ', ' + (p.cur ? team(p.cur) : 'laisvasis agentas') + ', id ' + p.id + ')'; }).join('; ') + '. Nurodyk visą vardą arba id.' : 'Žaidėjas „' + q + '“ šio sezono sąraše nerastas.');
 }
 var AI_CLUB = {CZV: 'raudonoji zvaigzde red star', EA7: 'milan', OLY: 'olympiakos', BAY: 'bavarija'};
-function aiFindClub(q){
+function aiClubs(q){
   var C = EL().clubs, ks = Object.keys(C), n = aiKey(q), w = n.split(/[ -]+/).filter(function(x){ return x.length >= 3; });
   var W = function(k){ return aiKey(C[k].short + ' ' + C[k].name + ' ' + (SR_CLUB[k] || '') + ' ' + (AI_CLUB[k] || '') + ' ' + Object.keys(SR_CITY).filter(function(z){ return SR_CITY[z].indexOf(k) >= 0; }).join(' ')).split(/[ -]+/).filter(function(x){ return x.length >= 3; }); };
   var hits = function(k){ var t = W(k); return w.filter(function(x){ return t.some(function(y){ return srEq(x, y, 4); }); }).length; }, mx = Math.max.apply(null, ks.map(hits));
-  var r = n ? aiPick(ks, [function(k){ return aiKey(k) === n || aiKey(C[k].short) === n || aiKey(C[k].name) === n; }, function(k){ return mx > 0 && hits(k) === mx; },
+  if (n === 'olimpia') return ['EA7']; /* Olimpia Milano; „Olimpija“, „Olimpiakas“ lieka Pirėjo klubui */
+  return n ? aiPick(ks, [function(k){ return aiKey(k) === n || aiKey(C[k].short) === n || aiKey(C[k].name) === n; }, function(k){ return mx > 0 && hits(k) === mx; },
     function(k){ return n.length >= 3 && aiKey(C[k].short + ' ' + C[k].name).indexOf(n) >= 0; }, function(k){ return w.some(function(x){ return x.length >= 5 && W(k).some(function(y){ return y.length >= 5 && x.slice(0, 5) === y.slice(0, 5); }); }); }]) : [];
-  if (r.length === 1) return r[0];
+}
+function aiFindClub(q){
+  var C = EL().clubs, ks = Object.keys(C), r = aiClubs(q); if (r.length === 1) return r[0];
   throw new Error('Klubas „' + q + '“ ' + (r.length ? 'neaiškus, tinka keli' : 'šio sezono Eurolygoje nerastas') + '. Galimi klubai: ' + (r.length ? r : ks).map(function(k){ return k + ' ' + C[k].short; }).join(', ') + '.');
 }
 function aiFindTeam(q){
@@ -10092,9 +10104,10 @@ var AI_TOOLS = [
   {name: 'search_players', description: 'Ieško šio sezono Eurolygos žaidėjų (visų, ne tik lygos sudėtyse) ir grąžina trumpas eilutes: vidurkis, forma, prognozės, savininkas lygoje, trauma. Naudok rikiavimui, laisvųjų agentų paieškai, palyginimams.',
     inputSchema: {type: 'object', properties: {query: {type: 'string', description: 'vardo dalis'}, club: {type: 'string', description: 'klubo kodas arba pavadinimas'}, pos: {type: 'string', enum: ['G', 'F', 'C']}, owner: {type: 'string', description: 'lygos komandos id arba vadybininko vardas'}, free_agents_only: {type: 'boolean'}, sort_by: {type: 'string', enum: ['avg', 'form3', 'proj_next', 'proj_season', 'total']}, limit: {type: 'number'}}},
     execute: function(a){
-      var ps = allPlayers(), c = a.club ? aiFindClub(String(a.club)) : null, fa = !!a.free_agents_only || /laisv|free/i.test(a.owner || ''), o = a.owner && !/laisv|free/i.test(a.owner) ? aiFindTeam(String(a.owner)) : null, q = a.query ? aiNorm(a.query) : '';
+      var ps = allPlayers(), c = a.club ? aiFindClub(String(a.club)) : null, fa = !!a.free_agents_only || !!a.owner && aiFree(a.owner), o = a.owner && !aiFree(a.owner) ? aiFindTeam(String(a.owner)) : null, q = a.query ? aiNorm(a.query) : '';
+      if (q && !ps.some(function(p){ return aiNorm(p.full || p.name).indexOf(q) >= 0; })){ ps = aiPlayers(String(a.query)); q = ''; }   /* linksniai, brūkšneliai, taškai */
       ps = ps.filter(function(p){ return (!q || aiNorm(p.full || p.name).indexOf(q) >= 0) && (!c || p.club === c) && (!a.pos || p.pos === a.pos) && (!o || p.cur === o) && (!fa || !p.cur); });
-      var key = {avg: function(p){ return p.avg || 0; }, form3: function(p){ return aiForm(p, 3) || 0; }, proj_next: function(p){ return p.proj ? p.proj.x : 0; }, proj_season: function(p){ return p.proj ? p.proj.season : 0; }, total: function(p){ return p.total || 0; }}[a.sort_by || 'proj_season'] || function(p){ return p.avg || 0; };
+      var key = {avg: function(p){ return p.avg || 0; }, form3: function(p){ return aiForm(p, 3) || 0; }, proj_next: aiX, proj_season: function(p){ return p.proj ? p.proj.season : 0; }, total: function(p){ return p.total || 0; }}[a.sort_by || 'proj_season'] || function(p){ return p.avg || 0; };
       ps.sort(function(x, y){ return key(y) - key(x); });
       return {count: ps.length, players: ps.slice(0, Math.min(40, Math.max(1, Number(a.limit) || 15))).map(aiP)};
     }},
@@ -10102,10 +10115,10 @@ var AI_TOOLS = [
     inputSchema: {type: 'object', properties: {player: {type: 'string', description: 'žaidėjo id arba vardas'}}, required: ['player']},
     execute: function(a){
       var p = aiFindPlayer(String(a.player));
-      var R = EL().next_round, pr = p.proj || {}, cl = EL().clubs[p.club], bs = p.bs, car = S.data.elhist && S.data.elhist.site && S.data.elhist.site[p.id];
-      return {summary: aiP(p), rounds: p.pts.map(function(v, k){ return {r: k + 1, fpts: v, min: p.min ? p.min[k] : null, fantasy_team: p.own[k] || null, slot: p.slot[k] || null, counted: p.cnt[k]}; }),
+      var R = EL().next_round, past = aiPast(p), q = liveExt(p), pr = p.proj || {}, cl = EL().clubs[p.club], bs = p.bs, car = S.data.elhist && S.data.elhist.site && S.data.elhist.site[p.id];
+      return {summary: aiP(p), rounds: q.pts.map(function(v, k){ return {r: k + 1, fpts: v, min: p.min && p.min[k] != null ? p.min[k] : null, fantasy_team: q.own[k] || null, slot: q.slot[k] || null, counted: q.cnt[k]}; }),
         next_games: cl ? cl.next.map(function(x){ return {round: x[0], opp: x[1], home: !!x[2]}; }) : [],
-        proj_by_round: (pr.rr || []).map(function(v, i){ return {r: R + i, fpts: aiR(v)}; }), minutes_expected: pr.min, fpts_per_min: pr.fpm,
+        proj_by_round: (pr.rr || []).map(function(v, i){ return {r: R + i, fpts: aiR(v)}; }).slice(past), minutes_expected: pr.min, fpts_per_min: pr.fpm,
         advanced: p.adv || null, sofascore_rating: p.sofa ? p.sofa.r : null, previous_seasons: car ? car[1].map(function(z){ return {season: z[0], club: z[1], games: z[2], fpts_avg: z[3], rank: z[4]}; }) : null,
         moves: p.moves.map(function(m){ return {before_round: m[0], from: m[2], to: m[3]}; })};
     }},
@@ -10144,8 +10157,8 @@ var AI_TOOLS = [
   {name: 'trade_eval', description: 'Įvertina mainus tarp dviejų lygos komandų arba laisvojo agento įsigijimą: geriausios sudėties prognozė prieš ir po (kitam turui ir vidutiniškai likusiam sezonui). Pozicijos mainuose turi sutapti (G už G ir t. t.).',
     inputSchema: {type: 'object', properties: {team_a: {type: 'string'}, a_gives: {type: 'array', items: {type: 'string'}}, team_b: {type: 'string', description: 'kita komanda; tuščia, jei a_gets yra laisvieji agentai'}, a_gets: {type: 'array', items: {type: 'string'}}}, required: ['team_a', 'a_gives', 'a_gets']},
     execute: function(a){
-      var ta = aiFindTeam(String(a.team_a)), tb = a.team_b && !/laisv|free/i.test(a.team_b) ? aiFindTeam(String(a.team_b)) : null; if (ta === tb) throw new Error('team_a ir team_b yra ta pati komanda');
-      var give = (a.a_gives || []).map(function(x){ return aiFindPlayer(String(x)); }), get = (a.a_gets || []).map(function(x){ return aiFindPlayer(String(x)); });
+      var ta = aiFindTeam(String(a.team_a)), tb = a.team_b && !aiFree(a.team_b) ? aiFindTeam(String(a.team_b)) : null; if (ta === tb) throw new Error('team_a ir team_b yra ta pati komanda');
+      var give = [].concat(a.a_gives || []).map(function(x){ return aiFindPlayer(String(x)); }), get = [].concat(a.a_gets || []).map(function(x){ return aiFindPlayer(String(x)); });
       if (!give.length || !get.length) throw new Error('Nurodyk bent po vieną žaidėją a_gives ir a_gets');
       var ow = function(p){ return (p.full || p.name) + ': ' + (p.cur ? team(p.cur) + ' (' + p.cur + ')' : 'laisvasis agentas'); };
       var no = give.filter(function(p){ return p.cur !== ta; }).map(function(p){ return ow(p) + ', o ne ' + team(ta); }).concat(get.filter(function(p){ return (p.cur || null) !== tb; }).map(function(p){ return ow(p) + ', o ne ' + (tb ? team(tb) : 'laisvasis agentas (mainams nurodyk team_b)'); }));
@@ -10181,10 +10194,9 @@ var AI_TOOLS = [
           return ids.map(function(id){ var p = h.players[id]; return {name: p[0], pos: p[1], country: p[3], height: p[4], born: p[5] ? new Date(p[5] * 1000).getFullYear() : null, seasons: p[6].map(function(z){ return {season: z[0], team: T(z[1]), games: z[2], fpts_avg: z[3], rank: z[4]}; })}; });
         }
         if (a.kind === 'team'){
-          var out = [], cur = null, nm = {}; Object.keys(h.seasons).forEach(function(k){ var tm = h.seasons[k].tm || {}; Object.keys(tm).forEach(function(id){ nm[tm[id][0]] = 1; }); }); nm = Object.keys(nm).sort();
-          q = aiKey(q); q = SR_OLD[q] || q; var qw = q.split(/[ -]+/), nw = function(x){ return aiKey(x).split(/[ -]+/); };
-          var ok = q ? aiPick(nm, [function(x){ return aiKey(x) === q; }, function(x){ return qw.every(function(y){ return nw(x).some(function(z){ return srEq(y, z, 4); }); }); }, function(x){ return aiKey(x).indexOf(q) >= 0; }, function(x){ return qw.some(function(y){ return y.length >= 4 && nw(x).some(function(z){ return srEq(y, z, 4); }); }); }]) : [];
-          if (!ok.length && q){ try { cur = EL().clubs[aiFindClub(a.query)].short; } catch (e){} ok = nm.filter(function(x){ return x === cur; }); }
+          var out = [], nm = {}; Object.keys(h.seasons).forEach(function(k){ var tm = h.seasons[k].tm || {}; Object.keys(tm).forEach(function(id){ nm[tm[id][0]] = 1; }); }); nm = Object.keys(nm).sort();
+          q = aiKey(q); q = SR_OLD[q] || q; var qw = q.split(' '), nw = function(x){ return aiKey(x).split(' '); }, cl = aiClubs(q).map(function(k){ return EL().clubs[k].short; });
+          var ok = q ? aiPick(nm, [function(x){ return aiKey(x) === q; }, function(x){ return cl.length > 1 && cl.indexOf(x) >= 0; }, function(x){ return qw.every(function(y){ return nw(x).some(function(z){ return srEq(y, z, 4); }); }); }, function(x){ return aiKey(x).indexOf(q) >= 0; }, function(x){ return cl.indexOf(x) >= 0; }, function(x){ return qw.some(function(y){ return y.length >= 4 && nw(x).some(function(z){ return srEq(y, z, 4); }); }); }]) : [];
           if (!ok.length) throw new Error('Klubas „' + (a.query || '') + '“ istorijoje nerastas. Galimi klubai: ' + nm.join(', ') + '.');
           var hit = function(x){ return ok.indexOf(x) >= 0; };
           Object.keys(h.seasons).forEach(function(k){ var tm = h.seasons[k].tm || {}; Object.keys(tm).forEach(function(id){ if (hit(tm[id][0])) out.push({season: k, team: tm[id][0], w: tm[id][1], l: tm[id][2], champion: h.seasons[k].champ === tm[id][0]}); }); });
@@ -10726,8 +10738,8 @@ function labCheck(){
   var err = ids.map(function(t){ var cap = 0, six = 0, dead2 = 0, lost = 0; for (var r2 = 1; r2 <= L; r2++){ var x2 = HS(t, r2); if (x2){ if (x2.cap_lost > 0) cap++; if (!x2.six_ok) six++; lost += x2.lost || 0; } dead2 += LU(t, r2).filter(function(p){ return ['S', 'C', 'T', 'B6'].indexOf(p.slot) >= 0 && !p.pts; }).length; } return {id: t, cap: cap, six: six, dead: dead2, lost: lost}; }).sort(function(a2, b2){ return a2.lost - b2.lost; });
   h += sect('Dažniausios sudėties klaidos lygoje', '', rankTbl(err, [['Ne tas kapitonas', function(z){ return z.cap; }, 1], ['Ne tas 6th man', function(z){ return z.six; }, 1], ['Aktyvūs be taškų', function(z){ return z.dead; }, 1], ['Prarasta FPTS', function(z){ return NF.format(Math.round(z.lost)); }, 1]]) + '<p class="note">Viršuje mažiausiai praradę. Ne tas kapitonas: turai, kai kitas startinis žaidėjas būtų davęs daugiau su raiščiu.</p>');
   /* card uses */
-  var sp = d.specials.slice().sort(function(a2, b2){ return b2.gain - a2.gain; });
-  h += sect('Kortų panaudojimai', sp.length + ' iš 40', '<div class="tbl" style="max-width:720px"><table class="ag"><thead><tr><th>Komanda</th><th>Korta</th><th class="num">Turas</th><th class="num">Papildomai</th><th>Pastaba</th></tr></thead><tbody>' + sp.map(function(z, i2){ return '<tr><td>' + teamLink(z.team) + '</td><td>' + esc(z.card) + (i2 === 0 ? ' <span class="tag ok">geriausia</span>' : i2 === sp.length - 1 ? ' <span class="tag">prasčiausia</span>' : '') + '</td><td class="num">' + z.round + '</td><td class="num"><b>+' + NF.format(z.gain) + '</b></td><td class="why">' + esc(z.note) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">Kiekviena komanda turi po du Triple Captain ir du Bench Boost per sezoną. Pirmoje pusėje (iki 19 turo) panaudota ' + sp.length + ' iš 20.</p>');
+  var sp = d.specials.slice().sort(function(a2, b2){ return b2.gain - a2.gain; }), spF = sp.filter(function(z){ return !z.live; });
+  h += sect('Kortų panaudojimai', sp.length + ' iš 40', '<div class="tbl" style="max-width:720px"><table class="ag"><thead><tr><th>Komanda</th><th>Korta</th><th class="num">Turas</th><th class="num">Papildomai</th><th>Pastaba</th></tr></thead><tbody>' + sp.map(function(z, i2){ return '<tr><td>' + teamLink(z.team) + '</td><td>' + esc(z.card) + (z === spF[0] ? ' <span class="tag ok">geriausia</span>' : z === spF[spF.length - 1] ? ' <span class="tag">prasčiausia</span>' : '') + '</td><td class="num">' + z.round + '</td><td class="num"><b>+' + NF.format(z.gain) + '</b></td><td class="why">' + esc(z.note) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">Kiekviena komanda turi po du Triple Captain ir du Bench Boost per sezoną. Pirmoje pusėje (iki 19 turo) panaudota ' + sp.length + ' iš 20.</p>');
   return h;
 }
 /* standings extras */
