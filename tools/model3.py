@@ -135,13 +135,18 @@ def dom_f(dom, pid, ks, NR):
     m = dom['e'][pid]; f = DOM_F.get(ks, (1.6, 0.75))
     return f[0] if m >= 10 else f[1] if m == 0 else 1.0
 
-def missed_streak(p, R, clubr):
+def on_court(p, r):
+    """Ar iš tikrųjų žaidė: nuo 9 turo BN paraiškoje buvusiam, bet nežaidusiam rašo 0 FPTS ir 0 min."""
+    m = p.get('min') or []
+    return p['pts'][r - 1] is not None and (len(m) < r or m[r - 1] is None or m[r - 1] > 0)
+
+def missed_streak(p, R, clubr, on=on_court):
     rs = sorted(x for x in clubr.get(p['club'], ()) if x <= R)
     k = 0
     for r in reversed(rs):
-        if p['pts'][r - 1] is None: k += 1
+        if not on(p, r): k += 1
         else: break
-    ever = any(p['pts'][r - 1] is not None for r in rs)
+    ever = any(on(p, r) for r in rs)
     return k, ever
 
 def inj_later(e, k, r):
@@ -208,39 +213,45 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             e = float(np.array(fv) @ w)
             e = max(e, 0.0)
         # availability next round
-        played_last = R >= 1 and p['pts'][R - 1] is not None if len(p['pts']) >= R else False
-        ie = inj.get(p['id']) if cut is None else None; chronic = False   # istoriniame teste šiandienos traumų sąrašas nenaudojamas
+        played_last = R >= 1 and on_court(p, R) if len(p['pts']) >= R else False
+        zero = not played_last and R >= 1 and len(p['pts']) >= R and p['pts'][R - 1] is not None   # paraiškoje, bet 0 min.
+        ie = inj.get(p['id']) if cut is None else None   # istoriniame teste šiandienos traumų sąrašas nenaudojamas
         if cut is None and not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
             LT2EN = {'Nežais': 'Out', 'Abejotinas': 'Doubtful', 'Neaišku': 'Uncertain', 'Tikėtina': 'Expected', 'Pasiruošęs': 'Ready'}
             ie = dict(p['inj'], status=LT2EN.get(p['inj'].get('status'), 'Uncertain'))
-        pn = None; ret = None
-        if ie:
-            pn = inj_p(ie)
-            if cut is None and ie.get('status') in ('Uncertain', 'Doubtful') and p.get('club'):
-                ks, ever = missed_streak(p, R, clubr)
-                mp = miss_p(ks, ever)
-                if mp is not None: mp *= dom_f(d.get('dom'), p['id'], ks, NR)
-                chronic = mp is not None and mp <= 0.11
-                lt = ie.get('lt') or ''
-                if re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt):
-                    pn = inj_later(ie, 0, NR); mp = None; chronic = False
-                else:
-                    chronic = chronic and ('trenerio sprendimas' in lt or not ever)
-                    if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.7   # žaidė praėjusį turą, būsena neaiški: 16-19 t. žaidė 14 iš 19
-                    else: pn = min(0.25, mp) if mp is not None else 0.25
-            if ie.get('kind') == 'season': pn = 0.0
-            if isinstance(ie.get('back'), int): pn = ret_p(1, NR - ie['back'] + 1) if ie['back'] <= NR else 0.0
-        if pn is None and cut is not None and not played_last:
-            pn = miss_p(*missed_streak(p, R, clubr)) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
-        if pn is None:
-            if played_last: pn = 1.0
-            elif games:
-                # nėra traumų sąraše: po 1 praleisto turo kitame žaidė 20 iš 39, po 2+ 1 iš 21 (14-18 t. sąrašai iš git istorijos)
-                ks, ever = missed_streak(p, R, clubr)
-                pn = (0.5 if ks <= 1 else 0.1) * (dom_f(d.get('dom'), p['id'], ks, NR) if cut is None else 1)
-            else: pn = 0.3 if p.get('club') else 0.0
+        def next_p(ms, played_last, zero):   # tikimybė žaisti kitame ture
+            pn = None; chronic = False
+            if ie:
+                pn = inj_p(ie)
+                if cut is None and ie.get('status') in ('Uncertain', 'Doubtful') and p.get('club'):
+                    ks, ever = ms; mp = miss_p(ks, ever)
+                    if mp is not None: mp *= dom_f(d.get('dom'), p['id'], ks, NR)
+                    chronic = mp is not None and mp <= 0.11
+                    lt = ie.get('lt') or ''
+                    if re.search(r'grįžti tikimasi (\d+)[–-](\d+) ture', lt):
+                        pn = inj_later(ie, 0, NR); mp = None; chronic = False
+                    else:
+                        chronic = chronic and ('trenerio sprendimas' in lt or not ever)
+                        if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.7   # žaidė praėjusį turą, būsena neaiški: 16-19 t. žaidė 14 iš 19
+                        else: pn = min(0.25, mp) if mp is not None else 0.25
+                if ie.get('kind') == 'season': pn = 0.0
+                if isinstance(ie.get('back'), int): pn = ret_p(1, NR - ie['back'] + 1) if ie['back'] <= NR else 0.0
+            if pn is None and cut is not None and not played_last:
+                pn = miss_p(*ms) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
+            if pn is None:
+                if played_last: pn = 1.0
+                elif not ms[1]: pn = miss_p(*ms)   # šiemet nė karto nežaidęs: kitame ture žaidė 7 % (n 1085), vėlesniuose 10-22 %
+                elif zero: pn = miss_p(*ms) * (dom_f(d.get('dom'), p['id'], ms[0], NR) if cut is None else 1)   # po 0 min. kitame ture žaidė 39 % (n 152)
+                elif games:
+                    # nėra traumų sąraše: po 1 praleisto turo kitame žaidė 20 iš 39, po 2+ 1 iš 21 (14-18 t. sąrašai iš git istorijos)
+                    ks = ms[0]; pn = (0.5 if ks <= 1 else 0.1) * (dom_f(d.get('dom'), p['id'], ks, NR) if cut is None else 1)
+                else: pn = 0.0
+            return pn, chronic
+        ms = missed_streak(p, R, clubr) if p.get('club') else (1, True); pn, chronic = next_p(ms, played_last, zero)
+        # minučių perskirstymui: serija pagal įrašus kaip iki 0 min. taisyklės, nes jos poveikis draugų minutėms prognozę blogino (LOG 12-28)
+        was = lambda q, r: q['pts'][r - 1] is not None
+        pm = round(next_p(missed_streak(p, R, clubr, was) if p.get('club') else (1, True), played_last or zero, False)[0], 2)
         rr = []; oppl = []; pks = PK[p['id']] = []
-        ms = missed_streak(p, R, clubr) if p.get('club') else (1, True)
         hp = 0.93 if not free or not games else fa_p(len(games) / max(1, len(clubr.get(p['club'], ()))))   # sveiko žaidėjo tikimybė vėlesniuose turuose
         def later_ie(ie, k, r):
             v = inj_later(ie, k, r); lt = ie.get('lt') or ''; st = ie.get('status')
@@ -249,6 +260,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             if fixed or st in ('Ready', 'Expected') and played_last: return v
             if not ms[1]: return 0.15
             if 'trenerio sprendimas' in lt and ms[0] >= 4: return 0.2
+            if pn == 0: return miss_p(ms[0] + 1, True) if k == 1 else ret_p(ms[0] + 1, k - 1)   # kitą turą tikrai praleis, todėl serija jau vienu ilgesnė
             return ret_p(max(ms[0], 1), k)
         for k, r in enumerate(range(NR, 39)):
             gl = sched.get((p['club'], r), [])
@@ -261,11 +273,13 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             if k == 0: pk = pn
             elif chronic: pk = pn
             elif ie: pk = later_ie(ie, k, r)
-            elif not played_last and games: pk = ret_p(ms[0], k)
-            else: pk = hp if games or p.get('club') else 0.0
+            elif not p.get('club'): pk = hp if games else 0.0
+            elif not ms[1]: pk = 0.15
+            elif not played_last and not (zero and not free): pk = min(hp, ret_p(ms[0], k)) if zero else ret_p(ms[0], k)   # komandos žaidėjui po 0 min. vėlesni turai nekeičiami (LOG 12-28)
+            else: pk = hp
             rr.append(round(v * pk, 2)); pks.append(pk)
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
-        res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), rr=rr, opp=oppl[:5], sd=sd, mm=info.get('mm'), n=info['n'])
+        res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), pm=pm, rr=rr, opp=oppl[:5], sd=sd, mm=info.get('mm'), n=info['n'])
     redistribute(allp, res, R)
     return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 
@@ -283,7 +297,7 @@ def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6):
         def mm(q):
             v = [x for x in (q.get('min') or [])[:R] if x]
             return statistics.mean(v[-5:]) if v else 0
-        exp = sum(res[q['id']]['p'] * mm(q) for q in ps)
+        exp = sum(res[q['id']].get('pm', res[q['id']]['p']) * mm(q) for q in ps)
         if exp <= 0: continue
         f = min(hi, max(lo, math.sqrt(usual / exp)))
         for q in ps:

@@ -24,6 +24,10 @@ async def main():
         # aprašymuose pažadėti laukai tikrai grąžinami
         o=await T('euroleague_standings',{});bad+=not(len(o['columns'])==len(o['table'][0]) and any(abs(r[5])>1 for r in o['table']));print(o['columns'],o['table'][0])
         o=await T('site_insights',dict(topic='luck'));bad+=not all(isinstance(z['fpts_over_projection'],(int,float)) for z in o['teams']);print(o['teams'][0])
+        # virš prognozių be kortų taškų, mainų balansas = Mainų puslapio
+        N=d['rounds_played'];nm={m['team']:m['id'] for m in d['managers']};G=lambda t,r:sum(s['gain'] for s in d['specials'] if (s['team'],s['round'])==(t,r));HB={h['before']:h['teams'] for h in d['odds']['history'] if h['before']<=N}
+        for z in o['teams']:bad+=abs(z['fpts_over_projection']-sum(d['rounds'][r-1]['scores'][nm[z['team']]]-G(nm[z['team']],r)-HB[r][nm[z['team']]]['exp'] for r in HB))>.11
+        o=await T('site_insights',dict(topic='coach'));w=sum(z['trades_net'] for z in o['season']);bad+=abs(w)>.6;print('mainų balansų suma',round(w,2));mx=max(z['lineup_pct'] for z in o['last_round']);print('turo maksimumas',mx)
         o=await T('player_detail',dict(player=d['rosters']['titas'][0]['id']));bad+=len(o['proj_by_round'])!=38-d['rounds_played'];o=await T('club_detail',dict(club='ŽAL'));bad+=not(o['fpts_allowed_per_game'] or {}).get('G');print(o['fpts_allowed_per_game'])
         print('problemų',bad+len(er),er);await b.close()
 asyncio.run(main())

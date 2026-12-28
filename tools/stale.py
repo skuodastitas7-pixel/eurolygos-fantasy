@@ -37,6 +37,12 @@ for t, v in d['transfer_stats'].items():
 ck('sezono tempas = turų vidurkis', [t for t, a in d['advice'].items() if abs(a['season'] - sum(a['per']) / len(a['per'])) > .006], []); ck('žaidėjo sezono prognozė = turų vidurkis', [i for i, p in al.items() if (p.get('proj') or {}).get('rr') and abs(p['proj']['season'] - sum(p['proj']['rr']) / len(p['proj']['rr'])) > .006], [])
 # vartotojo taisyklė: žaidęs paskutinį turą ir nesantis traumų sąraše = 100 % kitam turui
 inj = {e.get('id') for e in d['injuries']['entries']}; ck('sveikas žaidėjas = 100 %', [i for i, p in al.items() if i not in inj and (p['min'][-1] or 0) > 0 and p['proj']['p'] != 1], [])
+# 0 min. = nežaidė; šiemet nežaidę; nežaisiantis kitą turą be termino; kortų kalendorius = turų prognozė (LOG 12-28)
+free = lambda p: p['id'] not in inj and p.get('club') and p.get('proj'); on = lambda p: any((m or 0) > 0 for m in p['min'])
+ck('paskutinį turą 0 min., o tikimybė 100 %', [i for i, p in al.items() if free(p) and p['pts'][-1] is not None and p['min'][-1] == 0 and p['proj']['p'] > .6], [])
+ck('šiemet nežaidę: tikimybė per didelė', [i for i, p in al.items() if free(p) and not on(p) and (p['proj']['p'] > .1 or len(p['proj']['rr']) > 3 and p['proj']['rr'][3] > .2 * p['proj']['e'] * p['proj']['opp'][3])], [])
+ck('nežais be termino: 2 turas per didelis', [e['id'] for e in d['injuries']['entries'] if e.get('id') in al and e['status'] == 'Out' and e['kind'] == 'short' and not e.get('back') and not any(w in (e.get('lt') or '') for w in ('mėnes', 'grįžti tikimasi')) and al[e['id']].get('club') and len(al[e['id']]['proj']['rr']) > 1 and al[e['id']]['proj']['rr'][1] > .48 * al[e['id']]['proj']['e'] * al[e['id']]['proj']['opp'][1] + .02], [])
+ck('kortų kalendoriaus sudėtis = turų prognozė', [t for t, v in d['cardplan'].items() if [x['v'] for x in v['rows']] != d['advice'][t]['per']], [])
 half = lambda r: r >= 20
 for t, a in d['advice'].items():
     for k, n in (('tc_free', 'Triple Captain'), ('bb_free', 'Bench Boost')): ck(f'laisva korta {n} {t}', bool(a[k]), not any(s['team'] == t and s['card'] == n and half(s['round']) == half(R + 1) for s in d['specials']))

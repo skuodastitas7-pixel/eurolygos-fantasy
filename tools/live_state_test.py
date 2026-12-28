@@ -66,6 +66,10 @@ async def main(which):
             R9=await pg.evaluate("()=>{location.hash='analitika-prognozes';return new Promise(z=>setTimeout(()=>{const t=[...document.querySelectorAll('#view table')].find(t=>/Laimėti turą/.test(t.tHead?.textContent)&&/Prognozė/.test(t.tHead.textContent));z(t?[...t.tBodies[0].rows].map(r=>[r.querySelector('a[href^=\"#komanda-\"]').getAttribute('href').slice(9),r.cells[2].textContent,r.cells[3].textContent.replace(/\\s/g,' ')]):[])},900))}")
             ck(len(R9)==len(H0),'prognozių lentelė nerasta')
             for u,x,w in R9:ck(x==E[u] and w==pc(O[u]['next'][0]),'analitika-prognozes',u,(x,w),(E[u],pc(O[u]['next'][0])))
+            # kortų kalendoriaus šio turo eilutė = turo prognozė
+            await go('analitika-kortos',600)
+            for u in H0:
+                v=await pg.evaluate("t=>{document.querySelector('#view [data-cpt=\"'+t+'\"]').click();return new Promise(z=>setTimeout(()=>{const t=[...document.querySelectorAll('#view table')].find(t=>/^TurasSudėtis/.test(t.tHead?.textContent.replace(/\\s/g,'')));z(t?t.tBodies[0].rows[0].cells[1].textContent.trim():null)},200))}",u);ck(v==E[u],'kortų kalendorius',u,v,E[u])
             # varžovas šalia turo prognozės = to turo varžovas; kapitono kandidatai dar nežaidę
             opp={c:o for g in G for c,o in((g[3],g[4]),(g[4],g[3]))};lk={c for g in G[:k or 0] for c in g[3:5]};PL={p['id']:p for r in d['rosters'].values() for p in r}|{p['id']:p for p in d['free_agents']};sl=lambda c:c.lower().replace('ž','z')
             for r,hd in(('eurolyga-analize','Kitas'),('agentai','Kitas'),('eurolyga-kitas','Varžovas')):

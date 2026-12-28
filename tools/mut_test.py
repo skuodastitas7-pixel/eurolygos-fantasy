@@ -27,6 +27,8 @@ M = {'nieko': lambda d: None,
      'žaidėjo sezono prognozė +5': lambda d: z(d)['proj'].update(season=z(d)['proj']['season'] + 5),
      'laisva korta': lambda d: d['advice'][a].update(tc_free=not d['advice'][a]['tc_free']),
      'sveiko žaidėjo tikimybė 0,9': lambda d: next(p for p in d['rosters'][a] if p['proj']['p'] == 1).update(proj=dict(next(p for p in d['rosters'][a] if p['proj']['p'] == 1)['proj'], p=.9)),
+     'kortų kalendoriaus sudėtis': lambda d: d['cardplan'][a]['rows'][-1].update(v=1),
+     '0 min. žaidėjo tikimybė 1': lambda d: next(p for p in d['free_agents'] if p['pts'][-1] is not None and p['min'][-1] == 0 and p['id'] not in {e.get('id') for e in d['injuries']['entries']})['proj'].update(p=1),
      'klubo tempas': lambda d: next(iter(d['euroleague']['clubs'].values()))['adv'].update(poss=1)}
 for k in ('tests', 'cap', 'fa', 'cards', 'ideas', 'lu'): M[f'patikimumo lentelė {k} iš ankstesnio turo'] = lambda d, k=k: d['proj_meta'][k].update(r=R - 1)
 W = tempfile.mkdtemp(prefix='mut_test'); miss = []

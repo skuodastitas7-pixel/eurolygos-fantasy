@@ -52,7 +52,7 @@ for r in range(R0, R + 1):
     for p in al:
         z = q.get(p['id'])
         if not z or not z['rr'] or z['p'] <= 0: continue
-        z['rr'][0] /= z.get('mf', 1) * z['p']; z['p'] = 1 if p['pts'][r - 1] is not None else 0; z['b0'] = z['rr'][0]
+        z['rr'][0] /= z.get('mf', 1) * z['p']; z['p'] = z['pm'] = 1 if p['pts'][r - 1] is not None else 0; z['b0'] = z['rr'][0]
     M.redistribute(al, q, r - 1)
     K += [(z['b0'], z['rr'][0], z['mf'], p['pts'][r - 1]) for p in al for z in [q.get(p['id'])] if z and 'b0' in z and z['p'] and z['n'] >= 3]
 ks = lambda L, i: dict(bias=round(S.mean(z[i] - z[3] for z in L), 2), mae=round(S.mean(abs(z[3] - z[i]) for z in L), 3), n=len(L)); up = [z for z in K if z[2] > 1.05]; dn = [z for z in K if z[2] < .95]
@@ -63,13 +63,13 @@ C = collections.defaultdict(list)
 for p in al:
     if not p.get('club'): continue
     for r in range(3, R + 1):
-        if r not in clubr[p['club']] or not any(v is not None for v in p['pts'][:r - 1]): continue
+        if r not in clubr[p['club']] or not any(M.on_court(p, q) for q in range(1, r)): continue
         k = 0
         for q in range(r - 1, 0, -1):
             if q not in clubr[p['club']]: continue
-            if p['pts'][q - 1] is None: k += 1
+            if not M.on_court(p, q): k += 1
             else: break
-        C[0 if k == 0 else 1 if k == 1 else 3 if k <= 5 else 6].append(p['pts'][r - 1] is not None)
+        C[0 if k == 0 else 1 if k == 1 else 3 if k <= 5 else 6].append(M.on_court(p, r))   # 0 min. = nežaidė
 pc = lambda k: f'{round(100 * S.mean(C[k]))} %'; add('Tikimybė žaisti pagal praleistus turus', f'žaidęs paskutinį turą žaidžia {pc(0)}, praleidęs vieną {pc(1)}, 2–5 turus {pc(3)}, 6 ir daugiau {pc(6)} ({nn(sum(map(len, C.values())))} atvejų)', True)
 # ar turo favorito šansai ne per dideli: kiek favoritų laimėjo ir kokia tokio ar mažesnio skaičiaus tikimybė pagal paskelbtus šansus
 H = [x for x in d['odds']['history'] if x.get('winner')]; q = [1.0]; hit = 0; ex = 0
@@ -95,6 +95,7 @@ for nm, f, tx in (('Didesnės centrų prognozės', lambda z: z['x'] * (1.106 if 
 k = pm['cards']; add('Kortų vertės prognozė', f'Triple Captain tikra nauda: spėta vid. {lt(k["tc_say"])}, gauta {lt(k["tc_got"])} FPTS, Bench Boost: spėta {lt(k["bb_say"])}, gauta {lt(k["bb_got"])} ({k["n"]} sudėtys)', abs(k['tc_say'] - k['tc_got']) < 1.5 and abs(k['bb_say'] - k['bb_got']) < 1.5)
 sp = d['proj_meta'].get('spread')
 if sp: add('30+ FPTS tikimybė', f'vidutiniškai spėta {lt(100 * sp["p30"])} %, iš tikrųjų 30+ surinkta {lt(100 * sp["r30"])} % atvejų, į 80 % ribas pateko {round(100 * sp["in80"])} % ({nn(sp["n"])})', abs(sp['p30'] - sp['r30']) < .015)
-E = [r['scores'][t] - v['exp'] for h in d['odds']['history'] for r in d['rounds'] if r['round'] == int(h['before']) for t, v in h['teams'].items()]
+GN = lambda t, r: sum(s['gain'] for s in d['specials'] if (s['team'], s['round']) == (t, r))   # prognozė prieš turą kortų neturi
+E = [r['scores'][t] - GN(t, r['round']) - v['exp'] for h in d['odds']['history'] for r in d['rounds'] if r['round'] == int(h['before']) for t, v in h['teams'].items()]
 sdc = d['odds']['params']['sd']; ic = S.mean(abs(x) < 1.2816 * sdc for x in E); add('Komandos taškų ribos', f'80 % ribos plotis ±{round(1.2816 * sdc)} FPTS, į jas pateko {round(100 * ic)} % komandų rezultatų ({len(E)})', .74 <= ic <= .86)
 d['proj_meta']['tests'] = dict(r=R, rows=T); json.dump(d, open(F, 'w'), ensure_ascii=False, separators=(',', ':'))

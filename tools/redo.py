@@ -70,7 +70,7 @@ def advice(d, z):
         A = d['advice'][t]; per = []; rows = []
         for k in range(NREM):
             o = opt(ros, val(k)); per.append(round(o[0] * SC, 2))
-            rows.append({'r': NR + k, 'v': round(o[0], 1), 'tc': round(val(k)(o[1]), 1), 'cap': o[1]['id'],
+            rows.append({'r': NR + k, 'tc': round(val(k)(o[1]), 1), 'cap': o[1]['id'],
                          'bb': round(0.5 * sum(val(k)(x) for x in o[4]), 1), 'bench': [x['id'] for x in o[4]]})
         o = opt(ros, val(0)); slots = {}
         for x in o[2]: slots[x['id']] = 'C' if x is o[1] else 'S'
@@ -98,7 +98,7 @@ def advice(d, z):
         for a, b in zip(rows, card_rows(ros, NR, NREM)): a.update(b)
         # vėlesni turai: nežaidžiantys pakeičiami (tools/later_test.py, po 2-7 turų: nuokrypis -11,1 -> -1,8, paklaida -1,35, SE 0,58)
         A['per'] = per[:1] + [round(r['vv'] * SC, 2) for r in rows[1:]]; A['season'] = round(statistics.mean(A['per']), 2)
-        for r in rows: del r['vv']
+        for r, v in zip(rows, A['per']): del r['vv']; r['v'] = v   # kortų kalendoriaus „Sudėtis“ = ta pati turo prognozė
         tc_net(rows, ros, NR, DAYS, z)
         A['tc'] = rows[0]['tc']; A['bb'] = rows[0]['bb']
         assert rows[0]['tc'] <= SCT * max(p['proj']['x'] / max(p['proj']['p'], .3) for p in ros) + 1 and all(abs(model3.PK[p['id']][0] - p['proj']['p']) < .02 for p in ros if model3.PK.get(p['id'])), 'sugadinta PK (spread.py)'
