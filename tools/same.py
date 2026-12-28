@@ -168,5 +168,13 @@ async def main():
         # paaiškinimai, kurie buvo netikri
         tx=await go('eurolyga-prognoze',600);await eq('lygiųjų paaiškinimas kaip el_stats.tie','tarpusavio pergalių, tada tarpusavio taškų skirtumo ir tik tada bendro skirtumo' in tx,True)
         pf=sum(x['act']>=x['opt']-.01 for v in d['hindsight'].values() for x in v);tx=await go('sprendimai',600);await eq('„niekas nepasieks“, nors pasiekta '+str(pf)+' k.','niekas nepasieks' in tx and pf>0,False)
+        # kapitonų suvestinėje ir raiščio uždarbis bei dažniausias kapitonas; tos pačios lentelės nekartojamos kitur
+        tx=await go('analitika-kapitonai',900);J=await pg.evaluate("()=>{const s=[...document.querySelectorAll('#view h3.sect')].find(h=>h.textContent.startsWith('Kapitonų suvestinė')).closest('section'),h=[...s.querySelectorAll('thead th')].map(x=>x.textContent.trim());return [...s.querySelectorAll('tbody tr')].map(r=>Object.fromEntries([...r.cells].map((c,i)=>[h[i],i==1?c.querySelector('a').getAttribute('href').slice(9):c.textContent.trim()])))}")
+        for x in J:
+            t=x['Komanda'];L=[p for r in range(1,R+1) for p in d['lineups'][t][str(r)] if p['slot'] in('C','T')];c={}
+            for p in L:c[p['name']]=c.get(p['name'],0)+1
+            m=re.match(r'(.*)\s\((\d+)\)$',x.get('Dažniausias',''));await eq('kapitonų suvestinė '+t,[num(re.sub(r'\s','',x.get('Uždirbta raiščiu','0'))),bool(m) and c.get(m[1])==int(m[2])==max(c.values())],[round(sum((p['counted'] or 0)-(p['pts'] or 0) for p in L),2),True])
+        await eq('kapitonų paaiškinimas kaip redo.hindsight','geriausias startinio penketo žaidėjas' in tx,True)
+        for r,z in(('analitika-kapitonai','Raiščio sąskaita'),('analitika-prognozes','Geriausios prognozės:'),('analitika-pasiekimai','Serijų kalendorius'),('analitika-kortos','Kortų laiko juosta')):await eq('dublis '+z,z in await go(r,600),False)
         print('palyginta',n,'nesutampa',bad);await b.close();return bad
 sys.exit(asyncio.run(main())>0)

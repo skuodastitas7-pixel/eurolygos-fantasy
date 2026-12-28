@@ -1,4 +1,4 @@
-"""Paieškos patikra. python3 tools/search_test.py  (linksniai, klubai, bendrapavardžiai, klausimai; 0 = gerai)
+"""Paieškos patikra. python3 tools/search_test.py [SENAS.html]  (linksniai, klubai, bendrapavardžiai, klausimai, meniu pavadinimai; 0 = gerai)
 python3 tools/search_test.py lyginti SENAS.html  parodo užklausas, kurių atsakymas pasikeitė, nors anksčiau kas nors buvo rasta"""
 import json,sys
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,7 @@ def queries(g):
     Q=g.evaluate("""()=>{const o=[];__x('allPlayers()').forEach(p=>{o.push(p.name,p.full||p.name,'kada žaidžia '+p.name,'kieno '+p.name)});__x('S.data').managers.forEach(m=>{['','kapitonas','geriausias turas','blogiausias turas','vieta','taškai','šansai','mainai kiek','dvikovos'].forEach(z=>o.push((m.first+' '+z).trim(),(m.team+' '+z).trim()))});Object.values(__x('EL().clubs')).forEach(c=>['','centrai','gynėjai','puolėjai','traumos','tvarkaraštis'].forEach(z=>o.push((c.short+' '+z).trim(),(c.name+' '+z).trim())));__x('SR_PAGES').forEach(p=>o.push(p[1]));__x('SRCH.sect').forEach(e=>o.push(e.t));return [...new Set(o)]}""")
     return Q+['laisvi centrai','laisvi gynėjai 20+','mano puolėjai','kitų centrai','turo rekordas','rekordai','kas laimėjo 19 turą','kas paskutinis 19 ture','19 turas','20 turas','Dovydas vs Titas','Aidenas prieš Luką','kas mano kapitonas','mano vieta','mano mainai kiek','laisvas centras iš Olympiacos','kapitonas','traumos','taisyklės','draftas','kreditai','prizai','triple captain','bench boost','kitas turas','kada kitas turas','kada prasideda turas','kas laimės lygą','geriausi laisvi žaidėjai','tada','veikla','mano komanda']
 with sync_playwright() as p:
-    b,g=page(p,R+'index.html')
+    b,g=page(p,sys.argv[1] if len(sys.argv)==2 else R+'index.html')
     if len(sys.argv)>2:
         Q=queries(g); N=g.evaluate(RUN,Q); b.close(); b,g=page(p,sys.argv[2]); O=g.evaluate(RUN,Q); b.close(); k=0
         for (q,a,f),(_,a0,f0) in zip(N,O):
@@ -49,6 +49,18 @@ with sync_playwright() as p:
         ok=bool(a) and (a[0].startswith(w) or (len(x)>1 and a[0].startswith(x[0]) and sorted(x[1].strip(')').split(', '))==sorted(a[0].split('(')[1].split(')')[0].split(', ')))) or (q.startswith('kada žaidžia Stam') and len(a)==3) or (q.startswith('Tel') and 'Hapoel' in a[0] and 'Maccabi' in a[0]); ok=ok and not(no and any(no in z for z in a)); bad+=not ok; print('' if ok else 'BLOGAI',q,a[:1])
     for q in ('Luko','Lukas','Tito','Dovydui'):
         i={'L':'lukas','T':'titas','D':'dovydas'}[q[0]]; a=g.evaluate(RUN,[q])[0][2]; ok=any(z.endswith('#komanda-'+i) for z in a[:5]); bad+=not ok; print('' if ok else 'BLOGAI',q,a[:2])
+    # kiekvienas meniu pavadinimas randa savo puslapį tarp 3 pirmų
+    N=g.evaluate("()=>{const o=[];__x('NAV').forEach(x=>x.items.forEach(i=>{const a=__x('srFind')(i[1]),r=__x('navHref')(i[0]).slice(1);o.push([i[1],a.findIndex(e=>e.r===r)+1,a.length])}));return o}")
+    no=[x for x in N if not 0<x[1]<=3]; bad+=bool(no); print('BLOGAI' if no else '','meniu pavadinimai',len(N)-len(no),'iš',len(N),no[:16])
+    # vardas ir įprastas žodis: jei tikslaus atsakymo nėra, rodoma komanda ar žaidėjas
+    G=dict(titas='Tito',vakaris='Vakario',dovydas='Dovydo',lukas='Luko',martynas='Martyno',tadas='Tado',aidenas='Aideno',dominykas='Dominyko',emilis='Emilio',kornelijus='Kornelijaus'); no=[]; k=0
+    for z in ('mainai','komanda','sudėtis','žaidėjai','kreditai','traumos'):
+        for i,(q,a,f) in zip(G,g.evaluate(RUN,[v+' '+z for v in G.values()])): k+=1; any(e.endswith(('#komanda-'+i,'~'+i)) or (i=='titas' and e.endswith('#mano')) for e in (a+f)[:3]) or no.append(q)
+    bad+=bool(no); print('BLOGAI' if no else '','vadovas ir žodis',k-len(no),'iš',k,no[:8]); no=[]; k=0
+    P=g.evaluate("()=>__x('allPlayers()').filter(p=>p.cur&&p.avg!=null).map(p=>[p.name.split(' ').slice(1).join(' '),'zaidejas-'+p.id])")
+    for z in ('prognozė','trauma','vidurkis'):
+        for x,(q,a,f) in zip(P,g.evaluate(RUN,[x[0]+' '+z for x in P])): k+=1; any(e.endswith('#'+x[1]) for e in (a+f)[:5]) or no.append(q)
+    ok=len(no)<=k*.02; bad+=not ok; print('' if ok else 'BLOGAI','žaidėjas ir žodis',k-len(no),'iš',k,no[:8],[(q,(a+f)[:3]) for q,a,f in g.evaluate(RUN,no[:4])])
     # apžvalgos atėjo vėliausiai, paieška jau atidaryta
     f=g.evaluate("()=>{const r=__x('S.reviews');__x('S.reviews=null;SRCH.idx=null;0');__x('srFind')('5 turo apzvalga');window.__r=r;const i=document.getElementById('srch-in');i.value='5 turo apzvalga';__x('srRender()');const a=document.querySelectorAll('.srch-it[href*=apzvalga]').length;__x('S.reviews=window.__r;revShow();0');return [a,document.querySelectorAll('.srch-it[href*=apzvalga-]').length]}")
     ok=f[0]==0 and f[1]>0; bad+=not ok; print('' if ok else 'BLOGAI','vėliau atėjusios apžvalgos',f)
