@@ -57,8 +57,13 @@ def rank(rows, g):
     for i, r in enumerate(q): r[5] = i + 1
     return q
 
+# sezonų top 20 žaidėjai, kurių pozicijos šaltinyje nėra (įrašyta ranka)
+POSX = {'eAKK': 'C', 'eAEE': 'F', 'eAFS': 'G', 'eAFD': 'F', 'eJJQ': 'C', '2264364': 'G', 'eLGX': 'F', '2867804': 'G', '2865861': 'F'}
+
 def leaders(H, q):
     """Sezono top 20, tobula sudėtis, MVP, PIR ir reitingo lyderiai iš surikiuotų eilučių q."""
+    for k, v in POSX.items():
+        if k in H['players'] and not H['players'][k][1]: H['players'][k][1] = v
     P = lambda k: H['players'][str(k)]; per = lambda v, r: rnd(v / r[2]); five = []; lim = {'G': 2, 'F': 2, 'C': 1}
     for r in q:
         p = (P(r[0])[1] or '?')[0]
