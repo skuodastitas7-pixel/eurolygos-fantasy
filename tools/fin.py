@@ -1,6 +1,7 @@
 """Turo užbaigimas: BN taškai, sudėtys, kortos, lentelė, protokolai. Vienas scenarijus visiems turams (anksčiau fin19a-e).
   python3 tools/fin.py TURAS raw.json [data.json]     # neatitikimas sustabdo (assert), tada data.json nekeičiamas
 raw = {sc: {'R-2': [...], 'R-1': [...]}, lu: {fantasyTeamId: {players}}, pl: [žaidėjai: vardas, fantasy_pts, a], bx: {kodas: {teams: [{team, tot, pl}]}}}
+bx pl eilutė: ['PAVARDĖ, VARDAS', numeris, 'min:sek', pts, orb, drb, ast, stl, blk, tov, pf, val, m2, a2, m3, a3, fm, fa] (m2, a2 = tik dvitaškiai, be tritaškių; ta pati tvarka kaip el_stats.BS). Galutines p.bs sumas perrašo el_stats.py iš protokolų.
 (BN turai skaičiuojami nuo 0). Prognozes, patarimus, kortų planą, koeficientus ir praėjusių turų vertinimą po to perskaičiuoja redo.py, Eurolygos statistiką ir hist/g – el_stats.py."""
 import json, sys, os, re, statistics, unicodedata, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +53,7 @@ def boxes(raw, al):
         cl = [BXC[t['team']] for t in b['teams']]; res[tuple(cl)] = tuple(t.get('tot') for t in b['teams'])
         for club, t in zip(cl, b['teams']):
             for r in t['pl']:
+                assert r[3] == 2 * r[12] + 3 * r[14] + r[16], ('protokolo eilutė: taškai nelygūs 2×m2 + 3×m3 + fm (ar m2 be tritaškių?)', r)
                 last, first = [x.strip() for x in r[0].split(',', 1)] if ',' in r[0] else (r[0], '')
                 q = [p for p in al if p['club'] == club and norm(p['full']).endswith(norm(last))]
                 if len(q) > 1: q = [p for p in q if norm(p['full'])[0] == norm(first)[:1]]

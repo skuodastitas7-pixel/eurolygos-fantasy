@@ -4,6 +4,7 @@ Duomenys: tools/raw/el2026.json.gz {box, pbp, adv, sched, teams, sofa} (tools/el
 Eiga po turo: fin.py (lentelė, BN taškai, kortos), el_stats.py (kartu ir istorija, el_hist.py), redo.py, tests.py, inj_snap.py, stale.py."""
 import json, os, sys, gzip, math, datetime, statistics as st, re, unicodedata
 from collections import defaultdict
+from decimal import Decimal, ROUND_HALF_UP
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FEED2SITE = {'PRS': 'PBB', 'PAR': 'PAR', 'MIL': 'EA7', 'IST': 'EFS', 'PAM': 'VAL', 'MUN': 'BAY', 'ULK': 'FEN', 'RED': 'CZV', 'MAD': 'RMB', 'BES': 'BJK',
@@ -270,15 +271,17 @@ def sim(d, ot=(), n=20000):
     w0 = np.array([e['clubs'][c]['w'] for c in C]); hw = np.zeros((20, 20)); hd = np.zeros((20, 20)); dist = np.zeros((20, 20)); W = np.zeros(20)
     for g in e['games']:
         if g[5] is not None: a, b = ix[g[3]], ix[g[4]]; w = (a, b) if g[5] > g[6] else (b, a); hw[w] += 1; m = 0 if g[0] in ot else g[5] - g[6]; hd[a, b] += m; hd[b, a] -= m
+    pr = {(x['ca'], x['cb']): 0 for x in d.get('bets_open') or [] if x.get('kind') == 'el'}   # lažybos, kuris klubas baigs aukščiau: iš tų pačių simuliacijų
     for _ in range(n):
         q = R0 + rng.normal(0, RSD, 20); m = q[hi] - q[ai] + HCA + rng.normal(0, SDG, len(left)); h = m > 0; m = np.where(abs(m) < OTM, 0, m); X = hw.copy(); M = hd.copy()
         X[hi, ai] += h; X[ai, hi] += ~h; M[hi, ai] += m; M[ai, hi] -= m; w = X.sum(1); W += w; D = M.sum(1)
         o = [z for x in sorted(set(w), reverse=True) for z in tie([int(i) for i in np.flatnonzero(w == x)], X, M, D)]; dist[o, np.arange(20)] += 1
+        for k in pr: pr[k] += o.index(ix[k[0]]) < o.index(ix[k[1]])
     dist /= n; out = {}
     for c in C:
         p = dist[ix[c]]; f = lambda x: round(float(x), 3)
         out[c] = dict(r=rnd(r[c]), w=rnd(W[ix[c]] / n), top4=f(p[:4].sum()), top6=f(p[:6].sum()), pi=f(p[6:10].sum()), out=f(p[10:].sum()), first=f(p[0]), dist=[f(v) for v in p], exp_pos=rnd(sum((i + 1) * v for i, v in enumerate(p))))
-    return dict(clubs=out, hca=HCA, sd=SDG, n=n, left=len(left)), r
+    return dict(clubs=out, hca=HCA, sd=SDG, n=n, left=len(left), **({'pairs': {a + '>' + b: round(v / n, 3) for (a, b), v in pr.items()}} if pr else {})), r
 
 def rates(db):
     """Klubų tempas (atakos per 40 min.) ir taškai per 100 tikrų atakų iš protokolų: vienintelis šaltinis visiems puslapiams, pratęsimai neiškreipia."""
@@ -317,7 +320,7 @@ def x5(db, d, r):
     # PIR
     nm = lambda i: db.P[i]['full'] if i in db.P else ' '.join(w.title() for w in reversed(i.lstrip('~').split(', ')))
     idn = lambda i: i if i[0] != '~' else None
-    A = {i: (len(L), st.mean(z['val'] for z in L), st.mean(z['f'] for z in L), st.mean(z['min'] for z in L), L[-1]['club']) for i, L in db.by.items()}
+    A = {i: (len(L), st.mean(z['val'] for z in L), st.mean(z['f'] for z in L), st.mean(z['min'] for z in L), (db.P.get(i) or {}).get('club') or L[-1]['club']) for i, L in db.by.items()}
     row = lambda i: [idn(i), nm(i), A[i][4], A[i][0], rnd(A[i][1]), rnd(A[i][2]), rnd(A[i][3])]
     q = [i for i, a in A.items() if a[0] >= 5 and a[3] >= 10]; X = np.array([A[i][1] for i in q]); Y = np.array([A[i][2] for i in q]); k, c0 = np.polyfit(X, Y, 1)
     gap = sorted(q, key=lambda i: A[i][2] - c0 - k * A[i][1]); g8 = lambda i: row(i) + [rnd(A[i][2] - c0 - k * A[i][1])]
@@ -332,8 +335,8 @@ def x5(db, d, r):
                     over=[g8(i) for i in gap[::-1][:10]], under=[g8(i) for i in gap[:10]], recs=rec)
     ro = defaultdict(list)
     for i, L in db.by.items():
-        c = L[-1]['club']; L = [z for z in L if z['club'] == c]
-        if i[0] != '~': ro[c].append([i, len(L), int(sum(z['st'] for z in L)), rnd(st.mean(z['min'] for z in L)), {str(z['r']): rnd(z['min']) for z in L}, round(sum((z['st'] + z['min'] / 1000) * .5 ** (R - z['r']) for z in L), 4)])   # svoris startiniam penketui: atspėta 3,66 iš 5, pagal sezono startus 3,21
+        c = (db.P.get(i) or {}).get('club') or L[-1]['club']; L = [z for z in L if z['club'] == c]   # dabartinis klubas: išvykęs nebepriklauso rotacijai
+        if i[0] != '~' and L: ro[c].append([i, len(L), int(sum(z['st'] for z in L)), rnd(st.mean(z['min'] for z in L)), {str(z['r']): rnd(z['min']) for z in L}, round(sum((z['st'] + z['min'] / 1000) * .5 ** (R - z['r']) for z in L), 4)])   # svoris startiniam penketui: atspėta 3,66 iš 5, pagal sezono startus 3,21
     x['rotation'] = {c: sorted(v, key=lambda z: -z[3]) for c, v in ro.items()}
 
 def injuries(d):
@@ -386,7 +389,9 @@ def sofa_ids(db, raw, H, H26):
                     if any(len(w) > 3 and norm(w) in norm(p[1]) for w in re.split(r'[ ,-]+', z['nm'].split(',')[0])) and abs(p[3] - z['sec']) < 45: out[z['key']] = p[0]; used.add(p[0])
     return out, rat
 
+el_name = lambda n: ' '.join(w.title() for w in reversed(n.split(', ')))
 def history(db, d, raw, H, E, H26):
+    import el_hist
     sid, rat = sofa_ids(db, raw, H, H26); S = H['seasons']['26/27']; R = db.R; e = d['euroleague']; old = {r[0]: r for r in S['rows']}
     c2t = {}
     for r in S['rows']:   # klubo Sofascore id
@@ -399,18 +404,13 @@ def history(db, d, raw, H, E, H26):
         k = inv.get(r[0]); i = db.site.get(k) or ('~' + db.NM[k] if k else None)
         if i in db.by: votes[db.by[i][-1]['club']][r[1]] += 1
     tmid = {c: max(v, key=v.get) for c, v in votes.items()}; assert len(set(tmid.values())) == 20
-    rows = []; need = math.ceil(.6 * R)
+    rows = []
     for i, L in db.by.items():
         s = sid.get(L[-1]['key'])
-        if not s or str(s) not in H['players']: print('be istorijos profilio', i, len(L)); continue
-        n = len(L); t = {k: sum(z[k] for z in L) for k in F}; f = sum(z['f'] for z in L); reb = t['drb'] + t['orb']; dd = td = 0
-        for z in L:
-            q = sum(v >= 10 for v in (z['pts'], z['drb'] + z['orb'], z['ast'], z['stl'], z['blk'])); dd += q == 2; td += q >= 3
-        a = lambda v: rnd(v / n, 2); rt = rnd(st.mean(rat[s]), 2) if rat.get(s) else None; I = lambda k: int(t[k])
-        rows.append([s, tmid[L[-1]['club']], n, a(f), rnd(f), None, rt, 1, n, I('sec'), I('pts'), I('m2'), I('a2'), I('m3'), I('a3'), I('fm'), I('fa'), int(t['m2'] + t['m3']), int(t['a2'] + t['a3']), I('drb'), I('orb'), int(reb),
-                     I('ast'), I('stl'), I('blk'), I('tov'), I('pf'), I('val'), dd, td, a(t['pts']), a(t['drb'] + 1.5 * t['orb']), a(1.5 * t['ast']), a(1.5 * t['stl']), a(t['blk']), a(t['fd']),
-                     a(-(t['a2'] - t['m2']) - (t['a3'] - t['m3']) - (t['fa'] - t['fm']) - .5 * t['blka']), a(-1.5 * t['tov'] - 5 * sum(z['pf'] >= 5 for z in L)), a(10 * dd + 30 * td), a(sum(1.5 if z['win'] else -1.5 for z in L))])
-    for k, r in enumerate(sorted((r for r in rows if r[2] >= need), key=lambda r: -r[3])): r[5] = k + 1
+        if not s or str(s) not in H['players']:   # dar be Sofascore profilio: raktas kaip rungtynių žurnale (el_hist.keys)
+            c = L[-1]['key']; q = H26['pl'].setdefault(c, [el_name(L[-1]['nm']), '']); q[1] = q[1] or str(s or ''); k = q[1] or el_hist.ALIAS.get('e' + c, 'e' + c); H['players'].setdefault(k, [el_name(L[-1]['nm']), L[-1]['pos'] or '', '', '', None, None, [], None]); s = int(k) if k.isdigit() else k
+        rows.append(el_hist.season_row(s, tmid[L[-1]['club']], L, rnd(st.mean(rat[s]), 2) if rat.get(s) else None))
+    q = el_hist.rank(rows, R)
     S['rows'] = rows; S['g'] = R; S['tm'] = {str(tmid[c]): [H['teams'][str(tmid[c])][0], k['w'], k['l'], k['pf'], k['pa']] for c, k in e['clubs'].items()}
     y = '26/27'
     for r in rows:
@@ -419,24 +419,8 @@ def history(db, d, raw, H, E, H26):
         s = sid.get(db.by[i][-1]['key'])
         if i[0] != '~' and s and str(s) in H['players']: H['site'].setdefault(i, s)
     # elhist
-    tn = lambda t: H['teams'][str(t)][0]; q = sorted((r for r in rows if r[5]), key=lambda r: r[5]); per = lambda v, r: rnd(v / r[2])
-    top = [dict(id=r[0], n=H['players'][str(r[0])][0], pos=H['players'][str(r[0])][1], t=tn(r[1]), g=r[2], min=rnd(r[9] / 60 / r[2]), f=r[3], ft=r[4], pts=per(r[10], r), reb=per(r[21], r), ast=per(r[22], r), stl=per(r[23], r),
-                blk=per(r[24], r), tov=per(r[25], r), pir=per(r[27], r), rt=r[6], dd=r[28] + r[29], fpm=round(r[4] / (r[9] / 60), 3), rk=r[5]) for r in q[:20]]
-    bt = min(e['clubs'], key=lambda c: e['clubs'][c]['pos']); bk = e['clubs'][bt]; five = []; lim = {'G': 2, 'F': 2, 'C': 1}
-    for r in q:
-        ps = (H['players'][str(r[0])][1] or '?')[0]
-        if lim.get(ps, 0) > 0: lim[ps] -= 1; five.append(r[0])
-        if len(five) == 5: break
-    pb = max(q, key=lambda r: r[27] / r[2]); rb = max((r for r in q if r[6]), key=lambda r: r[6]); Z = E['seasons'][-1]
-    Z.update(g=R, best=[tn(tmid[bt]), bk['w'], bk['l']], ppg=rnd(e['league_ppg']), top=top, five=five, mvp=q[0][0], pirl=[pb[0], H['players'][str(pb[0])][0], per(pb[27], pb)], rtl=[rb[0], H['players'][str(rb[0])][0], rb[6]], top10avg=rnd(st.mean(r[3] for r in q[:10])))
-    by = {r[0]: r for r in rows}
-    for i, s in H['site'].items():
-        r = by.get(s)
-        if not r: continue
-        v = E['site'].get(i)
-        if v is None: continue
-        v[1] = [z for z in v[1] if z[0] != y] + [[y, tn(r[1]), r[2], r[3], r[5]]]
-    # hist/g: 14 turas iš protokolų (buvo tik minutės ir sumaišyti kodai), kitiems turams trūkstami kėliniai
+    bt = min(e['clubs'], key=lambda c: e['clubs'][c]['pos']); bk = e['clubs'][bt]; E['seasons'][-1].update(el_hist.leaders(H, q), g=R, best=[H['teams'][str(tmid[bt])][0], bk['w'], bk['l']], ppg=rnd(e['league_ppg']))
+    # hist/g: visi šio sezono turai iš naujausių protokolų (anksčiau 1–13, 15–18 turai likdavo be vėlesnių oficialių pataisų), FPTS kaip BasketNews
     PL = {}
     for g in db.G:
         rr = []
@@ -446,14 +430,11 @@ def history(db, d, raw, H, E, H26):
                 if z['side'] != i: continue
                 p = db.P.get(z['id']); bn = p['pts'][g['r'] - 1] if p and z['sec'] > 0 and len(p['pts']) >= g['r'] else None; fv = bn if bn is not None else rnd(z['f'], 2)
                 rr[i].append([z['key']] + [int(z[k]) for k in F[:18]] + [int(z['st']), int(z['pm']), fv])
-                if z['key'] not in H26['pl']: a = z['nm'].split(', '); H26['pl'][z['key']] = [' '.join(w.title() for w in reversed(a)), str(sid.get(z['key']) or '')]
+                if z['key'] not in H26['pl']: H26['pl'][z['key']] = [el_name(z['nm']), str(sid.get(z['key']) or '')]
         PL[g['c']] = (g, rr)
-    G = [x for x in H26['g'] if x[3] != 14]; have = {x[0] for x in G}   # trūkstami turai pridedami iš protokolų
-    for c, (g, rr) in PL.items():
-        if c not in have: G.append([c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', g['r'], g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]])
-    for x in G:
-        if not x[8] and x[0] in PL: x[8], x[9] = PL[x[0]][0]['q']
-    H26['g'] = sorted(G, key=lambda x: x[0]); import el_hist; el_hist.records(H, E, H26)
+    G = [[c, datetime.datetime.fromtimestamp(g['ts'], datetime.UTC).strftime('%Y-%m-%d'), 'RS', g['r'], g['code'][0], g['code'][1], g['hs'], g['as_'], g['q'][0], g['q'][1], rr[0], rr[1]] for c, (g, rr) in PL.items()]
+    H26['g'] = sorted(G, key=lambda x: x[0]); use = {r[0] for g in G for r in g[10] + g[11]}; H26['pl'] = {k: v for k, v in H26['pl'].items() if k in use}   # be nebenaudojamų laikinų kodų
+    el_hist.records(H, E, H26)
     return sid, rat, tmid
 
 def fix_schedule(d, raw):
@@ -484,15 +465,27 @@ def fix_schedule(d, raw):
         assert old5 == (k['m'], k['w'], k['l'], k['pf'], k['pa']), (c, old5)
     pl = [g for g in e['games'] if g[5] is not None]; e['league_ppg'] = round(sum(g[5] + g[6] for g in pl) / len(pl) / 2, 2)
 
+def adv_sum(v, al, L):
+    """BasketNews pažangi statistika klubą pakeitusiam: viena eilutė iš abiejų klubų. Per rungtynes skaičiuojami dydžiai sveriami rungtynėmis, dalys minutėmis, taiklumas iš protokolų."""
+    n = [r[3] for r in v]; w = [r[3] * (r[15][0] or 0) for r in v]; out = v[0][:3] + [sum(n)]
+    for i in range(4, 16):
+        g = n if i in (4, 14, 15) else w; x = sum((r[i][0] or 0) * q for r, q in zip(v, g)) / sum(g)
+        if i == 6 and L: x = 100 * sum(z['pts'] for z in L) / (2 * sum(z['a2'] + z['a3'] + .44 * z['fa'] for z in L))
+        x = rnd(x, 0 if i in (6, 7, 8, 9, 12) else 1); o = [r[i][0] or 0 for r in al if r[1] != v[0][1]]
+        out.append([int(x) if x == int(x) and i in (6, 7, 8, 9, 12) else x, 1 + sum(q < x if i == 12 else q > x for q in o)])
+    return out
+
 def ratings_adv(db, d, raw, rat, sid):
     P = db.P; e = d['euroleague']; A = defaultdict(list)
     for r in raw['adv']: A[norm(r[1][0])].append(r)
+    pir = {i: sum(z['val'] for z in L) / len(L) for i, L in db.by.items()}; up = lambda x: float(Decimal(repr(x)).quantize(Decimal('0.1'), ROUND_HALF_UP))
     keys = ['pir', 'usg', 'ts', 'ast', 'oreb', 'dreb', 'stl', 'blk', 'tov', 'net', 'fd', 'sec']; m = ns = 0
     for p in P.values():
-        r = max(A.get(norm(p['full']), []), key=lambda r: r[3], default=None); p['adv'] = None
+        v = A.get(norm(p['full']), []); r = adv_sum(v, raw['adv'], db.by.get(p['id'])) if len(v) > 1 else v[0] if v else None; p['adv'] = None
         if r:
             m += 1; v = {k: r[4 + i] for i, k in enumerate(keys)}
             p['adv'] = dict(gp=r[3], **{k: v[k][0] for k in keys}, rank={k: v[k][1] for k in ('pir', 'usg', 'ts', 'net', 'ast', 'oreb', 'dreb', 'tov')})
+            if p['id'] in pir: p['adv']['pir'] = up(pir[p['id']]); p['adv']['rank']['pir'] = 1 + sum(x > pir[p['id']] for x in pir.values())   # PIR iš protokolų: visame žaidėjo puslapyje tas pats skaičius
         L = db.by.get(p['id']); s = sid.get(L[-1]['key']) if L else None; p['sofa'] = None
         if L: ns += 1; p['sofa'] = dict(g=len(L), s=int(sum(z['st'] for z in L)), r=rnd(st.mean(rat[s]), 2) if rat.get(s) else None, sr=[z['r'] for z in L if z['st']])
     TN = {'panathinaikos': 'PAO', 'barcelona': 'BAR', 'czvezda': 'CZV', 'partizan': 'PAR', 'virtus': 'VIRT', 'zalgiris': 'ŽAL', 'real': 'RMB', 'eaarmani': 'EA7', 'olympiacos': 'OLY', 'besiktas': 'BJK', 'efes': 'EFS', 'fenerbahce': 'FEN', 'hapoel': 'HTA',
@@ -502,7 +495,7 @@ def ratings_adv(db, d, raw, rat, sid):
     for c, (g, v) in TT.items():
         e['clubs'][c]['adv'] = dict(gp=g, **{**{k: q[0] for k, q in v.items()}, **own[c]}, rank=dict(tov_opp=v['tov_opp'][1], **{k: q[c] for k, q in rks.items()}))
     mm = lambda k: rnd(st.mean(v[k] for v in own.values()))
-    d['adv_meta'].update(lg=dict(poss=mm('poss'), ortg=mm('ortg'), drtg=mm('drtg')), matched=m, qual=len(raw['adv']), through=db.R, sofa=ns)
+    d['adv_meta'].update(lg=dict(poss=mm('poss'), ortg=mm('ortg'), drtg=mm('drtg')), matched=m, qual=len(A), through=db.R, sofa=ns)
 
 def best(db, d, raw, sid):
     inv = {}
@@ -519,6 +512,22 @@ def best(db, d, raw, sid):
         if pts != g[5] and pts == g[6]: B.reverse()
         e['best'][ev] = B
 
+BS = ('pts', 'orb', 'drb', 'ast', 'stl', 'blk', 'tov', 'pf', 'val', 'm2', 'a2', 'm3', 'a3', 'fm', 'fa')   # p.bs = [rungtynės, sekundės] + BS, ta pati tvarka kaip index.html BSK
+def players(db):
+    """Iš protokolų: p.bs = sezono sumos (tik rungtynės, kuriose buvo aikštėje), p.cl = {turas: klubas} tik klubą keitusiems, turams iki dabartinio klubo.
+    Neregistruotas turas priskiriamas ankstesniam klubui iki pirmo naujo klubo protokolo, o jei tokio dar nėra – dabartiniam."""
+    cl = defaultdict(dict)
+    for g in db.G:
+        for z in g['pl']: cl[z['id']][g['r']] = z['club']
+    for i, p in db.P.items():
+        L = db.by.get(i, [])
+        if L or p.get('bs'): p['bs'] = [len(L), int(sum(z['sec'] for z in L))] + [int(sum(z[k] for z in L)) for k in BS]
+        p.pop('cl', None); c = {}; cur = next((v for _, v in sorted(cl[i].items())), None); last = max(cl[i], default=0)
+        for r in range(1, db.R + 1):
+            cur = cl[i].get(r, cur) if r <= last else p.get('club')
+            if cur and cur != p.get('club') and p.get('club'): c[str(r)] = cur
+        if c: p['cl'] = c
+
 def main():
     D = lambda f: json.load(open(os.path.join(ROOT, f)))
     def W(o, f): json.dump(o, open(os.path.join(ROOT, f), 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -529,6 +538,6 @@ def main():
     print('BN ir protokolo FPTS skiriasi', len(bad), bad[:20]); print('žaidė, bet BN taškų nėra', len(no), no[:10])
     km = clubs5(d); d['x5']['sim'], r = sim(d, {g['id'] for g in db.G if g['ot']}); x5(db, d, r); injuries(d)
     x['refs'] = refs(db, x['refs'].get('next')); x['onoff'] = onoff(db); x['x6'] = x6(db, x['x6'], km)
-    sid, rat, _ = history(db, d, raw, H, x['elhist'], H26); ratings_adv(db, d, raw, rat, sid); best(db, d, raw, sid)
+    sid, rat, _ = history(db, d, raw, H, x['elhist'], H26); ratings_adv(db, d, raw, rat, sid); best(db, d, raw, sid); players(db)
     W(d, 'data.json'); W(x, 'data-x.json'); W(H, 'hist.json'); W(H26, 'hist/g/2026.json')
 if __name__ == '__main__': main()

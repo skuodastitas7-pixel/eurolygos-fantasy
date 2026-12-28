@@ -30,6 +30,15 @@ M = {'nieko': lambda d: None,
      'kortų kalendoriaus sudėtis': lambda d: d['cardplan'][a]['rows'][-1].update(v=1),
      '0 min. žaidėjo tikimybė 1': lambda d: next(p for p in d['free_agents'] if p['pts'][-1] is not None and p['min'][-1] == 0 and p['id'] not in {e.get('id') for e in d['injuries']['entries']})['proj'].update(p=1),
      'klubo tempas': lambda d: next(iter(d['euroleague']['clubs'].values()))['adv'].update(poss=1)}
+bs = lambda d: next(p for p in d['rosters'][a] if (p.get('bs') or [0])[0] > 5); allp = lambda d: [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]
+M.update({'dvitaškiai +5': lambda d: bs(d)['bs'].__setitem__(11, bs(d)['bs'][11] + 5),
+     'sezono sumose trūksta rungtynių': lambda d: bs(d)['bs'].__setitem__(0, bs(d)['bs'][0] - 1),
+     'klubą keitusio senos rungtynės naujame klube': lambda d: [p.pop('cl', None) for p in allp(d)],
+     'PIR tik iš vieno klubo': lambda d: bs(d)['adv'].update(pir=bs(d)['adv']['pir'] + 2),
+     'traumų sąrašas iš praėjusio turo': lambda d: [e.update(ref=R) for e in d['injuries']['entries']],
+     'vietinės lygos rungtynės iš praėjusio turo': lambda d: d['dom'].update(r=R),
+     'traumų nuotrauka neišsaugota': lambda d: d['injuries']['snap'].pop(),
+     'pažangi statistika iš praėjusio turo': lambda d: [p['adv'].update(gp=p['adv']['gp'] - 1) for p in allp(d) if p.get('adv')]})
 for k in ('tests', 'cap', 'fa', 'cards', 'ideas', 'lu'): M[f'patikimumo lentelė {k} iš ankstesnio turo'] = lambda d, k=k: d['proj_meta'][k].update(r=R - 1)
 W = tempfile.mkdtemp(prefix='mut_test'); miss = []
 try:
@@ -38,8 +47,17 @@ try:
     os.remove(W + '/tools'); shutil.copytree(ROOT + '/tools', W + '/tools', ignore=shutil.ignore_patterns('node_modules', '__pycache__', 'raw', '*.md'))
     for n, f in M.items():
         d = copy.deepcopy(d0); f(d); json.dump(d, open(W + '/data.json', 'w'), ensure_ascii=False)
-        A = subprocess.run([sys.executable, 'tools/audit.py', 'duomenys'], cwd=W, capture_output=True, text=True); S = subprocess.run([sys.executable, 'tools/stale.py'], cwd=W, capture_output=True, text=True); s = not S.stdout.startswith('pasenę: 0')
+        A = subprocess.run([sys.executable, 'tools/audit.py', 'duomenys'], cwd=W, capture_output=True, text=True); S = subprocess.run([sys.executable, 'tools/stale.py'], cwd=W, capture_output=True, text=True); s = S.returncode != 0
         hit = bool(A.returncode) or s; print(('OK ' if hit == (n != 'nieko') else 'NE ') + n, '| audit', A.returncode, '| stale', int(s), '|', (A.stdout.strip() or A.stderr[-100:])[:110])
         if hit != (n != 'nieko'): miss.append(n)
+    json.dump(d0, open(W + '/data.json', 'w'), ensure_ascii=False)
+    def h1(H): r = next(r for r in H['seasons']['04/05']['rows'] if r[2] > 9); r[2] -= 1
+    def h2(H): k = next(iter(H['gl']['same'])); b = H['gl']['same'].pop(k); H['players'][k] = list(H['players'][b])
+    for n, F1, f in (('nėra paskutinio turo apžvalgos', 'reviews.json', lambda v: v.pop(0)), ('istorijos lentelėje trūksta rungtynių', 'hist.json', h1), ('istorijoje žaidėjas dviem įrašais', 'hist.json', h2),
+                     ('istorijos MVP', 'data-x.json', lambda x: x['elhist']['seasons'][0].update(mvp=1))):
+        q = json.load(open(f'{ROOT}/{F1}')); f(q); os.remove(f'{W}/{F1}'); json.dump(q, open(f'{W}/{F1}', 'w'), ensure_ascii=False)
+        S = subprocess.run([sys.executable, 'tools/stale.py'], cwd=W, capture_output=True, text=True); hit = S.returncode == 1 and S.stdout.startswith('pasenę: 1'); print(('OK ' if hit else 'NE ') + n, '|', S.stdout[:150].replace('\n', ' '), S.stderr[-100:]); M[n] = f
+        if not hit: miss.append(n)
+        os.remove(f'{W}/{F1}'); os.symlink(f'{ROOT}/{F1}', f'{W}/{F1}')
 finally: shutil.rmtree(W)
 assert open(ROOT + '/data.json', 'rb').read() == F0; print('klaidų', len(M) - 1, 'nepagauta', len(miss), miss); sys.exit(bool(miss))

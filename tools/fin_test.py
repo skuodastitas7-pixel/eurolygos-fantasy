@@ -17,7 +17,7 @@ def fake(d, seed=20):
             if w and sl == ('B' if w == 'boost_bench' else 'C'): gain[t] = gain.get(t, 0) + v * (.5 if sl == 'B' else 1)
             L.append(dict(cardIdentifier=CI[sl], captain=sl == 'C', player=dict(who(p), team=dict(team=dict(abbreviation=p['club'])))))
         lu['f' + t] = {'players': L}; ft = dict(id='f' + t, title=nm[t], wildcards=[dict(identifier=w, fantasyRound=R - 1)] if w else []); z = d['totals'][str(R - 1)][t]; a.append(dict(pointsTotal=z, fantasyTeam=ft)); b.append(dict(pointsTotal=round(z + s, 2), fantasyTeam=ft))
-    row = lambda p: [p['full'].split(' ', 1)[-1] + ', ' + p['full'].split(' ', 1)[0], 'P', '%d:00' % max(5, round(p['proj'].get('min') or 12))] + [1] * 15
+    row = lambda p: [p['full'].split(' ', 1)[-1] + ', ' + p['full'].split(' ', 1)[0], 'P', '%d:00' % max(5, round(p['proj'].get('min') or 12))] + [6] + [1] * 14
     bx = {str(10 * R - 9 + i): {'teams': [{'team': N2[c], 'tot': 90 - 5 * j + i, 'pl': [row(p) for p in al if p['club'] == c and pts[p['id']] is not None]} for j, c in enumerate(g[3:5])]} for i, g in enumerate(g for g in d['euroleague']['games'] if g[1] == R)}
     pl = [dict(who(p), a=(lambda v: sum(v) / len(v) if v else None)([x for x in p['pts'] + [pts[p['id']]] if x is not None])) for p in al]
     return {'sc': {str(R - 2): a, str(R - 1): b}, 'lu': lu, 'pl': pl, 'bx': bx}, CARD, gain
@@ -53,7 +53,8 @@ try:
     def b4(r): r['bx'].popitem()
     def b5(r): x = next(q for q in r['pl'] if q['fantasy_pts'] is not None); x['fantasy_pts'] = None
     def b6(r): t = next(iter(CARD)); [x['fantasyTeam']['wildcards'].append(dict(identifier='xx', fantasyRound=R - 1)) for x in r['sc'][str(R - 1)] if x['fantasyTeam']['id'] == 'f' + t]
-    for f, n in ((b1, 'taškai +1'), (b2, 'sudėtyje 12'), (b3, 'protokole trūksta žaidėjo'), (b4, 'trūksta protokolo'), (b5, 'trūksta BN taškų'), (b6, 'nežinoma korta')):
+    def b7(r): p = next(iter(r['bx'].values()))['teams'][0]['pl'][0]; p[12] += p[14]; p[13] += p[15]
+    for f, n in ((b1, 'taškai +1'), (b2, 'sudėtyje 12'), (b3, 'protokole trūksta žaidėjo'), (b4, 'trūksta protokolo'), (b5, 'trūksta BN taškų'), (b6, 'nežinoma korta'), (b7, 'dvitaškiuose įskaityti tritaškiai')):
         q = json.loads(json.dumps(raw)); f(q); z = run(0, W, q, d0); same = json.load(open(W + '/data.json')) == d0; assert z.returncode and same, ('nesustojo', n); print('  sustabdo:', n, '|', z.stderr.strip().split('\n')[-1][:110])
 finally: shutil.rmtree(W)
 assert open(ROOT + '/data.json', 'rb').read() == F0; print(f'{R} turo užbaigimas veikia')

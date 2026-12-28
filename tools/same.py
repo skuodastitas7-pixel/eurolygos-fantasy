@@ -21,8 +21,9 @@ async def main():
     bad=0;n=0
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1280,'height':900});
-        for k,u,ct in(('--html','**/index.html*','text/html; charset=utf-8'),('--data','**/data.json*','application/json')):
-            if k in OPT:await pg.route(u,lambda r,q,b=open(OPT[k]).read(),c=ct:r.fulfill(body=b,content_type=c))
+        SRC=open(OPT.get('--html','index.html')).read();HK='function roundGrades(r){';assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={rg:roundGrades,sec:roundGradeSection,coach:coachData,on:onCourt,all:allPlayers,an:analysis};\n'+HK)   # svetainės funkcijos patikroms be puslapio
+        await pg.route('**/index.html*',lambda r,q:r.fulfill(body=SRC,content_type='text/html; charset=utf-8'))
+        if '--data' in OPT:await pg.route('**/data.json*',lambda r,q,b=open(OPT['--data']).read():r.fulfill(body=b,content_type='application/json'))
         await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(4000)
         async def go(r,w=700):
             await pg.evaluate("r=>location.hash=r",r);await pg.wait_for_timeout(w);return await pg.evaluate(TXT)
@@ -90,6 +91,49 @@ async def main():
         # turo įvertinimas: antraštėje arčiausiai maksimumo buvusi sudėtis
         ef={t:next(x['act']/x['opt'] for x in d['hindsight'][t] if x['r']==R) for t in T};bw=' ir '.join(first[s['id']] for s in d['standings'] if ef[s['id']]>max(ef.values())-1e-9);await go('turai',900);tx=await pg.evaluate(SEC,f'{R} turo įvertinimas')
         await eq('turo įvertinimo antraštė',bool(re.search('sudėliojo '+bw+r'\b',tx)),True);tx=await go('laikrastis',700);await eq('laikraščio turo treneris',bool(re.search('Turo treneris ?'+bw+' surinko',tx)),True)
+        # turo antraštė ir pažymys visiems turams; trenerio įvertinimas: laisvieji agentai iš sudėčių, kortos, svoriai, lygiems vidutinė vieta
+        T1=[s['id'] for s in d['standings']];HS={(t,x['r']):x for t in T for x in d['hindsight'][t]}
+        def gr(v,asc=False):return {t:10-(sum((v[u]<v[t]) if asc else (v[u]>v[t]) for u in v)+(sum(v[u]==v[t] for u in v)-1)/2)*9/(len(v)-1) for t in v}
+        J=await pg.evaluate("R=>{const o={};for(let r=1;r<=R;r++){const e=document.createElement('div');e.innerHTML=window.__G.sec(r);o[r]=[e.querySelector('p.data').textContent.replace(/[\\s\\u00a0]+/g,' '),Object.fromEntries(window.__G.rg(r).map(x=>[x.id,x.g]))]}return o}",R)
+        for r in range(1,R+1):
+            e={t:HS[t,r]['act']/HS[t,r]['opt'] for t in T1};mx=max(e.values());ls=max(HS[t,r]['lost'] for t in T1);w1=' ir '.join(first[t] for t in T1 if mx-e[t]<1e-9);z1=J[str(r)][0]
+            await eq(f'{r} turo antraštė',(f'sudėliojo {w1} (' in z1,any(f'paliko {first[t]} (' in z1 for t in T1 if HS[t,r]['lost']==ls)),(True,True))
+            a1,b1=gr(e),gr({t:HS[t,r]['cap_lost'] for t in T1},True);await eq(f'{r} turo pažymys (sudėtis ×2, kapitonas ×1)',[t for t in T1 if abs(J[str(r)][1][t]-(2*a1[t]+b1[t])/3)>1e-6],[])
+        fa=dict.fromkeys(T,0)
+        for p in al:
+            mv=[m for m in p['moves'] if (m[0],m[1]) not in U]
+            for k,m in enumerate(mv):
+                if not m[2] and m[3]:fa[m[3]]+=sum(x['counted'] or 0 for r in range(m[0],min(mv[k+1][0] if k+1<len(mv) else 99,R+1)) if p['own'][r-1]==m[3] for x in d['lineups'][m[3]][str(r)] if x['name']==p['name'])
+        CO={x['id']:x for x in await pg.evaluate("()=>window.__G.coach()")};await eq('trenerio laisvųjų agentų taškai',{t:round(CO[t]['fa'],2) for t in T},{t:round(fa[t],2) for t in T})
+        CG={t:sum(s['gain'] for s in d['specials'] if s['team']==t) for t in T};await eq('trenerio kortų taškai',{t:round(CO[t]['cards'],2) for t in T},{t:round(CG[t],2) for t in T})
+        su=lambda t,k:sum(x[k] or 0 for x in d['hindsight'][t]);G5=dict(eff=gr({t:su(t,'act')/su(t,'opt') for t in T}),cap=gr({t:round(su(t,'cap_lost'),6) for t in T},True),cards=gr({t:round(CG[t],6) for t in T}),trade=gr({t:CO[t]['trade'] for t in T}),fa=gr({t:round(fa[t],6) for t in T}))
+        for k in G5:await eq('trenerio balas '+k,[t for t in T if abs(CO[t]['g_'+k]-G5[k][t])>1e-6],[])
+        await eq('trenerio bendras balas (sudėtis ×2)',[t for t in T if abs(CO[t]['total']-(2*G5['eff'][t]+sum(G5[k][t] for k in('cap','cards','trade','fa')))/6)>1e-6],[])
+        # 0 min. = nežaidė
+        OC=await pg.evaluate("R=>Object.fromEntries(window.__G.all().map(p=>[p.id,Array.from({length:R},(_,i)=>window.__G.on(p,i+1)?1:0).join('')]))",R)
+        await eq('žaidė aikštėje (0 min. = ne)',[i for i,p in ap.items() if OC[i]!=''.join(str(int(v is not None and m!=0)) for v,m in zip(p['pts'],p['min']))],[])
+        # klubų FPTS iš tuometinių klubų: el. protokolų klubas (hist/g), ne dabartinis
+        CS={};HG=json.load(open('hist/g/2026.json'));gid={v:g for g in d['euroleague']['games'] for v in[d['euroleague']['bx'].get(str(g[0]))] if v}
+        for g in HG['g']:
+            for k in(0,1):
+                for x in g[10+k]:
+                    p=ap.get(HG['site'].get(x[0]));c=gid[g[0]][3+k]
+                    if p and p['pts'][g[3]-1] is not None:CS[c]=CS.get(c,0)+p['pts'][g[3]-1]
+        AN=await pg.evaluate("()=>Object.fromEntries(Object.entries(window.__G.an().C).map(([k,v])=>[k,v.cf]))");await eq('klubo žaidėjų FPTS per rungtynes',[(c,round(AN[c],1),round(CS[c]/R,1)) for c in CS if abs(AN[c]-CS[c]/R)>.06],[])
+        for c in('HTA','CZV'):
+            tx=await go('klubas-'+slug(c),600);await eq('klubo puslapio FPTS '+c,f'kartu surenka {f1(CS[c]/R)} FPTS' in tx,True)
+        # klubą keitusio žaidėjo puslapis: kiekvieno turo rungtynės iš protokolų; vienas PIR
+        for i,p in ap.items():
+            if not p.get('cl') and i not in('jared-butler','kamar-baldwin','chris-silva'):continue
+            await go('zaidejas-'+i,600);h=await pg.evaluate("()=>[...document.querySelectorAll('#view .ssc-c')].map(a=>a.getAttribute('href'))");w={g[3]:f'#elg-2026-{g[0]}' for g in HG['g'] for x in g[10]+g[11] if HG['site'].get(x[0])==i};await eq('žaidėjo grafiko rungtynės '+i,{r:h[r-1] for r in w},w)
+        for i in list(dict.fromkeys(['elijah-bryant','kamar-baldwin','chris-silva']+[p['id'] for p in sorted((p for p in al if p.get('bs')),key=lambda p:-(p['avg'] or 0))[:12]])):
+            await go('zaidejas-'+i,500);b1=ap[i]['bs'];z=set(await pg.evaluate("()=>{const v=document.querySelector('#view').textContent.replace(/[\\s\\u00a0]+/g,' ');return [...v.matchAll(/(?:Naudingumas \\(PIR\\)|PIR per rungtynes) ?([−-]?\\d+,\\d)/g)].map(m=>m[1])}"));await eq('PIR '+i,sorted(z),[f1(b1[10]/b1[0])])
+        # istorija: nuoroda į panaikintą raktą veda į sujungtą žaidėją, žurnale abi dalys; geriausias sezonas; žaidėjas be Sofascore profilio
+        HJ=json.load(open('hist.json'));SM,AG=HJ['gl']['same'],HJ['gl']['agg'];BS=json.load(open('data-x.json'))['elhist']['best'][0]
+        for k in('eAFC','eAQU','eAIP','e009661'):
+            await go('elp-'+k,2500);v=await pg.evaluate("()=>[document.querySelector('#view h2.page').firstChild.textContent,[...document.querySelectorAll('#view .glrounds summary small')].reduce((s,x)=>s+parseInt(x.textContent),0),/undefined|NaN/.test(document.getElementById('view').innerText)]");b0=SM.get(k,k);await eq('istorijos nuoroda '+k,v,[ap[next((i for i in HJ['site'] if str(HJ['site'][i])==b0 and i in ap),'')]['full'] if any(str(HJ['site'][i])==b0 and i in ap for i in HJ['site']) else HJ['players'].get(b0,['?'])[0],AG.get(b0,[0])[0],False])
+        tx=await go('elp-eAKK',1500);await eq('istorijos žaidėjas be Sofascore profilio','35,3' in tx and 'nerastas' not in tx,True)
+        tx=await go('eurolyga-istorija-rekordai',1500);tx=await pg.evaluate(SEC,'Geriausi visų laikų fantasy sezonai');await eq('geriausias istorijos sezonas',BS[2] in tx[:400] and f1(BS[6]) in tx[:400],True)
         # prognozė ir faktas be kortų taškų
         G=lambda t,r:sum(s['gain'] for s in d['specials'] if s['team']==t and s['round']==r);HB={h['before']:h['teams'] for h in d['odds']['history'] if h['before']<=R};df=lambda t,r:d['rounds'][r-1]['scores'][t]-G(t,r)-HB[r][t]['exp']
         await go('turai',700);sv=await pg.evaluate("r=>{const h=[...document.querySelectorAll('#view h3.sect')].find(x=>x.textContent.startsWith(r+' turas: prognozė'));return Object.fromEntries([...h.closest('section').querySelectorAll('tbody tr')].map(r=>[r.querySelector('a[href^=\"#komanda-\"]').getAttribute('href').slice(9),r.lastElementChild.textContent.trim()]))}",R)

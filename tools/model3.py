@@ -283,17 +283,24 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
     redistribute(allp, res, R)
     return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 
+def club_at(p, r):
+    """Klubas ture r (p['cl'] tik klubą keitusiems, el_stats.players)."""
+    return (p.get('cl') or {}).get(str(r)) or p.get('club')
+
 def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6):
     """Minučių perskirstymas kitam turui: kai tos pozicijos klubo žaidėjai gali nežaisti, likusiems daugiau minučių.
     Daugiklis = sqrt(įprastos pozicijos minutės / tikėtinos minutės), nuo 0,8 iki 1,25. Testas 12–19 t. su žinomu
-    žaidimu: MAE 6,431 -> 6,411 (1888 atvejai)."""
-    grp = {}
+    žaidimu: MAE 6,431 -> 6,411 (1888 atvejai). Įprastos minutės: visų, kas tą turą žaidė tame klube (ir išvykusių), atvykusiojo minutės kitame klube
+    neįskaitomos (12–19 t., 169 pakitę atvejai: MSE -1,38, SE 0,68; MAE -0,034, SE 0,036)."""
+    grp = {}; hist = {}
     for p in allp:
         if p.get('club') and p['id'] in res: grp.setdefault((p['club'], p['pos']), []).append(p)
-    for ps in grp.values():
-        rs = [r for r in range(1, R + 1) if any(q.get('min') and len(q['min']) >= r and q['min'][r - 1] for q in ps)][-win:]
+        for r, m in enumerate((p.get('min') or [])[:R], 1):
+            if m and p['id'] in res: h = hist.setdefault((club_at(p, r), p['pos']), {}); h[r] = h.get(r, 0) + m
+    for k, ps in grp.items():
+        h = hist.get(k) or {}; rs = sorted(h)[-win:]
         if not rs: continue
-        usual = statistics.mean(sum((q['min'][r - 1] or 0) for q in ps if q.get('min') and len(q['min']) >= r) for r in rs)
+        usual = statistics.mean(h[r] for r in rs)
         def mm(q):
             v = [x for x in (q.get('min') or [])[:R] if x]
             return statistics.mean(v[-5:]) if v else 0

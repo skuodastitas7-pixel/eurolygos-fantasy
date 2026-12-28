@@ -1,5 +1,5 @@
 """AI asistento įrankių išvestis turi sutapti su svetainės patarimais. Reikia 8765 serverio."""
-import asyncio,json
+import asyncio,json,sys
 from playwright.async_api import async_playwright
 d=json.load(open('data.json'))
 SRC=open('index.html').read().replace('function capSteps(list){','window.__A=function(n,a){return Promise.resolve(AI_TOOLS.filter(function(t){return t.name===n})[0].execute(a))};window.__A=(function(f){return function(n,a){try{return f(n,a)}catch(e){return Promise.reject(e)}}})(window.__A);\nfunction capSteps(list){',1)
@@ -29,5 +29,5 @@ async def main():
         for z in o['teams']:bad+=abs(z['fpts_over_projection']-sum(d['rounds'][r-1]['scores'][nm[z['team']]]-G(nm[z['team']],r)-HB[r][nm[z['team']]]['exp'] for r in HB))>.11
         o=await T('site_insights',dict(topic='coach'));w=sum(z['trades_net'] for z in o['season']);bad+=abs(w)>.6;print('mainų balansų suma',round(w,2));mx=max(z['lineup_pct'] for z in o['last_round']);print('turo maksimumas',mx)
         o=await T('player_detail',dict(player=d['rosters']['titas'][0]['id']));bad+=len(o['proj_by_round'])!=38-d['rounds_played'];o=await T('club_detail',dict(club='ŽAL'));bad+=not(o['fpts_allowed_per_game'] or {}).get('G');print(o['fpts_allowed_per_game'])
-        print('problemų',bad+len(er),er);await b.close()
-asyncio.run(main())
+        print('problemų',bad+len(er),er);await b.close();return bad+len(er)
+sys.exit(asyncio.run(main())>0)

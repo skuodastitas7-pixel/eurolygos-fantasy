@@ -1,5 +1,5 @@
 """Kapitono planas prieš turą (redo.capplan) ir naršyklės skaičiavimas (capSteps) turi sutapti; gyvo turo pranešimai pagal scenarijus. Reikia 8765 serverio. python3 tools/cap_live_test.py [scenarijų ekranai]"""
-import asyncio,json,math,datetime,copy
+import asyncio,json,math,datetime,copy,sys
 from playwright.async_api import async_playwright
 d=json.load(open('data.json'));NR=d['rounds_played']+1;G=sorted([g for g in d['euroleague']['games'] if g[1]==NR],key=lambda g:g[2]);T0=G[0][2]
 iso=lambda t:datetime.datetime.fromtimestamp(t,datetime.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -42,5 +42,5 @@ async def main():
                     if 'NaN' in t or 'undefined' in t:bad+=1;print('  NaN',rt)
                 await pg.evaluate("location.hash='turo-patarejas'");await pg.wait_for_timeout(1500);await pg.screenshot(path=f'/tmp/cl{now}.png')
             print('  klaidos',er);bad+=len(er);await pg.close()
-        print('problemų',bad);await b.close()
-asyncio.run(main())
+        print('problemų',bad);await b.close();return bad
+sys.exit(asyncio.run(main())>0)
