@@ -10,6 +10,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
         pg=await b.new_page(viewport={'width':int(sys.argv[1]),'height':900}); er=[]; pg.on('pageerror',lambda e:er.append(str(e)[:200])); bad=0
+        if int(sys.argv[1])<1000: await pg.add_init_script("try{localStorage.setItem('ef-me','titas');localStorage.setItem('ef-watch','elijah-bryant,carlik-jones,aliou-diarra')}catch(e){}")   # siauras ekranas: nario ir stebimų žaidėjų vaizdas, platus: svečio
         await pg.goto('http://localhost:8765/index.html',wait_until='domcontentloaded'); await pg.wait_for_timeout(3500)
         for r in R:
             await pg.evaluate("r=>location.hash=r",r); await pg.wait_for_timeout(int(sys.argv[2]))

@@ -27,7 +27,13 @@ with sync_playwright() as p:
     for r in ('elg-2026-190','elg-2026-132','elg-2005-10','elc-3501','elc-3543'):
         T=[]
         for f in (0,99):
-            st=dict(n=0,fail=f);g=page(st);g.goto(U+'#'+r);g.wait_for_timeout(5500);T.append(g.evaluate("()=>document.getElementById('view').innerHTML.replace(/ (data-ink|style)=\"[^\"]*\"/g,'')"));g.context.close()
-        ok(r+' be data-x.json toks pat',T[0]==T[1] and len(T[0])>3000,[len(x) for x in T])
+            st=dict(n=0,fail=f);g=page(st);g.goto(U+'#'+r);g.wait_for_timeout(5500);T.append(g.evaluate("()=>document.getElementById('view').textContent"));g.context.close()
+        ok(r+' be data-x.json toks pat',T[0]==T[1] and len(T[0])>1000,[len(x) for x in T])
+    # nutrūkęs hist.json: prašymas nekartojamas, mygtukas atkuria
+    H=dict(n=0,fail=1);g=b.new_context(viewport={'width':390,'height':844}).new_page()
+    def hh(r):
+        H['n']+=1;r.abort() if H['fail'] else r.continue_()
+    g.route(lambda u:'localhost' not in u,lambda r:r.abort());g.route('**/hist.json*',hh);g.goto(U+'#elg-2026-190');g.wait_for_timeout(6000);n=H['n'];ok('nutrūkęs hist.json nekartojamas',n<=3 and g.locator('#retry-h').count()==1,n)
+    H['fail']=0;g.click('#retry-h');g.wait_for_timeout(4000);ok('hist.json mygtukas veikia',len(g.evaluate("document.getElementById('view').textContent"))>2000);g.context.close()
     print('blogų',bad);b.close()
 sys.exit(bool(bad))

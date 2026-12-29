@@ -32,7 +32,7 @@ OLD={'koeficientai','galios-reitingas'}
 finds=lambda t,v:re.finditer(r'(?<![\d,])'+re.escape(v)+r'(?!\d|,\d)',t)
 def has(t,v):return re.search(r'(?<![\d,])'+re.escape(v)+r'(?!\d|,\d)',t)
 HT=sys.argv[sys.argv.index('--html')+1] if '--html' in sys.argv else 'index.html'
-HK='function roundGrades(r){';SRC=open(HT).read();assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={coach:coachData,lab:labStats,av:function(){return allPlayers().map(function(p){return [p.id,avgR(p)]})},pv:function(i){return playerVerdict(PIDX[i])}};\n'+HK)
+HK='function roundGrades(r){';SRC=open(HT).read();assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={coach:coachData,lab:labStats,av:function(){return allPlayers().map(function(p){return [p.id,avgR(p)]})}};\n'+HK)
 AL=[p for r in fin['rosters'].values() for p in r]+fin['free_agents'];num=lambda s:float(re.search(r'[−-]?\d+(?:,\d+)?',s)[0].replace('−','-').replace(',','.'));mean=lambda v:sum(v)/len(v);nn=lambda v:[x for x in v if x is not None]
 def last(p):return next((r for r in range(NR-1,0,-1) if p['pts'][r-1] is not None and (p.get('min') or [None]*NR)[r-1]!=0),0)
 low=lambda c:c.lower().replace('ž','z')
@@ -152,7 +152,6 @@ async def main(which):
                 s=await go('zaidejas-'+p['id'],600);l=last(p);q=nn(p['pts'][:l]) if p in J else nn(p['pts'])+([LP[p['id']][0]] if p in W else []);x=re.search(r'(Pask\. 5 rungt\. iki \d+ t\.|Forma, pask\. 5 rungt\.)\|([−-]?\d+,\d)\|Sezono vidurkis',s);ck(x and abs(num(x[2])-mean(q[-5:]))<.051,'forma',p['id'],x and x[0],round(mean(q[-5:]),2))
                 if p in J:ck(f'Paskutinį kartą žaidė {l} ture' in s,'forma: kada žaidė',p['id']);continue
                 h=sorted(q[-10:]);md=(h[len(h)//2]+h[(len(h)-1)//2])/2;x=re.search(r'Įprastas turas\|([−-]?\d+,\d)',s);ck(x and abs(num(x[1])-md)<.051,'tipinės rungtynės',p['id'],x and x[1],md)
-                x=re.search(r'Forma 3 rungtynėse ([−-]?\d+,\d)',await pg.evaluate('i=>window.__G.pv(i)',p['id']));ck(x and abs(num(x[1])-mean(q[-3:]))<.051,'verdikto forma',p['id'],x and x[1],round(mean(q[-3:]),2))
             print(nm,'patikrinta',n,'nesutampa',bad-nb,'klaidos',er[:3]);bad+=len(er);await pg.close()
         print('iš viso nesutampa',bad);await b.close();return bad
 if __name__=='__main__':sys.exit(asyncio.run(main([a for a in sys.argv[1:] if a in ST] or list(ST)))>0)

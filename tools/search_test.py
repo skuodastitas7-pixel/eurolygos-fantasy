@@ -61,6 +61,9 @@ with sync_playwright() as p:
     for z in ('prognozė','trauma','vidurkis'):
         for x,(q,a,f) in zip(P,g.evaluate(RUN,[x[0]+' '+z for x in P])): k+=1; any(e.endswith('#'+x[1]) for e in (a+f)[:5]) or no.append(q)
     ok=len(no)<=k*.02; bad+=not ok; print('' if ok else 'BLOGAI','žaidėjas ir žodis',k-len(no),'iš',k,no[:8],[(q,(a+f)[:3]) for q,a,f in g.evaluate(RUN,no[:4])])
+    # pirmas atsakymas: pagrindinis puslapis ir tikslus vardas prieš panašų
+    for q,w in (('lentelė','#lentele'),('Willis statistika','#zaidejas-derek-willis')):
+        _,a,f=g.evaluate(RUN,[q])[0]; ok=(a+f)[:1] and (a+f)[0].endswith(w); bad+=not ok; print('' if ok else 'BLOGAI','pirmas',q,(a+f)[:2])
     # apžvalgos atėjo vėliausiai, paieška jau atidaryta
     f=g.evaluate("()=>{const r=__x('S.reviews');__x('S.reviews=null;SRCH.idx=null;0');__x('srFind')('5 turo apzvalga');window.__r=r;const i=document.getElementById('srch-in');i.value='5 turo apzvalga';__x('srRender()');const a=document.querySelectorAll('.srch-it[href*=apzvalga]').length;__x('S.reviews=window.__r;revShow();0');return [a,document.querySelectorAll('.srch-it[href*=apzvalga-]').length]}")
     ok=f[0]==0 and f[1]>0; bad+=not ok; print('' if ok else 'BLOGAI','vėliau atėjusios apžvalgos',f)
