@@ -229,3 +229,15 @@
 - **`enhanceView` žingsnių klaidos** ir `sectDrop` rašomos į `errLog` (`enhErr`): sugadinus `keepCols` crawl_dist.py baigiasi klaida, senoje versijoje tylėdavo.
 - **Nekviečiamos funkcijos**: ištrintos 28 (ir 2 lentelės), 24,9 KB šaltinyje; dist jų ir anksčiau neturėjo.
 - **Po peržiūros (12-29)**: `f3of` grąžinta (naudoja `watchCompare`, lūždavo „Mano komanda“ su 2+ stebimais žaidėjais; nepaskelbta). crawl ir crawl_dist siauresni nei 1000 px eina kaip narys su stebimais žaidėjais. `headLabels`: telefono kortelių etiketės skaičiuoja rowspan ir colspan (12 t. TC buvo rodoma kaip BB). `HJ`: nutrūkus hist.json prašymas kartodavosi ~700 kartų per 5,5 s, dabar 2 ir mygtukas. Paieška: „lentelė“ pirma lygos lentelė, tikslus vardas prieš panašų.
+
+## 2026-12-29: 20 turas prasidėjo (gyvas atnaujinimas)
+- **`redo.py --be-linijos`**: turui prasidėjus, kai po paskelbtos linijos dar buvo mainų ar traumų. Perskaičiuoja prognozes, patarimus, kapitono planą, savininkus ir kreditus, o `odds.history`, `x5.markets`, `x5.lines` ir `x5.ptop` palieka. Leisti PRIEŠ `live.py`, kai `d.live` tuščias.
+- **Praleistas žaidėjas**: Dain Dainja (BAR, F) žaidė 18 ir 19 ture (2 ir 51,5 FPTS), bet svetainėje jo nebuvo, nes `el_stats.py` naujų žaidėjų neprideda. Po kiekvieno turo palyginti BN `playersSearchRecordsFromClient` sąrašą su svetaine (vardai skiriasi tik: Beaubois, Yildizli, McKissic, Rogkavopoulos, Carr, Onyema). Naujam: įrašas `free_agents`, pts ir min iš BN bei protokolo, tada `el_stats.py`, `redo.py`.
+- **Mainai**: trūko 13 laisvųjų agentų ėjimų (12-24 iki 12-29) ir Kamenjas už Sorkiną (sujungta su Emilio ir Aideno 12-24 mainais). Kreditai = BN visoms 10 komandų. Klubai: Loyd OLY, German BAY.
+- **Traumos** 12-29 18:45. `model3`: „Game-time“ = 50 %, „Ready“ su `back` = kitas turas = jau dvyliktuke, 100 %.
+- **`live_pull.js` išbandytas tikrame ture**: užklausos veikia. BN komandų sumas ir žaidėjų FPTS pateikia tik baigus rungtynes, iki tol 0 ir tuščia. Skriptą galima paleisti be įklijavimo: `(0,eval)(await (await fetch('https://skuodastitas7-pixel.github.io/eurolygos-fantasy/tools/live_pull.js')).text())`.
+- **`same.py` ir `audit.py 2/2` turo metu** rodo skirtumus nuo linijos prieš turą (gyva linija, užrakinti kapitonai): tai ne klaida, turo metu tikrina `live_state_test.py`. Jo „bandomasis laisvasis agentas nerodomas“ reiškia, kad testo žaidėjas nepatenka į pirmus 15 lentelės.
+- **`tools/new_test.py`** (1–3 rungtynes sužaidę, 2016–2026 m.): atskiri svoriai MAE −0,056 (SE 0,014), be praėjusių sezonų −0,185 (SE 0,028), bet prisijungusiems po 8 turo −0,039 (SE 0,038) ir nuokrypis didesnis (+0,29 → +0,64). NETAIKYTA dabar; verta įjungti kito sezono 1–8 turams.
+- `MKT`: Olympiacos sumų dėsningumas pašalintas (statymų skill 12-28 laiko neutraliu). `refs.next`: 20 turo brigados. Ekspertai: 20 turas.
+- **Vieta pagal vidurkį tik nuo 3 rungtynių** (žaidėjo puslapis, analizė, Reitingas: 1–2 rungtynes sužaidę sąrašo gale). Dainja su 2 rungtynėmis buvo 2 iš 318.
+- `avg_check.py` ir `audit.py duomenys` turo metu įskaito gyvus FPTS (BN vidurkis jau su jais).

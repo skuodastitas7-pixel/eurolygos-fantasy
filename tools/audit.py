@@ -38,7 +38,7 @@ def data():
         if (k['w'], k['m'], k['l']) != (w, m, m - w): e.append(f'klubas {c}: {k["w"]}-{k["l"]} prieš {w}-{m - w}')
     for p in al:
         v = [x for x in p['pts'] if x is not None]
-        if v and p.get('avg') is not None and abs(sum(v) / len(v) - p['avg']) > .02: e.append(f'vidurkis {p["id"]}: {p["avg"]} prieš {sum(v) / len(v):.2f}')
+        if v and p.get('avg') is not None and p['id'] not in ((D.get('live') or {}).get('pl') or {}) and abs(sum(v) / len(v) - p['avg']) > .02: e.append(f'vidurkis {p["id"]}: {p["avg"]} prieš {sum(v) / len(v):.2f}')
         if p.get('gp') is not None and p['gp'] != len(v): e.append(f'rungtynės {p["id"]}: {p["gp"]} prieš {len(v)}')
         q = p.get('proj') or {}
         if q and not (0 <= q.get('p', 0) <= 1 and q.get('x', 0) <= q.get('e', 0) * 1.6 + 1): e.append(f'prognozė {p["id"]}')
@@ -54,7 +54,7 @@ def data():
     for t in T:
         A = D['advice'][t]; ids = {p['id'] for p in D['rosters'][t]}
         if len(ids) != 13 or set(A['slots']) != ids or any(s['id'] not in ids for s in A['cplan']['steps']): e.append(f'patarimo žaidėjai {t}')
-        if abs(A['next'] - ex[t]['exp']) > .06: e.append(f'prognozė {t}: {A["next"]}, koeficientuose {ex[t]["exp"]}')
+        if not D.get('live') and abs(A['next'] - ex[t]['exp']) > .06: e.append(f'prognozė {t}: {A["next"]}, koeficientuose {ex[t]["exp"]}')
         for r in range(1, N + 1):   # savininkas, vieta ir taškai žaidėjo eilutėje = sudėtis
             L = D['lineups'][t].get(str(r)) or []; O = {p['name']: (p['slot'][r - 1], p['pts'][r - 1]) for p in al if p['own'][r - 1] == t}
             if len(L) != 13: e.append(f'nėra sudėties {t} {r} t.')

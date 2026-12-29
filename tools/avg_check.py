@@ -6,6 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = json.loa
 for r in json.load(open(sys.argv[1])):
     if isinstance(r, list): r = dict(firstName=r[1], middleName=r[2], lastName=r[3], a=r[4])
     p = f(r); v = [x for x in p['pts'] if x is not None] if p else []
+    g = (d.get('live') or {}).get('pl', {}).get(p['id']) if p else None; v += [g[0]] if g and g[0] is not None else []   # vykstančio turo FPTS: BN vidurkis jau su jais
     if not p or r.get('a') is None or not v: continue
     n += 1; own = sum(v) / len(v)
     if abs(p['avg'] - r['a']) > .011 or abs(own - r['a']) > .011: bad.append((p['id'], 'svetainė', p['avg'], 'BN', r['a'], 'pagal turus', round(own, 2)))

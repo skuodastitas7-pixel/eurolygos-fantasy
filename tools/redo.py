@@ -1,5 +1,5 @@
 """Perskaičiuoja prognozes, patarimus, kortų planą, koeficientus ir rinkas.
-python3 tools/redo.py [data.json]   (rašo vietoje)
+python3 tools/redo.py [data.json] [--be-linijos]   (rašo vietoje)
 """
 import json, sys, os, statistics, random, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -252,8 +252,9 @@ def odds(d, seed=None):
     return teams
 
 if __name__ == '__main__':
-    f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data.json')
-    d = json.load(open(f))
-    model3.apply(d); z = spread.run(d); advice(d, z); tm = odds(d); capplan(d, z); ptop(d, z); hindsight(d); owners(d); checks(d); CR.normalize(d); CR.run(d)
+    LINE = '--be-linijos' in sys.argv; av = [x for x in sys.argv[1:] if x != '--be-linijos']   # turui prasidėjus: prognozės, patarimai ir kreditai iš naujo, o paskelbta linija prieš turą lieka
+    f = av[0] if av else os.path.join(ROOT, 'data.json')
+    d = json.load(open(f)); assert not d.get('live'), 'gyvas turas jau įrašytas: d.live, d.livetips = None'
+    model3.apply(d); z = spread.run(d); advice(d, z); tm = d['odds']['history'][-1]['teams'] if LINE else odds(d); capplan(d, z); None if LINE else ptop(d, z); hindsight(d); owners(d); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])

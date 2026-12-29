@@ -114,7 +114,7 @@ FEED2SITE = {'PRS': 'PBB', 'PAR': 'PAR', 'MIL': 'EA7', 'IST': 'EFS', 'PAM': 'VAL
 # ---------- current season ----------
 ST_P = {'out': 0.0, 'doubtful': 0.25, 'unknown': 0.5, 'probable': 0.85}
 
-INJ_P = {'out': 0.0, 'doubtful': 0.25, 'uncertain': 0.5, 'expected': 0.85, 'ready': 1.0}
+INJ_P = {'out': 0.0, 'doubtful': 0.25, 'uncertain': 0.5, 'expected': 0.85, 'ready': 1.0, 'game-time': 0.5}
 
 def inj_p(e):
     return INJ_P.get((e.get('status') or '').lower())
@@ -235,7 +235,7 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                         if ie['status'] == 'Uncertain': pn = mp if mp is not None else 0.7   # žaidė praėjusį turą, būsena neaiški: 16-19 t. žaidė 14 iš 19
                         else: pn = min(0.25, mp) if mp is not None else 0.25
                 if ie.get('kind') == 'season': pn = 0.0
-                if isinstance(ie.get('back'), int): pn = ret_p(1, NR - ie['back'] + 1) if ie['back'] <= NR else 0.0
+                if isinstance(ie.get('back'), int): pn = 1.0 if ie['back'] == NR and ie.get('status') == 'Ready' else ret_p(1, NR - ie['back'] + 1) if ie['back'] <= NR else 0.0   # Ready su grįžimo turu = jau rungtynių dvyliktuke
             if pn is None and cut is not None and not played_last:
                 pn = miss_p(*ms) or 0.08   # teste vietoj traumų sąrašo: praleistų turų serija
             if pn is None:
