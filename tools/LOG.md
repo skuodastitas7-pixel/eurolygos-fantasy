@@ -241,3 +241,11 @@
 - `MKT`: Olympiacos sumų dėsningumas pašalintas (statymų skill 12-28 laiko neutraliu). `refs.next`: 20 turo brigados. Ekspertai: 20 turas.
 - **Vieta pagal vidurkį tik nuo 3 rungtynių** (žaidėjo puslapis, analizė, Reitingas: 1–2 rungtynes sužaidę sąrašo gale). Dainja su 2 rungtynėmis buvo 2 iš 318.
 - `avg_check.py` ir `audit.py duomenys` turo metu įskaito gyvus FPTS (BN vidurkis jau su jais).
+
+## 2026-12-30: 20 turo pirma diena (5 iš 10 rungtynių, gyvas atnaujinimas)
+- **Sudėtis, keista tarp žaidimo dienų**: BN turo suma skaičiuojama pagal vietą žaidžiant (`playedAsCardIdentifier`, `playedAsCaptain`), o turui pasibaigus pagal galutinę sudėtį (`cardIdentifier`, `captain`; 1–19 t. taip sutampa visos komandos, pvz. Titas 17 t.: Bryantas pirmą dieną kapitonas, galutinai suolas ×0,5). `live_pull.js` dabar paima abu, `live.py`: `pts` = BN, `cur` = jau surinkti taškai pagal dabartinę sudėtį (tik jei skiriasi), eilutės ir `live_odds` pagal dabartinę. Be to assert sustodavo 6 komandoms, o Dovydo laukiama suma būtų 204 vietoj 173 (dvigubas kapitonas).
+- **`tools/lock.py`** (`injuries.lock`): jau žaidusių klubų turo prognozė lieka kaip prieš rungtynes (`p.ph` ir „prognozė prieš faktą“ nesikeičia), o 21+ turai skaičiuojami žinant, kas žaidė. Eiga: lock.py raw.txt box.txt → traumų įrašai → `redo.py --be-linijos` (atšaukus gyvą turą ir nieko nepakeitus, rezultatas sutampa su ankstesniu) → live.py. `stale.py` užrakintų netikrina.
+- **„Ready“ 100 % → 85 %** (`tools/ready_test.py`): 12–20 t. žaidė 30 iš 41 (be 13 turo 28 iš 33). 20 t. Key, Mitoglou ir Silva buvo dvyliktuke, bet nežaidė. Kas traumų sąraše tik dėl poilsio vietinėje lygoje (Hifi), į sąrašą nekeliamas.
+- 20 t. pirmos dienos prognozės: 111 žaidusių, MAE 6,15, nuokrypis −0,2.
+- Traumos BN 12-30 09:48 ir Eurohoops 12-30; mainų ir ėjimų po 12-29 nėra, kreditai = BN; Instagram naujų įrašų nėra; statymų skill Eurolygos skaičiai (`MKT`) nepasikeitė. BN vidurkiai 312 iš 312.
+- `test_live.py` turo metu „prieš startą nesutampa su paskelbta“ (2) yra dėl --be-linijos, ne klaida. `ai_test.py` turo metu lūžta ties captain_plan.steps: leisti su duomenimis be gyvo turo. `audit.py 1/2` „vidurkis nesutampa“ klubų ir analizės puslapiuose: ten vidurkis iš baigtų turų.

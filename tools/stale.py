@@ -40,7 +40,8 @@ for t, v in d['transfer_stats'].items():
     k = d['credits']['teams'][t]; ck('mainų skaičius ' + t, v['trades'], sum(z['kind'] == 'trade' and not z.get('undo') and t in (z['a'], z['b']) for g in d['transfers'] for z in g['deals'])); ck('kreditų likutis ' + t, k['bal'], d['credits']['start'] - k['fa'] + k['tin'] - k['tout']); ck('mainų kreditai ' + t, v['trade_net'], k['tin'] - k['tout'])
 ck('sezono tempas = turų vidurkis', [t for t, a in d['advice'].items() if abs(a['season'] - sum(a['per']) / len(a['per'])) > .006], []); ck('žaidėjo sezono prognozė = turų vidurkis', [i for i, p in al.items() if (p.get('proj') or {}).get('rr') and abs(p['proj']['season'] - sum(p['proj']['rr']) / len(p['proj']['rr'])) > .006], [])
 # vartotojo taisyklė: žaidęs paskutinį turą ir nesantis traumų sąraše = 100 % kitam turui
-inj = {e.get('id') for e in d['injuries']['entries']}; ck('sveikas žaidėjas = 100 %', [i for i, p in al.items() if i not in inj and (p['min'][-1] or 0) > 0 and p['proj']['p'] != 1], [])
+inj = {e.get('id') for e in d['injuries']['entries']}; lk = d['injuries'].get('lock') or {}; inj |= set(lk['p']) if LV and lk.get('r') == R + 1 else set()   # turo metu jau žaidusių klubų tikimybė lieka kaip prieš rungtynes
+ck('sveikas žaidėjas = 100 %', [i for i, p in al.items() if i not in inj and (p['min'][-1] or 0) > 0 and p['proj']['p'] != 1], [])
 # 0 min. = nežaidė; šiemet nežaidę; nežaisiantis kitą turą be termino; kortų kalendorius = turų prognozė (LOG 12-28)
 free = lambda p: p['id'] not in inj and p.get('club') and p.get('proj'); on = lambda p: any((m or 0) > 0 for m in p['min'])
 ck('paskutinį turą 0 min., o tikimybė 100 %', [i for i, p in al.items() if free(p) and p['pts'][-1] is not None and p['min'][-1] == 0 and p['proj']['p'] > .6], [])

@@ -28,7 +28,7 @@ def parse(txt):
             ft = {'id': c[1], 'title': c[2], 'wildcards': [{'identifier': w, 'fantasyRound': raw['round'] - 1} for w in c[5].split(',') if w]}
             T.append(c[1]); raw['lu'][c[1]] = {'players': []}
             raw['sc']['cur'].append({'pointsTotal': float(c[3]), 'fantasyTeam': ft}); raw['sc']['prev'].append({'pointsTotal': float(c[4]), 'fantasyTeam': ft})
-        elif c[0] == 'P': raw['lu'][T[int(c[1])]]['players'].append({'cardIdentifier': c[2], 'captain': c[3] == 'C', 'player': dict(nm(c[4]), fantasy_pts=num(c[5]))})
+        elif c[0] == 'P': raw['lu'][T[int(c[1])]]['players'].append({'cardIdentifier': c[2], 'captain': c[3] == 'C', 'pci': (c + [''] * 2)[6] or None, 'pcap': (c + [''] * 2)[7] == 'C', 'player': dict(nm(c[4]), fantasy_pts=num(c[5]))})
         elif c[0] == 'A': raw['pl'].append(dict(nm(c[1]), f=num(c[2]), a=num(c[3])))
         elif c[0] == 'G': raw['games'].append({'home': c[1], 'away': c[2], 'at': c[3], 'done': c[4] == '1', 'hs': int(c[5]) if c[5] else None, 'as': int(c[6]) if c[6] else None})
     return raw
@@ -70,23 +70,24 @@ def build(d, raw):
     byclub = {c: g for g in raw['games'] for c in (g['home'], g['away'])}
     teams = {}; pl = {}; ids = {}; bad = {}; own = {p['id']: t for t in d['rosters'] for p in d['rosters'][t]}
     for ftid, L in raw['lu'].items():
-        t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []; part = 0; going = False
+        t = tid[ftid]; tc = 'triple_points_captain' in WC[t]; bb = 'boost_bench' in WC[t]; rows = []; part = 0; going = False; bn = 0   # bn: BN suma pagal vietas žaidžiant, rows: pagal dabartinę sudėtį (ji lems galutinį rezultatą)
         if not L['players']: print('sudėtis dar nepateikta:', t)
         for x in L['players'] or suggested(d, t):
             p = site(x['player']); assert p, x['player']
-            sl = slot_of(x['cardIdentifier'], x['captain'], tc); pts = x['player']['fantasy_pts']; done = p['club'] in played
+            sl = slot_of(x['cardIdentifier'], x['captain'], tc); psl = slot_of(x['pci'], x['pcap'], tc) if x.get('pci') else sl; pts = x['player']['fantasy_pts']; done = p['club'] in played
             if own.get(p['id']) != t: print('PERSPĖJIMAS: BN sudėtyje', t, 'yra', p['name'], '(svetainėje', (own.get(p['id']) or 'laisvasis agentas') + '): pirma atnaujinti sudėtis')
             if not done:   # rungtynės vyksta: BN komandos suma jau su daliniais taškais, svetainė juos ima tik pasibaigus
-                part += round((pts or 0) * mult(sl, bb), 2); going = going or pts is not None; pts = None
+                part += round((pts or 0) * mult(psl, bb), 2); going = going or pts is not None; pts = None
             r = {'name': p['name'], 'club': p['club'], 'slot': 'C' if sl == 'T' else sl, 'pts': pts, 'counted': round((pts or 0) * mult(sl, bb), 2), 'played': done}
-            rows.append(r); ids[(t, p['id'])] = (r, sl)
+            rows.append(r); ids[(t, p['id'])] = (r, sl); bn += round((pts or 0) * mult(psl, bb), 2)
             if done: pl[p['id']] = [pts, t, r['slot']]
         rows.sort(key=lambda r: 'CSB6BI'.index(r['slot'][0]) + (0.5 if r['slot'] == 'B' else 0))
-        s = round(sum(r['counted'] for r in rows), 2)
+        cur = round(sum(r['counted'] for r in rows), 2); s = round(bn, 2)
         df = abs(s + part - score[t])
         if going and .02 < df <= 15: print('PERSPĖJIMAS: rungtynės vyksta, BN suma ir sudėtis perskaitytos ne tuo pačiu metu:', t, round(s + part, 2), score[t])
         elif df > .02: bad[t] = (round(s + part, 2), score[t])
         teams[t] = {'pts': s, 'left': sum(1 for r in rows if not r['played'] and r['slot'] != 'I' and r['club'] in byclub), 'rows': rows}
+        if abs(cur - s) > .005: teams[t]['cur'] = cur   # sudėtis pakeista po žaidimo dienos: tiek jau žaidusių taškų liks galutiniame rezultate
         if tc: teams[t]['tc'] = True
         if bb: teams[t]['bb'] = True
     assert not bad, bad
@@ -120,7 +121,7 @@ def live_odds(d, ids, WC, N=20000):
     L = d['live']; R = L['round']; T = list(L['teams']); A = d['advice']; NREM = 38 - R
     P = {p['id']: p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v}
     tot = d['totals'][str(R - 1)]; rnd = random.Random(R); W0 = [r['winner'] for r in d['rounds']]
-    mean = {}; frac = {}; now = {t: L['teams'][t]['pts'] for t in T}
+    mean = {}; frac = {}; now = {t: L['teams'][t].get('cur', L['teams'][t]['pts']) for t in T}
     cur = d['odds']['history'][-1]['teams']
     for t in T:
         rest = 0; full = 0; bb = 'boost_bench' in WC[t]
