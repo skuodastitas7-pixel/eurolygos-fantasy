@@ -264,6 +264,23 @@ def tie(ids, W, M, D):
         v = {i: f(i) for i in ids}; q = sorted(set(v.values()), reverse=True)
         if len(q) > 1: return [z for x in q for z in tie([i for i in ids if v[i] == x], W, M, D)]
     return ids
+def final4(Q, ix, cl):
+    """Tikimybė patekti į Finalinį ketvertą iš tų pačių sezono simuliacijų: 7–10 vietos žaidžia įkrintamąsias (7–8, 9–10, pralaimėjęs su laimėjusiu), tada ketvirtfinaliai iki 3 pergalių (1–8, 2–7, 3–6, 4–5; namų tvarka 2-2-1).
+    Atskiras atsitiktinių skaičių šaltinis, todėl kitos simuliacijos reikšmės nesikeičia."""
+    rg = np.random.default_rng(404); cnt = dict.fromkeys(cl, 0)
+    for q, o in Q:
+        z = rg.normal(0, SDG, 23); k = iter(z); w = lambda h, a: q[h] - q[a] + HCA + next(k) > 0   # ar laimi šeimininkai
+        a, b = (o[6], o[7]) if w(o[6], o[7]) else (o[7], o[6]); c = o[8] if w(o[8], o[9]) else o[9]; e = b if w(b, c) else c; s = list(o[:6]) + [a, e]
+        for i in range(4):
+            h, v = s[i], s[7 - i]
+            if not any(ix[c] in (h, v) for c in cl): continue
+            x = y = 0; j = 0
+            while x < 3 and y < 3:
+                if j in (0, 1, 4): t = w(h, v)
+                else: t = not w(v, h)
+                x += t; y += not t; j += 1
+            for c_ in cl: cnt[c_] += ix[c_] == (h if x == 3 else v)
+    return {c: round(v / len(Q), 3) for c, v in cnt.items()}
 OTM = .7   # simuliuotas mažesnis skirtumas = pratęsimas (4,7 % rungtynių); pratęsimo taškai skirtumams neskaičiuojami
 def sim(d, ot=(), n=20000):
     e = d['euroleague']; C = list(e['clubs']); r = ratings(e['games'], C); left = [g for g in e['games'] if g[5] is None]; rng = np.random.default_rng(38)
@@ -272,16 +289,18 @@ def sim(d, ot=(), n=20000):
     for g in e['games']:
         if g[5] is not None: a, b = ix[g[3]], ix[g[4]]; w = (a, b) if g[5] > g[6] else (b, a); hw[w] += 1; m = 0 if g[0] in ot else g[5] - g[6]; hd[a, b] += m; hd[b, a] -= m
     pr = {(x['ca'], x['cb']): 0 for x in d.get('bets_open') or [] if x.get('kind') == 'el'}   # lažybos, kuris klubas baigs aukščiau: iš tų pačių simuliacijų
+    F4 = [x['ca'] for x in d.get('bets_open') or [] if x.get('kind') == 'f4']; F4Q = []   # lažybos dėl Finalinio ketverto
     for _ in range(n):
         q = R0 + rng.normal(0, RSD, 20); m = q[hi] - q[ai] + HCA + rng.normal(0, SDG, len(left)); h = m > 0; m = np.where(abs(m) < OTM, 0, m); X = hw.copy(); M = hd.copy()
         X[hi, ai] += h; X[ai, hi] += ~h; M[hi, ai] += m; M[ai, hi] -= m; w = X.sum(1); W += w; D = M.sum(1)
         o = [z for x in sorted(set(w), reverse=True) for z in tie([int(i) for i in np.flatnonzero(w == x)], X, M, D)]; dist[o, np.arange(20)] += 1
         for k in pr: pr[k] += o.index(ix[k[0]]) < o.index(ix[k[1]])
-    dist /= n; out = {}
+        if F4: F4Q.append((q, o[:10]))
+    dist /= n; out = {}; f4 = final4(F4Q, ix, F4) if F4 else None
     for c in C:
         p = dist[ix[c]]; f = lambda x: round(float(x), 3)
         out[c] = dict(r=rnd(r[c]), w=rnd(W[ix[c]] / n), top4=f(p[:4].sum()), top6=f(p[:6].sum()), pi=f(p[6:10].sum()), out=f(p[10:].sum()), first=f(p[0]), dist=[f(v) for v in p], exp_pos=rnd(sum((i + 1) * v for i, v in enumerate(p))))
-    return dict(clubs=out, hca=HCA, sd=SDG, n=n, left=len(left), **({'pairs': {a + '>' + b: round(v / n, 3) for (a, b), v in pr.items()}} if pr else {})), r
+    return dict(clubs=out, hca=HCA, sd=SDG, n=n, left=len(left), **({'pairs': {a + '>' + b: round(v / n, 3) for (a, b), v in pr.items()}} if pr else {}), **({'f4': f4} if f4 else {})), r
 
 def rates(db):
     """Klubų tempas (atakos per 40 min.) ir taškai per 100 tikrų atakų iš protokolų: vienintelis šaltinis visiems puslapiams, pratęsimai neiškreipia."""

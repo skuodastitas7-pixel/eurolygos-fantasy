@@ -2,7 +2,7 @@
 Du variantai: be gyvo įrašo ir su juo. Repo data.json nekeičiamas.  python3 tools/fin_test.py [greitai]   (greitai: be redo.py)"""
 import json, os, random, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT + '/tools'); import fin, el_live
-F0 = open(ROOT + '/data.json', 'rb').read(); d0 = json.loads(F0); R = d0['rounds_played'] + 1; FAST = 'greitai' in sys.argv
+F0 = open(ROOT + '/data.json', 'rb').read(); d0 = json.loads(F0); d0['specials'] = [s for s in d0['specials'] if not s.get('live')]; R = d0['rounds_played'] + 1; FAST = 'greitai' in sys.argv
 CI = {'C': 'g-1', 'S': 'g-2', 'B6': 'b-1', 'B': 'b-2', 'I': 'i-1'}; N2 = {v: k for k, v in fin.BXC.items()}
 
 def fake(d, seed=20):

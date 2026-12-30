@@ -249,3 +249,13 @@
 - 20 t. pirmos dienos prognozės: 111 žaidusių, MAE 6,15, nuokrypis −0,2.
 - Traumos BN 12-30 09:48 ir Eurohoops 12-30; mainų ir ėjimų po 12-29 nėra, kreditai = BN; Instagram naujų įrašų nėra; statymų skill Eurolygos skaičiai (`MKT`) nepasikeitė. BN vidurkiai 312 iš 312.
 - `test_live.py` turo metu „prieš startą nesutampa su paskelbta“ (2) yra dėl --be-linijos, ne klaida. `ai_test.py` turo metu lūžta ties captain_plan.steps: leisti su duomenimis be gyvo turo. `audit.py 1/2` „vidurkis nesutampa“ klubų ir analizės puslapiuose: ten vidurkis iš baigtų turų.
+
+## 2026-12-31: po 20 turo (pilnas atnaujinimas)
+- Turas baigtas 12-30 vakare, užbaigta tą pačią naktį: fin.py, el_stats.py, redo.py, traumos (BN 12-30 20:57, ref = 21; antros dienos klubams 20 turo praleidimas įrašytas iš protokolų), apžvalga. Mainų ir ėjimų po 12-29 nėra, kreditai = BN. BN vidurkiai 313 iš 313.
+- **Lažybos `kind: 'f4'`** (Titas prieš Vakarį, Real Finaliniame ketverte, +45 / −30 €): `el_stats.final4` iš tų pačių 20 tūkst. sezono simuliacijų, įkrintamosios 7–10 vietoms ir ketvirtfinaliai iki 3 pergalių; `x5.sim.f4`, `bets_open[].lose` = kiek pralaimėtų pirmasis. Atskiras atsitiktinių skaičių šaltinis, kitos `sim` reikšmės nesikeičia. Real 21,6 %.
+- **raw.json fin.py iš Eurolygos feed**: bx galima sudaryti iš `box.json` (el_pull OUT1), live.euroleague.net nereikia. BN pažangios statistikos eilė `adv`: pir, usage, ts, ast %, orb %, drb %, stl %, blk %, tov %, net_rating_ind, fouls_received, time_played.
+- **Prognozės**: 20 t. žaidusių 221, MAE 6,37, nuokrypis +0,77 (12–19 t. MAE 6,14–7,17); visi žaidėjai kartu laukta 7,32, gauta 7,32. „Expected“ žaidė 8 iš 11, „Game-time“ 0 iš 2, „Uncertain“ 2 iš 40.
+- **Išbandyta ir ATMESTA**: startas penkete ir minučių pokytis paskutinėse rungtynėse kaip liekanos požymis (12–20 t., tikrinta 15–20 t. mokant tik iš ankstesnių, n 1246): ΔMAE 0,000 (SE 0,009).
+- **Prognozių puslapis „Laimėti turą“** prieš turą buvo skaičiuojamas atskira 4000 bandymų simuliacija ir 4 komandoms skyrėsi 1 % nuo Koeficientų. Dabar visada `oddsNow()`. Rado `live_state_test.py` (būsena „pries“).
+- `fin_test.py`: gyvo turo kortos iš data.json pašalinamos prieš bandymą. `live_state_test.py`: bandomojo laisvojo agento formos riba plečiama, jei tinkamo nėra. „bandomasis laisvasis agentas nerodomas“ ne klaida.
+- 21 turo ekspertų patarimų ir teisėjų dar nėra. dom.py: vietinių lygų rungtynių po turo dar nebuvo, prieš 21 turą pakartoti (`dom.py`, tada redo.py).

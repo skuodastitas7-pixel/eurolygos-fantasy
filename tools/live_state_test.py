@@ -60,7 +60,8 @@ async def main(which):
                 ZR=max((p for p in fin['free_agents'] if p['id'] in LP and last(p)==NR-1 and len(nn(p['pts']))>=8),key=lambda p:p['avg'])['id'];LP[ZR]=[0,None,None]
                 # laisvasis agentas, kurio formos rodyklę šio turo rezultatas apverstų, jei vidurkis būtų jau su juo
                 fdf=lambda p:mean(nn(p['pts'][-3:]))-mean(nn(p['pts'])) if nn(p['pts'][-3:]) else 9
-                AR=max((p for p in d['free_agents'] if p['id'] in LP and p['id']!=ZR and last(p)==NR-1 and len(nn(p['pts'][-3:]))==3 and len(nn(p['pts']))>=5 and 0<=fdf(p)<1.4 and p['proj']['p']>=.5),key=lambda p:p['proj']['season']);LP[AR['id']]=[-30,None,None];AR['avg']=((AR['total'] or 0)-30)/((AR['gp'] or 0)+1)
+                LIM=next(z for z in (1.4,2,3,5) if any(p['id'] in LP and p['id']!=ZR and last(p)==NR-1 and len(nn(p['pts'][-3:]))==3 and len(nn(p['pts']))>=5 and 0<=fdf(p)<z and p['proj']['p']>=.5 for p in d['free_agents']))
+                AR=max((p for p in d['free_agents'] if p['id'] in LP and p['id']!=ZR and last(p)==NR-1 and len(nn(p['pts'][-3:]))==3 and len(nn(p['pts']))>=5 and 0<=fdf(p)<LIM and p['proj']['p']>=.5),key=lambda p:p['proj']['season']);LP[AR['id']]=[-30,None,None];AR['avg']=((AR['total'] or 0)-30)/((AR['gp'] or 0)+1)
             O=(H0 if k is None else d['livetips']['odds']['teams']);dj=json.dumps(d);nb=bad
             pg=await b.new_page(viewport={'width':1280,'height':900},timezone_id='Europe/Vilnius');er=[];pg.on('pageerror',lambda e:er.append(str(e)[:200]))
             if now:await pg.add_init_script(f"(()=>{{const D=Date,o={now*1000}-D.now();window.Date=class extends D{{constructor(...a){{a.length?super(...a):super(D.now()+o)}}static now(){{return D.now()+o}}}}}})()")
