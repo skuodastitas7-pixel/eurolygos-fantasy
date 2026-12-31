@@ -17,6 +17,7 @@ Skaito kiekvienas idėjų subagentas, pildo orkestratorius (skill'as svetaines-i
 ## Patikrinta ir atmesta testu (nekartoti iki ~25 turo, nebent su naujais duomenimis)
 - Centrų prognozių didinimas, mažesnė namų nauda, žvaigždžių didinimas, komandų žaidėjų ×1,08, komandos daugiklis atskirai, varžovo gynyba prieš poziciją, minučių tendencija, favorito priedas, dviguba savaitė, klubo keitimas, dvikovų šansų didinimas.
 - 12-27: komandos žaidėjų tikimybė 0,87 (komandos MAE +2,51 SE 0,78); proveržio žaidėjai; naujo klubo ar be praėjusio sezono priedai; startas ar suolas pagal vietą; laisvųjų agentų vertės priedai; greitesnis atsitiktinių skaičių generatorius (-53 ms SE 64).
+- 12-31: varžovo praleidžiančių žaidėjų suma (ΔMAE +0,0003, n 45 573).
 - 12-28: 30+ priedas kapitono pagalbininko rikiavime +0,03 FPTS (SE 0,04), naudos neduoda.
 - Kapitonas: sezono vidurkis, forma 3, 30+ tikimybė, be varžovo. Sudėties rikiavimas: vidurkis, forma 5, minutės, mišiniai.
 - 12-28: minučių perskirstymas pagal tuometinį klubą MSE −1,93 (SE 1,14, n 107), naudą duoda vienas klubas.

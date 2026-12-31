@@ -259,3 +259,10 @@
 - **Prognozių puslapis „Laimėti turą“** prieš turą buvo skaičiuojamas atskira 4000 bandymų simuliacija ir 4 komandoms skyrėsi 1 % nuo Koeficientų. Dabar visada `oddsNow()`. Rado `live_state_test.py` (būsena „pries“).
 - `fin_test.py`: gyvo turo kortos iš data.json pašalinamos prieš bandymą. `live_state_test.py`: bandomojo laisvojo agento formos riba plečiama, jei tinkamo nėra. „bandomasis laisvasis agentas nerodomas“ ne klaida.
 - 21 turo ekspertų patarimų ir teisėjų dar nėra. dom.py: vietinių lygų rungtynių po turo dar nebuvo, prieš 21 turą pakartoti (`dom.py`, tada redo.py).
+
+## 2026-12-31 vakaras: tarp turų (21 turas sausio 6–8 d.)
+- **Kompiuteris atsijungęs**, integruotos naršyklės nėra; debesies naršyklę blokuoja ir fantasy.basketnews.com, ir basketnews.com („Your request was blocked“), Instagram prašo prisijungti. Todėl NEPATIKRINTA: mainai ir FA ėjimai po 12-30, kreditai, BN vidurkiai, Instagram, vietinių lygų rungtynės (dom.py). Padaryti kitą kartą.
+- Traumos: BN 12-31 07:52 per WebFetch (dviem dalimis, offset 70000), palyginta su visais įrašais. Pakeista: Casarin Out, `back` 22; Giffey pridėtas; Dorsey tekstas (PAOK, 2,5 mln. eurų išpirka). BN eilučių apie Hunter, Akobundu-Ehiogu ir Lo neėmėme: mūsų įrašai naujesni (20 turo protokolai).
+- Naujienos: Barça ruošiasi atleisti Sekuličių (oficialiai dar nepaskelbta), kandidatas Galbiati; Vezenkov 20-as turo MVP.
+- **Išbandyta ir ATMESTA** (`tools/oppout_test.py`): varžovo praleidžiančių žaidėjų FPTS suma kaip požymis. 2016–2026 m., n 45 573: +0,06 FPTS už 10 trūkstamų FPTS, ΔMAE +0,0003 (SE 0,0004).
+- 21 turo ekspertų patarimų ir teisėjų dar nėra; `MKT` (12-30) nepasikeitė.
