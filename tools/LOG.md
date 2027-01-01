@@ -266,3 +266,12 @@
 - Naujienos: Barça ruošiasi atleisti Sekuličių (oficialiai dar nepaskelbta), kandidatas Galbiati; Vezenkov 20-as turo MVP.
 - **Išbandyta ir ATMESTA** (`tools/oppout_test.py`): varžovo praleidžiančių žaidėjų FPTS suma kaip požymis. 2016–2026 m., n 45 573: +0,06 FPTS už 10 trūkstamų FPTS, ΔMAE +0,0003 (SE 0,0004).
 - 21 turo ekspertų patarimų ir teisėjų dar nėra; `MKT` (12-30) nepasikeitė.
+
+## 2027-01-01: tarp turų (21 turas sausio 6–8 d.)
+- **Naršyklė vėl veikia, patikrinta viskas, kas gruodžio 31 d. liko**: BN vidurkiai 313 iš 313, 20 turo FPTS be pataisų, kreditai = BN visoms 10 komandų, Instagram naujų įrašų nėra, vietinių lygų rungtynių po 20 turo dar nebuvo (dom.py tuščias).
+- **Mainai** 12-31 13:03: Dovydas atidavė Ndiaye, Saric, Kabengele, gavo Vezenkov, Evbuomwan, Jekiri (Tadas), be kreditų. Nauja grupė `round: 21`, „Po 20 turo“.
+- **Traumos**: BN ataskaita nepasikeitė nuo 12-31 07:52, palyginta visa. Pakeista pagal kitus šaltinius: Campazzo Out, `back` 24 (ABC 4–6 sav., NewsIT apie mėnesį, in.gr 6–8 sav.; klubas termino neskelbia), patikslinti Hayes-Davis, Yabusele, Baldwin, Akobundu-Ehiogu tekstai. eurofantasyhoops 01-01 „Uncertain → Out“ masiškai pakeista be priežasčių ir datų, neperimta.
+- **Išbandyta ir ATMESTA** (`tools/coach_test.py`): trenerio keitimas sezono eigoje. 25 keitimai 2017–2026 m., per 6 rungtynes +0,90 FPTS (SE 0,38), silpni klubai be keitimo +0,51 (SE 0,17), skirtumas 0,40 (SE 0,42). Didesnis svoris rungtynėms po keitimo: ×2 ΔMAE −0,045 (SE 0,022, be klasterių), ×3 −0,043 (SE 0,037): per maža. Keitimų datos apytikslės, iš žinių, šaltiniais netikrintos.
+- `live_state_test.py` „tadas sena prognozė 144,3“: atsitiktinis sutapimas su kita lentelės reikšme (sudėties vertė), ne klaida.
+- Pasikartojantis žingsnis: dom_pull.js Sofascore skirtuke ID gali pasiimti pats iš skuodastitas7-pixel.github.io (data.json + hist.json), įklijuoti nereikia; trunka ~100 s.
+- 21 turo ekspertų patarimų ir teisėjų dar nėra; prieš turą pakartoti dom.py ir redo.py.
