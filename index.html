@@ -11676,7 +11676,7 @@ document.addEventListener('click', function(e){ var b = e.target.closest && e.ta
 /* ---------- hot bar under the masthead (newest trade, injury news or review), closable, NAUJA since last visit ---------- */
 function hotItems(){
   var d = S.data, out = [];
-  (d.news || []).slice(0, 1).forEach(function(nw){ var mn = /^Mainai/.test(nw.text), inj = /traum|nežais|abejot|praleis/i.test(nw.text); out.push({k: mn ? 'Mainai' : inj ? 'Trauma' : 'Naujiena', t: nw.text.split(/(?<=\.)\s/)[0], href: mn ? '#mainai' : '#eurolyga-traumos', id: 'n' + nw.date + nw.text.length}); });
+  (d.news || []).slice(0, 1).forEach(function(nw){ var mn = /^Mainai/.test(nw.text), inj = /traum|nežais|abejot|praleis/i.test(nw.text.split(/(?<=\.)\s/)[0]); out.push({k: mn ? 'Mainai' : inj ? 'Trauma' : 'Naujiena', t: nw.text.split(/(?<=\.)\s/)[0], href: mn ? '#mainai' : '#eurolyga-traumos', id: 'n' + nw.date + nw.text.length}); });
   var g = (d.transfers || [])[0]; if (g){ var dl = g.deals.filter(function(x){ return x.kind === 'trade' && !x.undo; }).slice(-1)[0]; if (dl) out.push({k: 'Mainai', t: team(dl.a) + ' ⇄ ' + team(dl.b) + ': ' + dl.a_gives.join(', ') + ' už ' + dl.b_gives.join(', '), href: '#mainai', id: 't' + dl.date}); }
   var rv = (S.reviews || [])[0]; if (rv) out.push({k: 'Apžvalga', t: rv.title, href: '#apzvalga-' + rv.slug, id: 'r' + rv.slug});
   return out;

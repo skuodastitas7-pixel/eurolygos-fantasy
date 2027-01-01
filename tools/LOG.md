@@ -274,4 +274,5 @@
 - **Išbandyta ir ATMESTA** (`tools/coach_test.py`): trenerio keitimas sezono eigoje. 25 keitimai 2017–2026 m., per 6 rungtynes +0,90 FPTS (SE 0,38), silpni klubai be keitimo +0,51 (SE 0,17), skirtumas 0,40 (SE 0,42). Didesnis svoris rungtynėms po keitimo: ×2 ΔMAE −0,045 (SE 0,022, be klasterių), ×3 −0,043 (SE 0,037): per maža. Keitimų datos apytikslės, iš žinių, šaltiniais netikrintos.
 - `live_state_test.py` „tadas sena prognozė 144,3“: atsitiktinis sutapimas su kita lentelės reikšme (sudėties vertė), ne klaida.
 - Pasikartojantis žingsnis: dom_pull.js Sofascore skirtuke ID gali pasiimti pats iš skuodastitas7-pixel.github.io (data.json + hist.json), įklijuoti nereikia; trunka ~100 s.
+- Juostos žyma „Trauma“ dabar tik pagal rodomą pirmą naujienos sakinį, ne visą tekstą.
 - 21 turo ekspertų patarimų ir teisėjų dar nėra; prieš turą pakartoti dom.py ir redo.py.
