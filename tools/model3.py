@@ -7,6 +7,8 @@ Naudojimas:
 """
 import json, sys, math, re, statistics, glob, os
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from el_live import ppd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 H = os.path.join(ROOT, 'hist', 'g')
 FALLBACK = 12.0   # pagrindas, kai nėra praėjusio sezono
@@ -140,8 +142,12 @@ def on_court(p, r):
     m = p.get('min') or []
     return p['pts'][r - 1] is not None and (len(m) < r or m[r - 1] is None or m[r - 1] > 0)
 
-def missed_streak(p, R, clubr, on=on_court):
-    rs = sorted(x for x in clubr.get(p['club'], ()) if x <= R)
+def club_rounds(p, R, clubr, done=()):
+    """Turai iki R, kuriuose žaidėjas galėjo žaisti: dabartinio klubo rungtynės, be turų, kai jo tuometinio klubo (p.cl) rungtynės buvo nukeltos."""
+    return sorted(x for x in clubr.get(p['club'], ()) if x <= R and ((p.get('cl') or {}).get(str(x), p['club']), x) not in done)
+
+def missed_streak(p, R, clubr, on=on_court, done=()):
+    rs = club_rounds(p, R, clubr, done)
     k = 0
     for r in reversed(rs):
         if not on(p, r): k += 1
@@ -175,6 +181,9 @@ def ret_p(ks, k):
 FA_P = (.63, .762, .847, .902)
 def fa_p(share): return FA_P[0 if share < .5 else 1 if share < .8 else 2 if share < .99 else 3]
 
+# Rungtynės, perkeltos už to turo paskutinės dienos: ką tame ture gauna klubo žaidėjai. 'avg' = sezono vidurkis (BasketNews taip darė 2025-26 m. 30 ture), 'zero' = 0, 'full' = lyg rungtynės vyktų.
+# Su 'avg' nėra varžovo, aikštės, sklaidos ir tikimybės žaisti. PRIELAIDA: vidurkį gauna ir traumuotas (BasketNews taisyklė to atskirai nenurodo).
+PPD_RULE = 'avg'
 LOCK = {}   # d.injuries.lock = {r: turas, p: {id: [tikimybė, prognozė, minučių daugiklis, žaidė 0/1]}}: rašo tools/lock.py turo eigoje, galioja tik tam turui
 PK = {}   # tikimybė žaisti kiekviename likusiame ture (kortų planui; į data.json nerašoma)
 def project(d, NR=None, w=None, cut=None, verbose=True):
@@ -194,11 +203,12 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
         r = gm[1]
         if r < NR: continue
         sched.setdefault((gm[3], r), []).append((1, gm[4])); sched.setdefault((gm[4], r), []).append((0, gm[3]))
+    PP = ppd(d) if PPD_RULE != 'full' else set(); DONE = ppd(d)
     inj = {e['id']: e for e in d['injuries']['entries'] if e.get('id')}
     lo = d['injuries'].get('lock') or {}; lock = lo['p'] if cut is None and lo.get('r') == NR else {}; LOCK.clear(); LOCK.update(lock)
     clubr = {}
     for gm in G:
-        if gm[1] <= R and gm[6] is not None: clubr.setdefault(gm[3], set()).add(gm[1]); clubr.setdefault(gm[4], set()).add(gm[1])
+        if gm[1] <= R and (gm[6] is not None or (gm[3], gm[1]) in DONE): clubr.setdefault(gm[3], set()).add(gm[1]); clubr.setdefault(gm[4], set()).add(gm[1])
     allp = [p for t in d['rosters'] for p in d['rosters'][t]] + d['free_agents']
     res = {}; mine = {p['id'] for t in d['rosters'] for p in d['rosters'][t]}
     for p in allp:
@@ -215,8 +225,10 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             e = float(np.array(fv) @ w)
             e = max(e, 0.0)
         # availability next round
-        played_last = R >= 1 and on_court(p, R) if len(p['pts']) >= R else False
-        zero = not played_last and R >= 1 and len(p['pts']) >= R and p['pts'][R - 1] is not None   # paraiškoje, bet 0 min.
+        LR = R   # paskutinis turas, kai tuometinis jo klubas žaidė (nukeltų rungtynių turas praleidžiamas)
+        while LR > 1 and ((p.get('cl') or {}).get(str(LR), p['club']), LR) in DONE: LR -= 1
+        played_last = LR >= 1 and on_court(p, LR) if len(p['pts']) >= LR else False
+        zero = not played_last and LR >= 1 and len(p['pts']) >= LR and p['pts'][LR - 1] is not None   # paraiškoje, bet 0 min.
         ie = inj.get(p['id']) if cut is None else None   # istoriniame teste šiandienos traumų sąrašas nenaudojamas
         if cut is None and not ie and p.get('inj'):   # BN būsena be ataskaitos įrašo (pvz. perėjo į kitą klubą)
             LT2EN = {'Nežais': 'Out', 'Abejotinas': 'Doubtful', 'Neaišku': 'Uncertain', 'Tikėtina': 'Expected', 'Pasiruošęs': 'Ready'}
@@ -250,14 +262,15 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
                     ks = ms[0]; pn = (0.5 if ks <= 1 else 0.1) * (dom_f(dom, p['id'], ks, NR) if cut is None else 1)
                 else: pn = 0.0
             return pn, chronic
-        ms = missed_streak(p, R, clubr) if p.get('club') else (1, True); pn, chronic = next_p(ms, played_last, zero)
+        ms = missed_streak(p, R, clubr, done=DONE) if p.get('club') else (1, True); pn, chronic = next_p(ms, played_last, zero)
         # minučių perskirstymui: serija pagal įrašus kaip iki 0 min. taisyklės, nes jos poveikis draugų minutėms prognozę blogino (LOG 12-28)
         was = lambda q, r: q['pts'][r - 1] is not None
-        pm = round(next_p(missed_streak(p, R, clubr, was) if p.get('club') else (1, True), played_last or zero, False)[0], 2)
+        pm = round(next_p(missed_streak(p, R, clubr, was, DONE) if p.get('club') else (1, True), played_last or zero, False)[0], 2)
         if lk:   # kaip po turo: serija jau su vykstančio turo rungtynėmis
             ms = (0, True) if lk[3] else (ms[0] + 1, ms[1]); played_last = bool(lk[3]); zero = False; pn, chronic = next_p(ms, played_last, False, NR + 1, None)
         rr = []; oppl = []; pks = PK[p['id']] = []
-        hp = 0.93 if not free or not games else fa_p(len(games) / max(1, len(clubr.get(p['club'], ()))))   # sveiko žaidėjo tikimybė vėlesniuose turuose
+        av = round((p.get('avg') if cut is None else statistics.mean(g[1] for g in games) if games else 0) or 0, 2)   # teste vidurkis tik iš turų iki cut
+        hp = 0.93 if not free or not games else fa_p(len(games) / max(1, len(club_rounds(p, R, clubr, DONE))))   # sveiko žaidėjo tikimybė vėlesniuose turuose
         def later_ie(ie, k, r):
             v = inj_later(ie, k, r); lt = ie.get('lt') or ''; st = ie.get('status')
             if v == 0.93: v = hp
@@ -268,6 +281,10 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             if pn == 0: return miss_p(ms[0] + 1, True) if k == 1 else ret_p(ms[0] + 1, k - 1)   # kitą turą tikrai praleis, todėl serija jau vienu ilgesnė
             return ret_p(max(ms[0], 1), k)
         for k, r in enumerate(range(NR, 39)):
+            if (p['club'], r) in PP:
+                rr.append(av if PPD_RULE == 'avg' else 0.0); pks.append(1.0 if PPD_RULE == 'avg' else 0.0)
+                if k < 5: oppl.append(1.0)
+                continue
             gl = sched.get((p['club'], r), [])
             v = 0.0
             for home, op in gl:
@@ -289,17 +306,18 @@ def project(d, NR=None, w=None, cut=None, verbose=True):
             rr.append(round(v * pk, 2)); pks.append(pk)
         sd = statistics.pstdev([g[1] for g in games]) if len(games) >= 3 else 7.0
         if lk: pn = lk[0]
+        elif (p['club'], NR) in PP: pn = pks[0]
         res[p['id']] = dict(e=round(e, 2), p=round(pn, 2), pm=pm, rr=rr, opp=oppl[:5], sd=sd, mm=info.get('mm'), n=info['n'])
-    redistribute(allp, res, R)
+    redistribute(allp, res, R, skip={c for c, r in PP if r == NR})
     return res, w, (hf, af, {c: 1 + v / 13.0 for c, v in opp.items()})
 
-def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6):
+def redistribute(allp, res, R, lo=0.8, hi=1.25, win=6, skip=()):
     """Minučių perskirstymas kitam turui: kai tos pozicijos klubo žaidėjai gali nežaisti, likusiems daugiau minučių.
     Daugiklis = sqrt(įprastos pozicijos minutės / tikėtinos minutės), nuo 0,8 iki 1,25. Testas 12–19 t. su žinomu
     žaidimu: MAE 6,431 -> 6,411 (1888 atvejai)."""
     grp = {}
     for p in allp:
-        if p.get('club') and p['id'] in res: grp.setdefault((p['club'], p['pos']), []).append(p)
+        if p.get('club') and p['club'] not in skip and p['id'] in res: grp.setdefault((p['club'], p['pos']), []).append(p)
     for ps in grp.values():
         rs = [r for r in range(1, R + 1) if any(q.get('min') and len(q['min']) >= r and q['min'][r - 1] for q in ps)][-win:]
         if not rs: continue
@@ -354,6 +372,8 @@ def apply(d, SC=1.0561):
         p['proj'] = pr
     d['proj_meta']['pos_start'] = {}; d['proj_meta']['win'] = 6
     import el_stats; el_stats.club_sched(d, (oppm, hf, af))
+    o = d['proj_meta']['ppd'] = {'rule': PPD_RULE, 'r': {}}
+    for c, r in sorted(ppd(d)): o['r'].setdefault(str(r), []).append(c)
     m = d['proj_meta'].setdefault('model2', {})
     m.update(home=round(hf, 3), away=round(af, 3), v=7, seasons=10, years='2016–2026', rows=26244, calib=1.0561,
              bt=[['2023/24', 3.04, 2.54], ['2024/25', 2.92, 2.63], ['2025/26', 3.26, 2.92]])

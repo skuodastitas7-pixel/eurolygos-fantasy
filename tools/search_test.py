@@ -64,8 +64,30 @@ with sync_playwright() as p:
     # pirmas atsakymas: pagrindinis puslapis ir tikslus vardas prieš panašų
     for q,w in (('lentelė','#lentele'),('Willis statistika','#zaidejas-derek-willis')):
         _,a,f=g.evaluate(RUN,[q])[0]; ok=(a+f)[:1] and (a+f)[0].endswith(w); bad+=not ok; print('' if ok else 'BLOGAI','pirmas',q,(a+f)[:2])
+    # klubo traumos = traumų sąrašas; žaidėjo rekordas = geriausios jo rungtynės, bendrapavardžiai visi; „mano ...“ niekada netuščia; turo kapitonas ir su Triple Captain
+    D=json.load(open(R+'data.json')); AL=[x for v in list(D['rosters'].values())+[D['free_agents']] for x in v]; no=[]; k=0
+    for c,F in CL.items():
+        for q,a,f in g.evaluate(RUN,[x+' traumos' for x in F]): k+=1; w={'zaidejas-'+x['id'] for x in AL if x['club']==c and x.get('inj')}; {e.split('#')[-1] for e in a if '#zaidejas-' in e}==w or no.append((q,len(a)-1,len(w)))
+    bad+=bool(no); print('BLOGAI' if no else '','klubo traumos',k-len(no),'iš',k,no[:8]); no=[]
+    SN=lambda n:[z for z in n.split(' ') if z.rstrip('.').lower() not in('jr','sr','ii','iii','iv','v')][-1]; PP=[x for x in AL if x.get('avg') is not None and any(v is not None for v in x['pts'])]
+    for form in ('last','full'):
+        for x,(q,a,f) in zip(PP,g.evaluate(RUN,[(SN(x['name']) if form=='last' else x['full'])+' rekordas' for x in PP])):
+            b0=max(v for v in x['pts'] if v is not None); e=[z for z in a if z.endswith('#zaidejas-'+x['id'])]; v=f'{b0:.2f}'; want=f'{int(abs(b0)*10+.5+1e-9)/10:.1f}'.replace('.',','); (e and want in e[0]) or no.append((q,a[:2]))
+    ok=len(no)<=2*len(PP)*.02; bad+=not ok; print('' if ok else 'BLOGAI','žaidėjo rekordas',2*len(PP)-len(no),'iš',2*len(PP),no[:10])
+    for q,w in (('Bacot rekordas','#zaidejas-armando-bacot'),('Armando Bacot rekordas','#zaidejas-armando-bacot'),('Bar Timor rekordas','#zaidejas-bar-timor'),('Nunn rekordas','#zaidejas-kendrick-nunn'),('Tito rekordas','-titas'),('turo rekordas','#eurolyga-kitas')):
+        _,a,f=g.evaluate(RUN,[q])[0]; ok=bool(a) and a[0].endswith(w); bad+=not ok; print('' if ok else 'BLOGAI','rekordas',q,a[:2])
+    for q,w in (('Armando Bacot traumos','#zaidejas-armando-bacot'),('Bar Timor traumos','#zaidejas-bar-timor'),('Barcelonos traumos','#eurolyga-traumos')):
+        _,a,f=g.evaluate(RUN,[q])[0]; ok=(a+f)[:1] and (a+f)[0].endswith(w); bad+=not ok; print('' if ok else 'BLOGAI','traumos',q,(a+f)[:2])
+    a=g.evaluate(RUN,['Jones rekordas'])[0][1]; w=sum(SN(x['name'])=='Jones' for x in PP); ok=len(a)==w; bad+=not ok; print('' if ok else 'BLOGAI','bendrapavardžių rekordai',len(a),'iš',w)
+    no=[q for q,a,f in g.evaluate(RUN,['mano '+z for z in ('mainai','komanda','sudėtis','žaidėjai','kreditai','traumos','rekordas','kortos','prognozė','tvarkaraštis','statistika')]) if not a+f]; bad+=bool(no); print('BLOGAI' if no else '','„mano ...“ tuščių',no)
+    no=[]; k=0
+    for t,L in D['lineups'].items():
+        for (r,l),(q,a,f) in zip(L.items(),g.evaluate(RUN,[G[t]+' '+r+' turo kapitonas' for r in L])): k+=1; c=next(x for x in l if x['slot'] in('C','T')); (a and c['name'] in a[0] and r+' turo kapitonas' in a[0]) or no.append((q,a[:1]))
+    bad+=bool(no); print('BLOGAI' if no else '','turo kapitonas',k-len(no),'iš',k,no[:5])
     # apžvalgos atėjo vėliausiai, paieška jau atidaryta
     f=g.evaluate("()=>{const r=__x('S.reviews');__x('S.reviews=null;SRCH.idx=null;0');__x('srFind')('5 turo apzvalga');window.__r=r;const i=document.getElementById('srch-in');i.value='5 turo apzvalga';__x('srRender()');const a=document.querySelectorAll('.srch-it[href*=apzvalga]').length;__x('S.reviews=window.__r;revShow();0');return [a,document.querySelectorAll('.srch-it[href*=apzvalga-]').length]}")
     ok=f[0]==0 and f[1]>0; bad+=not ok; print('' if ok else 'BLOGAI','vėliau atėjusios apžvalgos',f)
+    # be pasirinktos komandos „mano ...“ veda į Mano komanda (ten pasirenkama)
+    me=g.evaluate("localStorage.getItem('ef-me')"); g.evaluate("()=>{localStorage.removeItem('ef-me');__x('SRCH.idx=null;0')}"); no=[(q,(a+f)[:1]) for q,a,f in g.evaluate(RUN,['mano mainai','mano kreditai','mano traumos']) if not any(e.endswith('#mano') for e in (a+f)[:2])]; g.evaluate("m=>localStorage.setItem('ef-me',m)",me); bad+=bool(no); print('BLOGAI' if no else '','„mano ...“ be komandos',no)
     print('blogų',bad); b.close()
 sys.exit(bool(bad))

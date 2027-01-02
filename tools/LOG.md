@@ -276,3 +276,15 @@
 - Pasikartojantis žingsnis: dom_pull.js Sofascore skirtuke ID gali pasiimti pats iš skuodastitas7-pixel.github.io (data.json + hist.json), įklijuoti nereikia; trunka ~100 s.
 - Juostos žyma „Trauma“ dabar tik pagal rodomą pirmą naujienos sakinį, ne visą tekstą.
 - 21 turo ekspertų patarimų ir teisėjų dar nėra; prieš turą pakartoti dom.py ir redo.py.
+
+## 2027-01-02: 20 krypčių tyrimas, įgyvendinti 6 pasiūlymai
+- **Traumų žymos**: `p.status` vienintelis šaltinis `el_live.inj_status` (kviečia `redo.statuses` ir `fin.finish`); nėra įrašo ar „Pasiruošęs“ = null. Žymų be įrašo 14 → 0, kitokių 34 → 0, `stale.py` tikrina. `absences()` ir `injuries()`: 0 min. = praleista, klaidingų grįžimų 41 → 0, praleista 300 → 309. „Grįžta po traumų“ 1 → 6.
+- **Nukeltos rungtynės (OLY–PBB, 23 t. → 01-26)**: lygos taisyklė (vartotojas patvirtino 01-02; BN 2025-26 m. 30 turo straipsnyje taip pat): žaidėjas tame ture gauna savo sezono vidurkį, ne 0. `model3.PPD_RULE = 'avg'`, `el_live.ppd`, `proj_meta.ppd`. Ar vidurkį gauna ir traumuoti, nežinoma (modelis duoda; dabar tai tik laisvieji agentai, komandų nekeičia). Komandų 23 t.: Vakaris 159,28 → 167,30, Dovydas 170,68 → 174,33, Titas 159,95 → 156,64. Emilio Bench Boost 38 → 23 t. Pirmas siūlymas (0 taškų, Dovydas 138,34) buvo klaidingas.
+- **fin.py po 23 turo**: protokolo laukiama tik iš ne nukeltų rungtynių; BN taškai rašomi į lineups, cnt ir `p.ppd[23]`, o pts ir min lieka tušti. Vėlesnį protokolą `el_stats.late` įrašo tik į klubų duomenis. Patikrinta imituotais duomenimis (`fin_test.py`).
+- **Datos be metų**: `mdKey` (index.html) ir `credits.py md`: sausis po gruodžio. Mainų balansai nepakito.
+- **Mainų skaičiuoklė**: patikimumas pagal pd / √k (k už k). Brier ×1000 −6,3 (SE 0,5).
+- **Triple Captain (slot T)**: `managerProfile`, `recordHunt` (113 → 123), `pageNews`, `srSmart` (188 → 200 iš 200), `teamLive`; 6th man klaida be Bench Boost turų.
+- **Paieška**: klubo traumos, žaidėjo rekordas (bendrapavardžiai visi), „mano ...“; `search_test.py`.
+- **Patikros**: `audit.py` grąžina klaidos kodą ir tikrina „Optimalią sudėtį“; 15 tuščių catch → `enhErr`; `mut_test.py` reikia 8765 serverio.
+- **Nepriklausoma peržiūra** rado ir ištaisyta prieš publikuojant: 23 t. kapitono žingsnis 01-26 (8 iš 10 komandų), gyvo turo „dar žais“ nukeltiems, „Grįžta į rikiuotę“ po nukelto turo, „Kiek atnešė“, nutekėjimas `project(cut)` nukeltam turui (30 iš 32 žaidėjų), klubas pagal turą (`p.cl`). `live_state_test.py nukeltos`: 175 patikros. 4 seni `live_state_test.py` neatitikimai yra ir senoje versijoje.
+- `crawl_dist.py 1280` „protokolas nukirptas“ elg-2026-132: pamatuota per anksti (po 2,5 s 926 = 926), ne klaida.

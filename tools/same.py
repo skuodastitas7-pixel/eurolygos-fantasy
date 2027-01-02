@@ -21,7 +21,7 @@ async def main():
     bad=0;n=0
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1280,'height':900});
-        SRC=open(OPT.get('--html','index.html')).read();HK='function roundGrades(r){';assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={rg:roundGrades,sec:roundGradeSection,coach:coachData,on:onCourt,all:allPlayers,an:analysis,vc:valueCurve,pi:p=>PIDX[p]};\n'+HK)   # svetainės funkcijos patikroms be puslapio
+        SRC=open(OPT.get('--html','index.html')).read();HK='function roundGrades(r){';assert SRC.count(HK)==1;SRC=SRC.replace(HK,'window.__G={rg:roundGrades,sec:roundGradeSection,coach:coachData,on:onCourt,all:allPlayers,an:analysis,vc:valueCurve,rec:recordHunt,pi:p=>PIDX[p]};\n'+HK)   # svetainės funkcijos patikroms be puslapio
         await pg.route('**/index.html*',lambda r,q:r.fulfill(body=SRC,content_type='text/html; charset=utf-8'))
         if '--data' in OPT:await pg.route('**/data.json*',lambda r,q,b=open(OPT['--data']).read():r.fulfill(body=b,content_type='application/json'))
         await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(4000)
@@ -147,8 +147,8 @@ async def main():
             w=[pv(t,k)/avp[k]-1 for k in 'GFC'];n+=2
             if any(abs(num(x)-100*y)>.55 for x,y in zip(nd[t],w)):bad+=1;print('NESUTAMPA komandų poreikiai',t,nd[t],[round(100*y,1) for y in w])
             await go('komanda-'+t,500);v=await pg.evaluate("()=>[...document.querySelectorAll('#view .ps-v')].map(x=>x.firstChild.textContent.trim())")
-            if v!=[f1(pv(t,k)) for k in 'GFC']:bad+=1;print('NESUTAMPA pozicijų stiprumas',t,v)
-        tx=await go('komandu-palyginimas',500);S0=[s['id'] for s in d['standings']];q=re.findall(r'sezono prognozė (\d+,\d) prieš (\d+,\d)',tx);await eq('komandų palyginimo pozicijos',len(q)==3 and any([[f1(pv(a,k)),f1(pv(b,k))] for k in 'GFC']==[list(x) for x in q] for a in T for b in T if a!=b),True)
+            if len(v)!=3 or any(abs(num(x)-pv(t,k))>.0501 for x,k in zip(v,'GFC')):bad+=1;print('NESUTAMPA pozicijų stiprumas',t,v)
+        tx=await go('komandu-palyginimas',500);S0=[s['id'] for s in d['standings']];q=re.findall(r'sezono prognozė (\d+,\d) prieš (\d+,\d)',tx);await eq('komandų palyginimo pozicijos',len(q)==3 and any(all(abs(num(x)-pv(u,k))<=.0501 for k,z in zip('GFC',q) for x,u in zip(z,(a,b))) for a in T for b in T if a!=b),True)
         # kapitono pagalbininkas: pagal prognozę, rizikos žodis toks pat kaip Kapitono rizikos lentelėje
         await go('analitika-kapitonai',900);rz=dict(await pg.evaluate("()=>{const h=[...document.querySelectorAll('#view h3.sect')].find(x=>x.textContent.startsWith('Kapitono rizika'));return [...h.closest('section').querySelectorAll('tbody tr')].map(r=>[r.querySelector('a').getAttribute('href').slice(10),r.cells[4].textContent.trim()])}"))
         for t in T:
@@ -174,6 +174,12 @@ async def main():
             t=x['Komanda'];L=[p for r in range(1,R+1) for p in d['lineups'][t][str(r)] if p['slot'] in('C','T')];c={}
             for p in L:c[p['name']]=c.get(p['name'],0)+1
             m=re.match(r'(.*)\s\((\d+)\)$',x.get('Dažniausias',''));await eq('kapitonų suvestinė '+t,[num(re.sub(r'\s','',x.get('Uždirbta raiščiu','0'))),bool(m) and c.get(m[1])==int(m[2])==max(c.values())],[round(sum((p['counted'] or 0)-(p['pts'] or 0) for p in L),2),True])
+        # mėgstamiausias kapitonas komandos puslapyje = suvestinė; kapitono rekordas = Analitika (abu su Triple Captain)
+        FV={x['Komanda']:re.sub(r'[\s\u00a0]+',' ',x.get('Dažniausias','')) for x in J}
+        for t in T:
+            await go('komanda-'+t,500);v=await pg.evaluate("()=>{const x=[...document.querySelectorAll('#view dl > div')].find(x=>x.querySelector('dt')?.textContent.trim()=='Mėgstamiausias kapitonas');return x?x.querySelector('dd').textContent.replace(/[\\s\\u00a0]+/g,' '):''}");await eq('mėgstamiausias kapitonas '+t,re.sub(r' (\d+) k\.$',r' (\1)',v),FV.get(t))
+        cr=max(p['counted'] or 0 for t in T for r in range(1,R+1) for p in d['lineups'][t][str(r)] if p['slot'] in('C','T'));v=await pg.evaluate("()=>{const e=document.createElement('div');e.innerHTML=window.__G.rec();const x=[...e.querySelectorAll('dl > div')].find(x=>x.querySelector('dt').textContent=='Kapitono rekordas');return x?x.querySelector('dd').firstChild.textContent:''}");await eq('kapitono rekordas (Rekordų medžioklė)',num(v),cr)
+        tx=await go('analitika-kapitonai',900);v=await pg.evaluate("()=>{const h=[...document.querySelectorAll('#view h3.sect')].find(x=>x.textContent.startsWith('Kapitonų rekordai'));return h?[...h.closest('section').querySelectorAll('td')].map(c=>c.textContent):[]}");await eq('kapitono rekordas = Analitika',any(re.search(r'(?:Triple Captain: |įskaityta )'+re.escape(('%g'%cr).replace('.',','))+r'(?!\d|,)',x) for x in v),True)
         await eq('kapitonų paaiškinimas kaip redo.hindsight','geriausias startinio penketo žaidėjas' in tx,True)
         for r,z in(('analitika-kapitonai','Raiščio sąskaita'),('analitika-prognozes','Geriausios prognozės:'),('analitika-pasiekimai','Serijų kalendorius'),('analitika-kortos','Kortų laiko juosta')):await eq('dublis '+z,z in await go(r,600),False)
         print('palyginta',n,'nesutampa',bad);await b.close();return bad

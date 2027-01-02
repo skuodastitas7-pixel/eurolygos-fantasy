@@ -59,5 +59,12 @@ try:
         S = subprocess.run([sys.executable, 'tools/stale.py'], cwd=W, capture_output=True, text=True); hit = S.returncode == 1 and S.stdout.startswith('pasenę: 1'); print(('OK ' if hit else 'NE ') + n, '|', S.stdout[:150].replace('\n', ' '), S.stderr[-100:]); M[n] = f
         if not hit: miss.append(n)
         os.remove(f'{W}/{F1}'); os.symlink(f'{ROOT}/{F1}', f'{W}/{F1}')
+    # puslapyje rodoma sudėties prognozė sugadinama, duomenys geri: audit.py naršyklėje turi baigtis klaidos kodu, be sugadinimo 0 (reikia 8765 serverio)
+    S0 = open(ROOT + '/index.html').read(); k = "<em>' + nf1(ad.next) + '</em></span></td><td class=\"num\">' + nf1(ad.season)"; A0 = open(ROOT + '/tools/audit.py').read(); u = "if len(sys.argv) > 1 and '/' in sys.argv[1]:"; g = "        await pg.goto("; assert S0.count(k) == 1 and A0.count(u) == 1 and g in A0
+    for n, t in (('puslapis nesugadintas', k), ('optimalios sudėties prognozė puslapyje +5', k.replace('ad.next)', 'ad.next + 5)'))):
+        open(W + '/m.html', 'w').write(S0.replace(k, t)); open(W + '/tools/_a.py', 'w').write(A0.replace(u, "R = ['eurolyga-analize']\nif 0:").replace(g, f"        await pg.route('**/index.html*', lambda r: r.fulfill(path={W + '/m.html'!r}, content_type='text/html; charset=utf-8'))\n" + g, 1))
+        A = subprocess.run([sys.executable, 'tools/_a.py'], cwd=W, capture_output=True, text=True); hit = (A.returncode == 0) if t == k else (A.returncode == 1 and 'sudėties prognozė' in A.stdout); print(('OK ' if hit else 'NE ') + n, '| audit', A.returncode, '|', A.stdout[-200:].replace('\n', ' '), A.stderr[-200:])
+        if t != k: M[n] = t
+        if not hit: miss.append(n)
 finally: shutil.rmtree(W)
 assert open(ROOT + '/data.json', 'rb').read() == F0; print('klaidų', len(M) - 1, 'nepagauta', len(miss), miss); sys.exit(bool(miss))

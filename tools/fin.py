@@ -5,7 +5,7 @@ bx pl eilutė: ['PAVARDĖ, VARDAS', numeris, 'min:sek', pts, orb, drb, ast, stl,
 (BN turai skaičiuojami nuo 0). Prognozes, patarimus, kortų planą, koeficientus ir praėjusių turų vertinimą po to perskaičiuoja redo.py, Eurolygos statistiką ir hist/g – el_stats.py."""
 import json, sys, os, re, statistics, unicodedata, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from el_live import el_update
+from el_live import el_update, inj_status, ppd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARD = {'triple_points_captain': ('Triple Captain', 'tc'), 'boost_bench': ('Bench Boost', 'bb')}
 BXC = {'HAPOEL IBI TEL AVIV': 'HTA', 'ARMANI OLIMPIA MILAN': 'EA7', 'ANADOLU EFES ISTANBUL': 'EFS', 'VALENCIA BASKET': 'VAL', 'FC BAYERN MUNICH': 'BAY', 'PARIS BASKETBALL': 'PBB', 'FENERBAHCE TARFIN ISTANBUL': 'FEN',
@@ -46,7 +46,7 @@ def lineups(d, raw, R, site):
     assert set(LU) == set(d['rosters']), set(d['rosters']) - set(LU)
     return LU, score, WC
 
-def boxes(raw, al):
+def boxes(raw, al, n=10):
     """Protokolų eilutės pagal svetainės žaidėją; no = protokole yra, svetainėje nėra."""
     O = {}; no = []; res = {}
     for c, b in raw['bx'].items():
@@ -60,7 +60,7 @@ def boxes(raw, al):
                 if len(q) != 1: q = [p for p in al if norm(p['full']) == norm(first + ' ' + last)]
                 if len(q) == 1: O[q[0]['id']] = r
                 elif secs(r[2]): no.append((r[0], club))
-    assert len(raw['bx']) == 10 and len({c for k in res for c in k}) == 20, ('protokolų', len(raw['bx']))
+    assert len(raw['bx']) == n and len({c for k in res for c in k}) == 2 * n, ('protokolų', len(raw['bx']))
     return O, no, res
 
 def specials(d, LU, WC, R):
@@ -80,21 +80,24 @@ def specials(d, LU, WC, R):
 
 def finish(d, raw, R):
     assert d['rounds_played'] == R - 1, ('užbaigtas turas', d['rounds_played']); al = [p for v in d['rosters'].values() for p in v] + d['free_agents']; site = matcher(al)
-    LU, score, WC = lineups(d, raw, R, site); BN = {p['id']: r for r in raw['pl'] for p in [site(r)] if p}; BOX, no, res = boxes(raw, al)
-    slot = {r['_id']: (t, r) for t, L in LU.items() for r in L}; own = {p['id']: t for t, v in d['rosters'].items() for p in v}
+    LU, score, WC = lineups(d, raw, R, site); BN = {p['id']: r for r in raw['pl'] for p in [site(r)] if p}; PPD = {c for c, r in ppd(d) if r == R}; ho = {(g[3], g[4]) for g in d['euroleague']['games'] if g[1] == R and g[3] not in PPD}; BOX, no, res = boxes(raw, al, len(ho))   # PPD: perkeltų rungtynių klubai, jų protokolo dar nėra, turo FPTS skiria BN
+    CL = {p['id']: p['club'] for p in al}; slot = {r['_id']: (t, r) for t, L in LU.items() for r in L}; own = {p['id']: t for t, v in d['rosters'].items() for p in v}
     bad = [i for i in own if slot.get(i, [0])[0] != own[i]] + [i for i in slot if i not in own]; assert not bad, ('sudėtys svetainėje ir BN skiriasi (mainai po turo?)', bad)
     bad = [i for i, r in BOX.items() if secs(r[2]) and (BN.get(i) or {}).get('fantasy_pts') is None]; assert not bad, ('žaidė, bet BN taškų nėra', bad)
-    bad = [i for i, r in BN.items() if r['fantasy_pts'] is not None and i not in BOX]; assert not bad, ('BN taškai yra, protokole nerasta', bad, no)
+    bad = [i for i, r in BN.items() if r['fantasy_pts'] is not None and i not in BOX and CL[i] not in PPD]; assert not bad, ('BN taškai yra, protokole nerasta', bad, no)
     bad = [(i, r['pts'], (BN.get(i) or {}).get('fantasy_pts')) for i, (t, r) in slot.items() if i in BN and r['pts'] != BN[i]['fantasy_pts']]; assert not bad, ('taškai sudėtyje ir žaidėjų sąraše skiriasi', bad)
     for p in al:
         assert all(len(p[k]) == R - 1 for k in ('pts', 'own', 'slot', 'cnt', 'min')), (p['id'], 'turų skaičius')
-        b = BN.get(p['id']); r = BOX.get(p['id']); v = b['fantasy_pts'] if b else None; s = secs(r[2]) if r else 0; z = slot.get(p['id'], (None, {}))[1]
+        b = BN.get(p['id']); r = BOX.get(p['id']); v = b['fantasy_pts'] if b else None; pp = p['club'] in PPD
+        if pp and v is not None: p.setdefault('ppd', {})[str(R)] = v   # skirti taškai: komandai skaičiuojasi (lineups, cnt), bet tai ne žaistos rungtynės, todėl pts ir min lieka tušti
+        if pp: v = None
+        s = secs(r[2]) if r else 0; z = slot.get(p['id'], (None, {}))[1]
         p['pts'].append(v); p['min'].append(round(s / 60, 1) if s else 0 if v is not None else None); p['own'].append(own.get(p['id'])); p['slot'].append(z.get('slot')); p['cnt'].append(z.get('counted'))
         q = [x for x in p['pts'] if x is not None]; p['gp'] = len(q); p['total'] = round(sum(q), 2)
-        if b and b['a'] is not None: p['avg'] = round(b['a'], 2)
+        if b and b['a'] is not None and not p.get('ppd'): p['avg'] = round(b['a'], 2)
         elif q: p['avg'] = round(statistics.mean(q), 2)
         if s: p['bs'] = [x + y for x, y in zip(p.get('bs') or [0] * 17, [1, s] + r[3:18])]
-        if (p.get('proj') or {}).get('x') is not None:
+        if (p.get('proj') or {}).get('x') is not None and not pp:
             h = p.setdefault('ph', [])
             if not h or h[-1][0] != R: h.append([R, p['proj']['x']])
     for t, L in LU.items(): d['lineups'][t][str(R)] = [{k: v for k, v in r.items() if k != '_id'} for r in L]
@@ -113,17 +116,19 @@ def finish(d, raw, R):
         m.update(avg_place=round(statistics.mean(q), 2), top3=sum(x <= 3 for x in q), seconds=q.count(2), lasts=q.count(len(tot)), wins=wins[t], avg_score=round(statistics.mean(sc), 2), best_round=d['rounds'][bi]['round'], best_score=sc[bi])
     specials(d, LU, WC, R)
     # BN pataisyti praeities taškai: BN vidurkis turi sutapti su turų taškais
-    bad = [(p['name'], BN[p['id']]['a'], round(statistics.mean(q), 3)) for p in al if (BN.get(p['id']) or {}).get('a') is not None for q in [[x for x in p['pts'] if x is not None]] if q and abs(BN[p['id']]['a'] - statistics.mean(q)) > .006]; assert not bad, ('BN vidurkis nesutampa su turų taškais: pataisyk ankstesnių turų pts', bad)
+    bad = [(p['name'], BN[p['id']]['a'], round(statistics.mean(q), 3)) for p in al if (BN.get(p['id']) or {}).get('a') is not None for q in [[x for x in p['pts'] if x is not None]] if q and min(abs(BN[p['id']]['a'] - statistics.mean(w)) for w in (q, q + list((p.get('ppd') or {}).values()))) > .006]; assert not bad, ('BN vidurkis nesutampa su turų taškais: pataisyk ankstesnių turų pts', bad)
     # kas žaidė (turi minučių), tas sveikas; sąrašo ref keičia tik naujas traumų sąrašas; ekspertų patarimų faktas; koeficientų istorijos laimėtojas; Eurolygos rezultatai, jei jų dar nėra
     P = {p['id']: p for p in al}; I = d['injuries']; I['entries'] = [e for e in I['entries'] if e.get('kind') == 'season' or e.get('id') not in P or not P[e['id']]['min'][R - 1]]; k = {e.get('id') for e in I['entries']}
     for p in al:
         if p.get('inj') and p['id'] not in k: p['inj'] = None
+        p['status'] = inj_status(p)
+    if PPD: d['x5'].setdefault('ppd_r', {})[str(R)] = sorted(PPD)
     X = d['expert']
     if X.get('round') == R:
         for q in X['picks']: q['act'] = P[q['id']]['pts'][R - 1] if q['id'] in P else None
         X['pending'] = False
     H = [h for h in d['odds']['history'] if h['before'] == R]; assert len(H) == 1, 'nėra koeficientų prieš turą'; H[0]['winner'] = order[0]
-    ho = {(g[3], g[4]) for g in d['euroleague']['games'] if g[1] == R}; res = {(k if k in ho else k[::-1]): (v if k in ho else v[::-1]) for k, v in res.items()}; assert set(res) == ho, set(res) ^ ho; assert all(v[0] and v[1] for v in res.values()), 'protokoluose nėra rezultatų'; el_update(d, res, R)
+    res = {(k if k in ho else k[::-1]): (v if k in ho else v[::-1]) for k, v in res.items()}; assert set(res) == ho, set(res) ^ ho; assert all(v[0] and v[1] for v in res.values()), 'protokoluose nėra rezultatų'; el_update(d, res, R)
     d['live'] = d['livetips'] = None; d['updated'] = datetime.date.today().isoformat(); d['euroleague']['read'] = d['updated']
     print('po', R, 'turo:', [(s['id'], s['round'], s['total'], s['move']) for s in d['standings']]); print('kortos:', [(s['team'], s['card'], s['gain']) for s in d['specials'] if s['round'] == R], '| protokoluose, bet ne svetainėje:', no)
 

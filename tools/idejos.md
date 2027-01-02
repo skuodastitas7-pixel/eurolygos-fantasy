@@ -29,18 +29,13 @@ Skaito kiekvienas idėjų subagentas, pildo orkestratorius (skill'as svetaines-i
 - Grįžimo po traumos kreivė, 30+ tikimybės ir ribos, kapitono planas prieš turą ir turo metu, kortų vertė, laisvųjų agentų, mainų ir sudėties patarimų patikimumas, viena traumų lentelė, vienas laisvųjų agentų sąrašas, 10 Analitikos grupių, pasirinkimo laukeliai telefone, mainų skaičiuoklė telefone, AI su svetainės patarimais, same.py, cap_live_test.py, ai_test.py.
 - 12-28–12-29, „darom visus 20“, 4 paketai (skaičiai LOG.md): 0 min. = nežaidė, nežaidę šiemet, „Nežais“ be termino; kortų kalendorius, palyginimai be kortų, trenerio ir turo pažymiai, rinkos indeksas be atšauktų mainų, pozicijų stiprumas, kapitono pagalbininkas, Kreditų patarėjas pašalintas; dvitaškiai, klubą pakeitę žaidėjai, PIR, istorijos sezonai ir dvigubi įrašai, stale.py; gyvas turas, laikraščio mainai, forma, paaiškinimai, Klausk AI įrankiai; paieška, nuorodos į skiltis, lentelių plotis, grafikai telefone, kontrastas, klaviatūra, nutrūkęs ryšys, dubliai, nekviečiamos funkcijos.
 
+- 2027-01-02, visi 6 pasiūlymai (skaičiai LOG.md): traumų žymos iš vieno šaltinio ir 0 min. = praleista; nukeltų rungtynių žaidėjams sezono vidurkis (OLY–PBB, 23 t.) ir turo užbaigimas be jų protokolo; mainų datos per Naujuosius ir patikimumas pagal √k; Triple Captain turai visur; paieška (klubo traumos, žaidėjo rekordas, „mano ...“); audit.py klaidos kodas ir enhErr.
+
 ## Pasiūlyta
-2027-01-02 (20 krypčių; matavimus pakartojo ir orkestratorius):
-1. **Traumų žymos**: žyma imama iš seno `p.status`, ne iš `p.inj`. 14 iš 343 žaidėjų be įrašo, su 100 % ir žaidę 20 ture, turi žymą (Walker IV, Rhoden, Cordinier, E. Ndiaye „Nežais“), dar 34 žyma kitokia nei sąraše. `missing()` skaičiai: Emilis 3 (turi 2), Aidenas 1 (turi 2). Kartu: `absences()` ir `el_stats.injuries()` 0 min. laiko grįžimu (41 klaidingas grįžimas, praleista 300, turi 309); `pageInsights` „Grįžta po traumų“ 1 iš 6. Patikra: stale.py status ir inj.
-2. **OLY–PBB (23 t.) perkelta į 01-26**: `model3` 23 turui duoda pilną prognozę 12 žaidėjų, 8 komandoms per daug 0,9–32,3 FPTS (Dovydas 170,68 → 138,34), Vakario Bench Boost 23 → 36 t. `fin.py boxes()` po 23 turo sustotų (`protokolų 9`), `stale.py` laukia 10*R. Prieš taisant BN taisyklėse patikrinti, ar perkeltų rungtynių taškai vėliau įskaitomi.
-3. **Mainų vertinimas**: (a) `tradeTree()` ir `credits.py run()` datas be metų lygina kaip tekstą, „01-03“ < „12-31“, todėl pirmas sausio ėjimas 21 turo lange iškris iš grandinės; (b) `tcResult()` patikimumas išmatuotas tik 1 už 1: 4–7 FPTS skirtumui rašo 77 %, tikrai 2 už 2 70,3 % (SE 0,9), 3 už 3 64,7 % (0,8). Pataisa pd / √k: Brier ×1000 −6,3 (SE 0,5), už bendrą daugiklį geriau 2,5 (0,8).
-4. **Triple Captain turai (slot T) praleidžiami**: `managerProfile` „Mėgstamiausias kapitonas“ 6 iš 10 klaidingi (Titas Bryant 6, turi 7), `recordHunt` kapitono rekordas 113, turi 123, `srSmart` „N turo kapitonas“ 12 iš 200 užklausų, `pageNews` „Turo didvyris“. Kartu: 6th man klaida su Bench Boost (`labCheck`, 22,75 FPTS, turi 0). Rado dvi kryptys nepriklausomai.
-5. **Paieška**: „Žalgirio traumos“ rodo žaidžiančius (0 iš 94 traumuotų, 20 klubų), „Nunn rekordas“ rodo lygos turo rekordą (0 iš 320), „mano mainai“ ir dar 7 žodžiai tušti; Maccabi Tel-Aviv atpažįstama kaip Hapoel. Kopijoje pataisius 94 iš 94, 302 iš 320, tuščių 0.
+Nieko nelaukia.
 
 ## Kodo sklandumas
-Įgyvendinta 12-28: Dvi funkcijos `plRow` tuo pačiu vardu sugadino Žaidėjai > Lentelė (130 „[object Object]“, 1 eilutė vietoj 13, 13 langelių vietoj 22); patikros mygtukų nespaudžia, o `enhanceView` 7 tušti catch ir stale.py, ai_test, cap_live_test, crawl be klaidos kodo klaidas nutyli.
-
-Pasiūlyta 2027-01-02 (6): `audit.py` radęs klaidų baigiasi kodu 0 ir visai netikrina „Optimalios sudėties“ prognozių (sugadinus 10, rado 0; pataisius 10); 12 iš 12 puslapio užbaigimo žingsnių klaidų nutylima (15 tuščių catch → `enhErr`).
+Įgyvendinta 12-28 (enhErr, dvi plRow) ir 01-02 (audit.py klaidos kodas, 15 tuščių catch).
 
 ## Kiti kandidatai
 2027-01-02 tyrimo likę radiniai (kiekvienas pamatuotas subagento, orkestratoriaus nepakartota):

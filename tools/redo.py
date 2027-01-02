@@ -5,6 +5,7 @@ import json, sys, os, statistics, random, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model3, spread, credits as CR
 from lineup import opt
+from el_live import inj_status, ppd, ppd_left, round_ts
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SC = 1.0561          # komandos kalibravimas (vadybininkai pakeičia nežaidžiančius)
 # Išsibarstymas (kalibruota 2026-12-25, tools/calib.py): turo atsitiktinumas SDE, kelių turų komandos jėgos kaita SDP
@@ -36,7 +37,10 @@ def card_rows(ros, NR, NREM, n=300):
     return out
 
 SCT, SCB, LAM = SC, 1.09, 0.5
-def tc_net(rows, ros, NR, D, z):
+def sd_of(p, r, PP, k=9):
+    return 0 if (p['club'], r) in PP else (p.get('proj') or {}).get('sd', k)   # perkeltų rungtynių ture žaidėjas gauna savo vidurkį be sklaidos
+
+def tc_net(rows, ros, NR, D, z, PP=()):
     """Tikra kortų nauda (tools/card_test.py). Su Triple Captain raiščio perkelti negalima: nauda = kapitonas x1,0561 - pusė teorinio kapitono
     plano pranašumo (6-19 t. pasitvirtino 47 % pranašumo). Bench Boost x1,09 (suolas surenka daugiau nei prognozuota)."""
     zs = [z[int((i + .5) * len(z) / 25)] for i in range(25)]
@@ -45,7 +49,7 @@ def tc_net(rows, ros, NR, D, z):
         for p in ros:
             q = p.get('proj') or {}; pk = (model3.PK.get(p['id']) or [])[k:k + 1] or [0]
             if pk[0] < .05 or len(q.get('rr') or []) <= k or (p['club'], NR + k) not in D: continue
-            by.setdefault(D[(p['club'], NR + k)], []).append((q['rr'][k] / pk[0], pk[0], q.get('sd', 9)))
+            by.setdefault(D[(p['club'], NR + k)], []).append((q['rr'][k] / pk[0], pk[0], sd_of(p, NR + k, PP)))
         V = 0
         for day in sorted(by, reverse=True):
             m, p, s = max(by[day], key=lambda x: x[0] * x[1]); V = p * sum(max(m + s * y, V) for y in zs) / len(zs) + (1 - p) * V
@@ -54,15 +58,11 @@ def tc_net(rows, ros, NR, D, z):
 def game_days(d):
     import datetime
     from zoneinfo import ZoneInfo
-    o = {}
-    for g in d['euroleague']['games']:
-        k = (datetime.datetime.fromtimestamp(g[2] / (1000 if g[2] > 1e11 else 1), ZoneInfo('Europe/Vilnius')) - datetime.timedelta(hours=6)).date()
-        o[(g[3], g[1])] = o[(g[4], g[1])] = k
-    return o
+    return {k: (datetime.datetime.fromtimestamp(t, ZoneInfo('Europe/Vilnius')) - datetime.timedelta(hours=6)).date() for k, t in round_ts(d).items()}
 
 MVMIN = 1.0   # siūlome tik tada, kai nauda bent 1 FPTS per turą
 def advice(d, z):
-    DAYS = game_days(d)
+    DAYS = game_days(d); PP = ppd(d) if model3.PPD_RULE != 'full' else set()
     R = d['rounds_played']; NR = R + 1; NREM = 38 - R
     val = lambda k: (lambda p: (p['proj']['rr'][k] if p.get('proj') and p['proj'].get('rr') and len(p['proj']['rr']) > k else 0))
     mean_rr = lambda p: statistics.mean(p['proj']['rr'][:NREM]) if p.get('proj') and p['proj'].get('rr') else 0
@@ -99,7 +99,7 @@ def advice(d, z):
         # vėlesni turai: nežaidžiantys pakeičiami (tools/later_test.py, po 2-7 turų: nuokrypis -11,1 -> -1,8, paklaida -1,35, SE 0,58)
         A['per'] = per[:1] + [round(r['vv'] * SC, 2) for r in rows[1:]]; A['season'] = round(statistics.mean(A['per']), 2)
         for r, v in zip(rows, A['per']): del r['vv']; r['v'] = v   # kortų kalendoriaus „Sudėtis“ = ta pati turo prognozė
-        tc_net(rows, ros, NR, DAYS, z)
+        tc_net(rows, ros, NR, DAYS, z, PP)
         A['tc'] = rows[0]['tc']; A['bb'] = rows[0]['bb']
         assert rows[0]['tc'] <= SCT * max(p['proj']['x'] / max(p['proj']['p'], .3) for p in ros) + 1 and all(abs(model3.PK[p['id']][0] - p['proj']['p']) < .02 for p in ros if model3.PK.get(p['id'])), 'sugadinta PK (spread.py)'
         cp['rows'] = rows; tf, bf = A.get('tc_free'), A.get('bb_free')   # abi kortos tą patį turą negalimos: geriausia pora
@@ -112,27 +112,25 @@ def advice(d, z):
 def capplan(d, z):
     """Kapitono planas: raištis pirmiausia anksčiausiai žaidžiančiam; jei jis surenka mažiau už tolesnio plano vertę, raištis perkeliamas.
     Testas (tools/cap_test.py, 6-19 t.): vienas kapitonas 22,3, planas 24,5, dalyvių kapitonai 23,8 FPTS."""
-    import datetime
-    from zoneinfo import ZoneInfo
-    NR = d['rounds_played'] + 1; day = {}
-    for g in d['euroleague']['games']:
-        if g[1] == NR:
-            t = datetime.datetime.fromtimestamp(g[2] / (1000 if g[2] > 1e11 else 1), ZoneInfo('Europe/Vilnius')); k = (t - datetime.timedelta(hours=6)).date()
-            for c in (g[3], g[4]): day[c] = (k, g[2])
+    NR = d['rounds_played'] + 1; day = {}; PP = ppd(d) if model3.PPD_RULE != 'full' else set()
+    days = game_days(d)
+    for (c, r), ts in round_ts(d).items():
+        if r == NR: day[c] = (days[(c, r)], ts)   # nukeltų rungtynių klubo žaidėjas: garantuotas vidurkis paskutinę tikrą turo dieną
     for t, ros in d['rosters'].items():
         A = d['advice'][t]; q = [p for p in ros if p['club'] in day and p['proj']['p'] >= .5 and p['proj']['x'] > 0]; plan = []; V = 0
         for k in sorted({day[p['club']][0] for p in q}, reverse=True):
-            p = max((p for p in q if day[p['club']][0] == k), key=lambda p: p['proj']['x']); pr = p['proj']; m = pr['x'] / pr['p']; xs = [m + pr['sd'] * v for v in z]
+            p = max((p for p in q if day[p['club']][0] == k), key=lambda p: p['proj']['x']); pr = p['proj']; m = pr['x'] / pr['p']; xs = [m + sd_of(p, NR, PP) * v for v in z]
             keep = sum(x >= V for x in xs) / len(xs) * pr['p']
             if V and keep < .05: continue
-            plan.append({'id': p['id'], 'ts': day[p['club']][1], 'min': round(V, 1), 'keep': round(keep, 3)})
+            plan.append({'id': p['id'], 'ts': day[p['club']][1], 'min': round(V, 1), 'keep': round(keep, 3), **({'ppd': 1} if (p['club'], NR) in PP else {})})
             V = pr['p'] * sum(max(x, V) for x in xs) / len(xs) + (1 - pr['p']) * V
         one = max(p['proj']['x'] for p in q); A['cplan'] = {'steps': plan[::-1], 'v': round(one + LAM * max(0, V - one), 1), 'one': round(one, 1)}   # teorinio pranašumo pasitvirtina pusė
 
 def ptop(d, z, n=20000):
     """Rezultatyviausias turo žaidėjas ir FPTS linijos: 15 žaidėjų su didžiausia tikimybe."""
     import numpy as np
-    P = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v if (p.get('proj') or {}).get('x', 0) >= 10 and p['proj']['p'] > 0]
+    PP = ppd(d)
+    P = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v if (p.get('proj') or {}).get('x', 0) >= 10 and p['proj']['p'] > 0 and (p['club'], d['rounds_played'] + 1) not in PP]
     m = np.array([p['proj']['x'] / p['proj']['p'] for p in P]); q = np.array([p['proj']['p'] for p in P]); sd = np.array([p['proj']['sd'] for p in P])
     rng = np.random.default_rng(d['rounds_played']); X = np.where(rng.random((n, len(P))) < q, m + sd * rng.choice(np.array(z), (n, len(P))), -99); c = np.bincount(X.argmax(1), minlength=len(P)) / n; out = []
     for i in np.argsort(-c)[:15]:
@@ -165,6 +163,9 @@ def owners(d):
     for m in d['managers']: m['roster_avg'] = round(statistics.mean(p['avg'] or 0 for p in d['rosters'][m['id']]), 2)
     for i, m in enumerate(sorted(d['managers'], key=lambda m: -m['roster_avg'])): m['roster_avg_rank'] = i + 1
 
+def statuses(d):
+    for p in [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]: p['status'] = inj_status(p)
+
 def checks(d):
     """Tikros duomenų patikros (rodomos svetainėje)."""
     R = d['rounds_played']; T = list(d['rosters']); rs = d['rounds']; S = {x['id']: x for x in d['standings']}; ids = [p['id'] for v in d['rosters'].values() for p in v]; fa = {p['id'] for p in d['free_agents']}; e = d['euroleague']
@@ -179,7 +180,7 @@ def checks(d):
         ('Turų pergalių skaičius sutampa su turų nugalėtojais', all(S[t].get('wins', 0) == wins[t] for t in T)),
         ('Prizai: po 20 € už turo pergalę', all(S[t].get('prize', 0) == d['prize_per_round'] * wins[t] for t in T)),
         ('Eurolygos tvarkaraštyje 380 rungtynių', len(e['games']) == 380),
-        ('Kiekvienas klubas sužaidė tiek pat rungtynių, kiek turų', all(k['m'] == R for k in e['clubs'].values())),
+        ('Kiekvienas klubas sužaidė tiek pat rungtynių, kiek turų' + (' (be perkeltų)' if ppd_left(d, R) else ''), all(k['m'] == R - sum(c in g for g in ppd_left(d, R)) for c, k in e['clubs'].items())),
         ('Kiekvienas sudėties žaidėjas turi prognozę', all((p.get('proj') or {}).get('rr') for v in d['rosters'].values() for p in v))]]
     print('patikros:', [a for a, b in d['x5']['checks'] if not b] or 'visos geros')
 
@@ -255,6 +256,6 @@ if __name__ == '__main__':
     LINE = '--be-linijos' in sys.argv; av = [x for x in sys.argv[1:] if x != '--be-linijos']   # turui prasidėjus: prognozės, patarimai ir kreditai iš naujo, o paskelbta linija prieš turą lieka
     f = av[0] if av else os.path.join(ROOT, 'data.json')
     d = json.load(open(f)); assert not d.get('live'), 'gyvas turas jau įrašytas: d.live, d.livetips = None'
-    model3.apply(d); z = spread.run(d); advice(d, z); tm = d['odds']['history'][-1]['teams'] if LINE else odds(d); capplan(d, z); None if LINE else ptop(d, z); hindsight(d); owners(d); checks(d); CR.normalize(d); CR.run(d)
+    statuses(d); model3.apply(d); z = spread.run(d); advice(d, z); tm = d['odds']['history'][-1]['teams'] if LINE else odds(d); capplan(d, z); None if LINE else ptop(d, z); hindsight(d); owners(d); checks(d); CR.normalize(d); CR.run(d)
     json.dump(d, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
     for t in sorted(tm, key=lambda t: -tm[t]['win'][0]): print(t, d['advice'][t]['next'], tm[t]['win'], tm[t]['next'])

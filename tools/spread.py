@@ -25,6 +25,7 @@ def mk(A, B):
 
 def run(d):
     pk = copy.deepcopy(model3.PK); D = data(d); model3.PK.clear(); model3.PK.update(pk)   # project() praeitiems turams perrašo PK, o jo reikia kortų planui
+    PP = model3.ppd(d)
     A, B = fit(D); f = mk(A, B); z = sorted((a - m) / f(m, s, n) for r, m, s, n, a in D if m >= 8); L = len(z)
     cdf = lambda x: (bisect.bisect_left(z, x) + .5) / (L + 1)
     for p in [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]:
@@ -33,6 +34,7 @@ def run(d):
         v = [x for x in p['pts'] if x is not None]; pp = q['p']; m = q['x'] / pp if pp > 0.02 else q['e']; s = f(m, S.stdev(v) if len(v) > 2 else 0, len(v))
         q.update(sd=round(s, 1), lo=round(max(m + s * z[int(.1 * L)], -2), 1), hi=round(m + s * z[int(.9 * L)], 1),
                  p30=round(pp * (1 - cdf((29.75 - m) / s)), 3), p10=round(1 - pp + pp * cdf((9.75 - m) / s), 3))
+        if model3.PPD_RULE != 'full' and (p['club'], d['rounds_played'] + 1) in PP: q.update(lo=q['x'], hi=q['x'], p30=int(q['x'] >= 29.75), p10=int(q['x'] < 9.75))   # gauna vidurkį, be sklaidos
     # patikra į priekį: kiekvienam turui mokoma tik iš ankstesnių
     X = []
     for r in range(9, d['rounds_played'] + 1):

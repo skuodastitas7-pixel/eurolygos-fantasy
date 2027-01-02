@@ -1,3 +1,27 @@
+# p.status (svetainės žyma) visada iš p.inj: vienas šaltinis, kviečia redo.py ir fin.py. Pasiruošęs = jau dvyliktuke, todėl be žymos (p.inj lieka matomas).
+INJ_ST={'nežais':'out','neaišku':'uncertain','abejotina':'doubtful','abejotinas':'doubtful','game-time':'gametime','spręs prieš rungtynes':'gametime','tikėtina':'expected','turėtų žaisti':'expected','pasiruošęs':None}
+def inj_status(p):
+    i=p.get('inj')
+    if not i: return None
+    k=(i.get('status') or '').strip().lower(); assert k in INJ_ST,('nežinoma traumos būsena',p.get('id'),i.get('status')); return INJ_ST[k]
+
+def ppd(d):
+    """{(klubas, turas)}: rungtynės perkeltos už to turo paskutinės dienos. Būsimi turai iš x5.postponed, užbaigti iš x5.ppd_r (įrašo fin.py, lieka ir rungtynes sužaidus)."""
+    import datetime
+    day=lambda t:(datetime.datetime.fromtimestamp(t,datetime.UTC)-datetime.timedelta(hours=4)).date(); x=d.get('x5') or {}; Z=x.get('postponed') or []; mv={z[0] for z in Z}; o=set()
+    for z in Z:
+        if z[5] and day(z[5])>max(day(g[2]) for g in d['euroleague']['games'] if g[1]==z[1] and g[0] not in mv): o|={(z[3],z[1]),(z[4],z[1])}
+    return o|{(c,int(r)) for r,v in (x.get('ppd_r') or {}).items() for c in v}
+def round_ts(d):
+    """{(klubas, turas): kada žaidžia, sekundėmis}. Nukeltų rungtynių klubai tame ture nežaidžia, jų vidurkis žinomas iš anksto: laikas = paskutinių tikrų to turo rungtynių."""
+    G=[(g[1],int(g[2]/(1000 if g[2]>1e11 else 1)),g[3],g[4]) for g in d['euroleague']['games']]; o=ppd(d); last={}
+    for r,t,a,b in G:
+        if (a,r) not in o: last[r]=max(last.get(r,0),t)
+    return {(c,r):last.get(r,t) if (c,r) in o else t for r,t,a,b in G for c in (a,b)}
+def ppd_left(d,R):
+    """Perkeltos iki R turo rungtynės, kurios dar nesužaistos (klubų poros)."""
+    o=ppd(d); return [(g[3],g[4]) for g in d['euroleague']['games'] if g[1]<=R and g[5] is None and (g[3],g[1]) in o]
+
 def el_update(d,res,R):
     """R turo rezultatai: įrašomi nauji, pataisomi pasikeitę, pašalinami atšaukti. Klubo sumos skaičiuojamos iš viso rezultatų sąrašo, todėl pakartojus nesikaupia. Grąžina pasikeitusių rungtynių skaičių."""
     e=d['euroleague'];C=e['clubs'];n=0

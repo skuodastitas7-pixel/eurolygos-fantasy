@@ -4,6 +4,7 @@ Duomenys: tools/raw/el2026.json.gz {box, pbp, adv, sched, teams, sofa} (tools/el
 Eiga po turo: fin.py (lentelė, BN taškai, kortos), el_stats.py (kartu ir istorija, el_hist.py), redo.py, tests.py, inj_snap.py, stale.py."""
 import json, os, sys, gzip, math, datetime, statistics as st, re, unicodedata
 from collections import defaultdict
+from el_live import el_update, ppd
 from decimal import Decimal, ROUND_HALF_UP
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,8 +57,9 @@ class DB:
                     z['f'] = fpts(z, win) if z['sec'] > 0 else 0; g['pl'].append(z)
             g['ot'] = max(0, round((sec / 60 - 200) / 25)); s.G.append(g)
         s.R = max(g['r'] for g in s.G)
-        s.by = defaultdict(list)
+        s.by = defaultdict(list); pp = ppd(d)   # vėliau sužaistos perkeltos rungtynės: tik klubų statistikai, ne žaidėjų fantasy sumoms
         for g in s.G:
+            if (g['h'], g['r']) in pp: continue
             for z in g['pl']:
                 if z['sec'] > 0: s.by[z['id']].append(z)
     def pl(s, g, side=None): return [z for z in g['pl'] if z['sec'] > 0 and (side is None or z['side'] == side)]
@@ -359,11 +361,12 @@ def x5(db, d, r):
     x['rotation'] = {c: sorted(v, key=lambda z: -z[3]) for c, v in ro.items()}
 
 def injuries(d):
-    R = d['rounds_played']; lost = defaultdict(float); miss = defaultdict(int); pl = []
+    PP = ppd(d); R = d['rounds_played']; lost = defaultdict(float); miss = defaultdict(int); pl = []
     for p in [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]:
-        av = [v for v in p['pts'][:R] if v is not None]
+        on = lambda r: p['pts'][r] is not None and p['min'][r] != 0   # 0 min. = nežaidė
+        av = [p['pts'][r] for r in range(R) if on(r)]
         if not av: continue
-        a = st.mean(av); L = [[r + 1, p['own'][r]] for r in range(R) if p['own'][r] and p['pts'][r] is None]
+        a = st.mean(av); L = [[r + 1, p['own'][r]] for r in range(R) if p['own'][r] and not on(r) and ((p.get('cl') or {}).get(str(r + 1), p['club']), r + 1) not in PP]
         for _, o in L: lost[o] += a; miss[o] += 1
         if L: pl.append([p['id'], len(L), rnd(a * len(L)), L])
     n0 = len(d['x5']['inj']['players'])
@@ -485,6 +488,16 @@ def fix_schedule(d, raw):
         assert old5 == (k['m'], k['w'], k['l'], k['pf'], k['pa']), (c, old5)
     pl = [g for g in e['games'] if g[5] is not None]; e['league_ppg'] = round(sum(g[5] + g[6] for g in pl) / len(pl) / 2, 2)
 
+def late(d, raw):
+    """Vėliau sužaistos perkeltos rungtynės: atsiradus protokolui, rezultatas įrašomas į klubų lentelę (žaidėjų fantasy taškai jau skirti fin.py)."""
+    T = {'ZAL': 'ŽAL', 'VBC': 'VAL', 'KBA': 'BKN', 'FBT': 'FEN', 'VIR': 'VIRT', 'MIL': 'EA7'}; pp = ppd(d); bx = {b['c']: b for b in raw['box']['BX']}
+    for c, r, a, b, ts in raw['sched']:
+        a, b = T.get(a, a), T.get(b, b)
+        if c not in bx or (a, r) not in pp or r > d['rounds_played']: continue
+        G = [g for g in d['euroleague']['games'] if g[1] == r]; g = next(g for g in G if {g[3], g[4]} == {a, b})
+        if g[5] is not None: continue
+        s = {a: int(bx[c]['t'][0][1]), b: int(bx[c]['t'][1][1])}; res = {(q[3], q[4]): (q[5], q[6]) for q in G if q[5] is not None}; res[(g[3], g[4])] = (s[g[3]], s[g[4]]); el_update(d, res, r); print('perkeltų rungtynių rezultatas', g)
+
 def adv_sum(v, al, L):
     """BasketNews pažangi statistika klubą pakeitusiam: viena eilutė iš abiejų klubų. Per rungtynes skaičiuojami dydžiai sveriami rungtynėmis, dalys minutėmis, taiklumas iš protokolų."""
     n = [r[3] for r in v]; w = [r[3] * (r[15][0] or 0) for r in v]; out = v[0][:3] + [sum(n)]
@@ -552,7 +565,7 @@ def main():
     D = lambda f: json.load(open(os.path.join(ROOT, f)))
     def W(o, f): json.dump(o, open(os.path.join(ROOT, f), 'w'), ensure_ascii=False, separators=(',', ':'))
     d, x, H, H26, raw = D('data.json'), D('data-x.json'), D('hist.json'), D('hist/g/2026.json'), load()
-    fix_schedule(d, raw); db = DB(d, raw, H26); assert db.R == d['rounds_played'], (db.R, d['rounds_played'])
+    late(d, raw); fix_schedule(d, raw); db = DB(d, raw, H26); assert db.R == d['rounds_played'], (db.R, d['rounds_played'])
     bad = [(p['id'], g['r'], p['pts'][g['r'] - 1], z['f']) for g in db.G for z in db.pl(g) for p in [db.P.get(z['id'])] if p and p['pts'][g['r'] - 1] is not None and abs(p['pts'][g['r'] - 1] - z['f']) > .01]
     no = [(p['id'], g['r']) for g in db.G for z in db.pl(g) for p in [db.P.get(z['id'])] if p and p['pts'][g['r'] - 1] is None]
     print('BN ir protokolo FPTS skiriasi', len(bad), bad[:20]); print('žaidė, bet BN taškų nėra', len(no), no[:10])

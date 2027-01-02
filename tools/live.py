@@ -9,7 +9,7 @@ import json, sys, os, random, statistics, unicodedata, copy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import redo
 from lineup import opt
-from el_live import el_update
+from el_live import el_update, ppd
 ROOT = redo.ROOT
 norm = lambda s: unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower().replace('.', '').replace("'", '').strip()
 
@@ -66,6 +66,7 @@ def build(d, raw):
         ft = x['fantasyTeam']; t = t2i[ft['title']]; tid[ft['id']] = t
         WC[t] = [w['identifier'] for w in ft['wildcards'] if w['fantasyRound'] == R - 1]
         score[t] = round(x['pointsTotal'] - prev[ft['title']], 2) if x['pointsTotal'] else 0.0   # kol turas neprasidėjo, BN grąžina 0, ne sezono sumą
+    PP = {c for c, r in ppd(d) if r == R}; raw = dict(raw, games=[g for g in raw['games'] if g['home'] not in PP])   # nukeltos rungtynės šiame ture nevyks: žaidėjai gauna vidurkį, kurį BN įrašo kaip turo taškus
     played = {c for g in raw['games'] if g['done'] for c in (g['home'], g['away'])}
     byclub = {c: g for g in raw['games'] for c in (g['home'], g['away'])}
     teams = {}; pl = {}; ids = {}; bad = {}; own = {p['id']: t for t in d['rosters'] for p in d['rosters'][t]}
@@ -74,13 +75,15 @@ def build(d, raw):
         if not L['players']: print('sudėtis dar nepateikta:', t)
         for x in L['players'] or suggested(d, t):
             p = site(x['player']); assert p, x['player']
-            sl = slot_of(x['cardIdentifier'], x['captain'], tc); psl = slot_of(x['pci'], x['pcap'], tc) if x.get('pci') else sl; pts = x['player']['fantasy_pts']; done = p['club'] in played
+            sl = slot_of(x['cardIdentifier'], x['captain'], tc); psl = slot_of(x['pci'], x['pcap'], tc) if x.get('pci') else sl; pts = x['player']['fantasy_pts']; done = p['club'] in played or p['club'] in PP and bool(pts)
             if own.get(p['id']) != t: print('PERSPĖJIMAS: BN sudėtyje', t, 'yra', p['name'], '(svetainėje', (own.get(p['id']) or 'laisvasis agentas') + '): pirma atnaujinti sudėtis')
+            if p['club'] in PP and not done: pts = None   # vidurkis dar neskirtas
             if not done:   # rungtynės vyksta: BN komandos suma jau su daliniais taškais, svetainė juos ima tik pasibaigus
                 part += round((pts or 0) * mult(psl, bb), 2); going = going or pts is not None; pts = None
             r = {'name': p['name'], 'club': p['club'], 'slot': 'C' if sl == 'T' else sl, 'pts': pts, 'counted': round((pts or 0) * mult(sl, bb), 2), 'played': done}
+            if p['club'] in PP: r['ppd'] = 1
             rows.append(r); ids[(t, p['id'])] = (r, sl); bn += round((pts or 0) * mult(psl, bb), 2)
-            if done: pl[p['id']] = [pts, t, r['slot']]
+            if done and p['club'] not in PP: pl[p['id']] = [pts, t, r['slot']]
         rows.sort(key=lambda r: 'CSB6BI'.index(r['slot'][0]) + (0.5 if r['slot'] == 'B' else 0))
         cur = round(sum(r['counted'] for r in rows), 2); s = round(bn, 2)
         df = abs(s + part - score[t])
@@ -109,7 +112,7 @@ def cards(d, WC, ids):
             if ident not in w: continue
             rs = [(r, sl) for (u, _), (r, sl) in ids.items() if u == t]
             hit = [r for r, sl in rs if sl == ('T' if key == 'tc' else 'B')]
-            gain = round(sum((r['pts'] or 0) * (1 if key == 'tc' else 0.5) for r in hit), 2); left = sum(1 for r in hit if not r['played'])
+            gain = round(sum((r['pts'] or 0) * (1 if key == 'tc' else 0.5) for r in hit), 2); left = sum(1 for r in hit if not r['played'] and not r.get('ppd'))
             f = lambda v: ('%g' % v).replace('.', ',')
             d['specials'].append({'round': R, 'team': t, 'card': name, 'gain': gain, 'live': True,
                                   'note': f"{R} turas vyksta: kol kas +{f(gain)} FPTS" + (f', dar žais {left}.' if left else '.')})
@@ -124,13 +127,16 @@ def live_odds(d, ids, WC, N=20000):
     mean = {}; frac = {}; now = {t: L['teams'][t].get('cur', L['teams'][t]['pts']) for t in T}
     cur = d['odds']['history'][-1]['teams']
     for t in T:
-        rest = 0; full = 0; bb = 'boost_bench' in WC[t]
+        rest = 0; full = 0; wait = 0; bb = 'boost_bench' in WC[t]
         for (u, pid), (r, sl) in ids.items():
             if u != t: continue
             q = (P.get(pid) or {}).get('proj') or {}; e = (q.get('x') or 0) * mult(sl, bb); full += e
-            if not r['played']: rest += e
+            if not r['played']:
+                if r.get('ppd'): wait += e   # skirtas vidurkis žinomas: be sklaidos ir be kalibravimo
+                else: rest += e
         rest *= redo.SC
-        frac[t] = min(1.0, rest / max(1e-9, full * redo.SC)); mean[t] = now[t] + rest
+        frac[t] = min(1.0, rest / max(1e-9, full * redo.SC)); mean[t] = now[t] + rest + wait
+        if wait: L['teams'][t]['ppd'] = round(wait, 2)
         if not any(r['played'] for r in L['teams'][t]['rows']): mean[t] = max(mean[t], cur[t]['exp'])   # dar niekas nežaidė: sudėtį dar galima keisti
     cv = d['odds'].get('cardv', {}); win = dict.fromkeys(T, 0); top = dict.fromkeys(T, 0); nx = dict.fromkeys(T, 0); h2 = {a: {b: 0 for b in T if b != a} for a in T}
     for _ in range(N):

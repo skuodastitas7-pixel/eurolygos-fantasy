@@ -14,7 +14,7 @@ const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNo
  const m=t.match(/NaN|undefined|Infinity|\bnull\b|\d--\d|–-\d|--\d|\[object/);if(m)bad.push([m[0],t.trim().slice(0,60)]);const dd=t.match(/(^|[^\d.\w])\d{1,3}\.\d{1,2}(?![\d.])(?!\s?(d\b|val|png|MB))/);if(dd&&!/lapkrič|gruodž|\d{1,2}\.\d{2}\)|[Vv]ersija|12\.\d\d|11\.\d\d/.test(t))bad.push(['taškas vietoj kablelio',t.trim().slice(0,70)]);
  for(const q of t.matchAll(/([+−-]?)\s?(\d+(?:,\d+)?)\s?%/g)){const x=+q[2].replace(',','.');if(!nt&&!q[1]&&x>100&&!/sunkumas/.test(t))bad.push(['%>100',t.trim().slice(0,60)+' | '+(e.closest('section')?.querySelector('h3')?.textContent||'').slice(0,40)])}}
 v.querySelectorAll('table').forEach(t=>{const h=t.tHead&&[...t.tHead.rows[t.tHead.rows.length-1].cells].map(c=>c.textContent.trim()),b=t.tBodies[0];if(!h||!b)return;if(!b.rows.length)bad.push(['tuščia lentelė',(t.closest('section')?.querySelector('h3')?.textContent||'').slice(0,50)]);
- const s=(t.closest('section')?.querySelector('h3')?.textContent||'').slice(0,40);for(const r of b.rows){if(r.cells.length!==h.length)continue;const a=r.querySelector('a[href^="#zaidejas-"]'),k=r.querySelector('a[href^="#komanda-"]');const o={};h.forEach((x,i)=>{if(x in o)return;const w2=document.createTreeWalker(r.cells[i],NodeFilter.SHOW_TEXT);let z,q=[];while(z=w2.nextNode())if(z.textContent.trim())q.push(z.textContent.trim());o[x]=q.join('|')});rows.push([s,a?a.getAttribute('href').slice(10):null,k&&!a?k.getAttribute('href').slice(9):null,o])}});
+ const s=(t.closest('section')?.querySelector('h3')?.textContent||'').slice(0,40);for(const r of b.rows){if(r.cells.length!==h.length)continue;const a=r.querySelector('a[href^="#zaidejas-"]'),k=r.querySelector('a[href^="#komanda-"]');const kf=k&&(!a||(k.compareDocumentPosition(a)&4)),o={};h.forEach((x,i)=>{if(x in o)return;const w2=document.createTreeWalker(r.cells[i],NodeFilter.SHOW_TEXT);let z,q=[];while(z=w2.nextNode())if(z.textContent.trim())q.push(z.textContent.trim());o[x]=q.join('|')});rows.push([s,a?a.getAttribute('href').slice(10):null,kf?k.getAttribute('href').slice(9):null,o])}});
 const st={};v.querySelectorAll('dl > div').forEach(d=>{const a=d.querySelector('dt'),b=d.querySelector('dd');if(a&&b&&!(a.textContent.trim() in st))st[a.textContent.trim()]=b.textContent.trim()});
 return {bad,rows,st,emp:[...v.querySelectorAll('section')].filter(s=>s.offsetParent&&!s.classList.contains('sclosed')&&s.querySelector('h3')&&s.innerText.replace(/\s/g,'').length<s.querySelector('h3').innerText.replace(/\s/g,'').length+12&&!s.querySelector('svg,img,canvas,table,input,select')).map(s=>s.querySelector('h3').textContent.slice(0,50))}}"""
 num = lambda s: (lambda m: float(m[0].replace('−', '-').replace(',', '.').replace(' ', '').replace('\xa0', '')) if m else None)(re.match(r'\s*[−-]?\d[\d\xa0 ]*(?:,\d+)?', s or ''))
@@ -56,13 +56,14 @@ def data():
         if len(ids) != 13 or set(A['slots']) != ids or any(s['id'] not in ids for s in A['cplan']['steps']): e.append(f'patarimo žaidėjai {t}')
         if not D.get('live') and abs(A['next'] - ex[t]['exp']) > .06: e.append(f'prognozė {t}: {A["next"]}, koeficientuose {ex[t]["exp"]}')
         for r in range(1, N + 1):   # savininkas, vieta ir taškai žaidėjo eilutėje = sudėtis
-            L = D['lineups'][t].get(str(r)) or []; O = {p['name']: (p['slot'][r - 1], p['pts'][r - 1]) for p in al if p['own'][r - 1] == t}
+            L = D['lineups'][t].get(str(r)) or []; O = {p['name']: (p['slot'][r - 1], (p.get('ppd') or {}).get(str(r), p['pts'][r - 1])) for p in al if p['own'][r - 1] == t}
             if len(L) != 13: e.append(f'nėra sudėties {t} {r} t.')
             L = {x['name']: (x['slot'], x['pts']) for x in L if x['name'] in O or (x['name'], x.get('club')) in nm}
             if O != L: e.append(f'žaidėjų savininkai ar taškai {t} {r} t.: {[k for k in set(O) | set(L) if O.get(k) != L.get(k)][:3]}')
+    X = D['proj_meta'].get('ppd') or {}; PPN = X['r'].get(str(N + 1), []) if X.get('rule', 'full') != 'full' else []   # nukeltų rungtynių klubai kitame ture: prognozė = sezono vidurkis
     for p in al:   # prognozė = lygis x tikimybė x varžovas ir aikštė x minučių perskirstymas
         q = p.get('proj') or {}
-        if q.get('rr') and (q['x'] != q['rr'][0] or abs(q['e'] * q['p'] * q['opp'][0] * q.get('sc', 1) - q['x']) > .1): e.append(f'prognozės dalys {p["id"]}')
+        if q.get('rr') and (q['x'] != q['rr'][0] or p['club'] not in PPN and abs(q['e'] * q['p'] * q['opp'][0] * q.get('sc', 1) - q['x']) > .1): e.append(f'prognozės dalys {p["id"]}')
     print('duomenų sumos:', e[:12] or 'geros', len(e)); return len(e)
 async def main():
     async with async_playwright() as p:
@@ -87,9 +88,10 @@ async def main():
                         elif h == 'Laimės lygą': ck(r, sec, tm, 'lygos koeficientas', num(v.replace('FAV|', '')), O[tm]['win'][1], .01); n += 1
                         elif h == 'Optimali sudėtis': ck(r, sec, tm, 'sudėties prognozė', x, D['advice'][tm]['next'], .06); n += 1
             if r.startswith('zaidejas-'):
-                q = P[r[9:]]; st = o['st']; ck(r, 'juosta', r, 'prognozė', num(st.get(f'Prognozė {N+1} t.')), q['proj']['x'], .06); ck(r, 'juosta', r, 'tikimybė žaisti', num(st.get('Tikimybė žaisti')), round(100 * q['proj']['p']), 1.01); n += 2
+                q = P[r[9:]]; st = o['st']; ck(r, 'juosta', r, 'prognozė', num(st.get(f'Prognozė {N+1} t.')), q['proj']['x'], .06); ck(r, 'juosta', r, 'tikimybė žaisti', num(st.get('Tikimybė žaisti')), None if q['club'] in ((D['proj_meta'].get('ppd') or {}).get('r') or {}).get(str(N + 1), []) else round(100 * q['proj']['p']), 1.01); n += 2
         await b.close(); print('puslapių', len(R), 'palyginta skaičių', n, 'problemų rūšių', len(bad))
         for k, v in sorted(bad.items(), key=lambda z: -len(z[1])): print(f'{len(v):4d} {k}'); [print('       ', x[:170]) for x in v[:4]]
+        return len(bad)
 n = data()
 if sys.argv[1:] == ['duomenys']: sys.exit(n > 0)   # tik duomenys, be naršyklės
-asyncio.run(main())
+sys.exit(bool(asyncio.run(main())) or n > 0)

@@ -79,6 +79,8 @@ def normalize(d):
                 n += 1
     return n
 
+md = lambda t: ('0' if t[:2] >= '08' else '1') + t if t else ''   # datos be metų (MM-DD hh:mm): rugpjūtis-gruodis prieš sausį-liepą, kaip index.html mdKey
+
 def run(d, out=False):
     R = d['rounds_played']
     k, kmed, n = market_k(d)
@@ -89,7 +91,7 @@ def run(d, out=False):
         # vertinama atbuline tvarka: vėlesnių mainų kreditai jau įskaityti likučiuose
         ros = {t: list(v) for t, v in d['rosters'].items()}
         al = [p for v in list(d['rosters'].values()) + [d['free_agents']] for p in v]
-        for i, x in sorted(enumerate(g['deals']), key=lambda z: (z[1].get('date') or g.get('fa_date') or '', z[0]), reverse=True):
+        for i, x in sorted(enumerate(g['deals']), key=lambda z: (md(z[1].get('date') or g.get('fa_date') or ''), z[0]), reverse=True):
             mv = [(p, m) for p in al for m in p.get('moves') or [] if m[0] == R + 1 and m[1] == i]
             if x.get('undo'): bal[x['a']] -= x.get('net_a') or 0; bal[x['b']] += x.get('net_a') or 0; continue
             if x['kind'] == 'fa':

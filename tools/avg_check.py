@@ -9,5 +9,6 @@ for r in json.load(open(sys.argv[1])):
     g = (d.get('live') or {}).get('pl', {}).get(p['id']) if p else None; v += [g[0]] if g and g[0] is not None else []   # vykstančio turo FPTS: BN vidurkis jau su jais
     if not p or r.get('a') is None or not v: continue
     n += 1; own = sum(v) / len(v)
-    if abs(p['avg'] - r['a']) > .011 or abs(own - r['a']) > .011: bad.append((p['id'], 'svetainė', p['avg'], 'BN', r['a'], 'pagal turus', round(own, 2)))
+    w = v + list((p.get('ppd') or {}).values()); alt = sum(w) / len(w)   # BN vidurkis gali būti ir su skirtais perkeltų rungtynių taškais
+    if min(abs(own - r['a']), abs(alt - r['a'])) > .011 or abs(p['avg'] - own) > .011: bad.append((p['id'], 'svetainė', p['avg'], 'BN', r['a'], 'pagal turus', round(own, 2)))
 print('patikrinta', n, 'neatitikimų', len(bad)); [print('  ', b) for b in bad]
