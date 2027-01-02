@@ -288,3 +288,10 @@
 - **Patikros**: `audit.py` grąžina klaidos kodą ir tikrina „Optimalią sudėtį“; 15 tuščių catch → `enhErr`; `mut_test.py` reikia 8765 serverio.
 - **Nepriklausoma peržiūra** rado ir ištaisyta prieš publikuojant: 23 t. kapitono žingsnis 01-26 (8 iš 10 komandų), gyvo turo „dar žais“ nukeltiems, „Grįžta į rikiuotę“ po nukelto turo, „Kiek atnešė“, nutekėjimas `project(cut)` nukeltam turui (30 iš 32 žaidėjų), klubas pagal turą (`p.cl`). `live_state_test.py nukeltos`: 175 patikros. 4 seni `live_state_test.py` neatitikimai yra ir senoje versijoje.
 - `crawl_dist.py 1280` „protokolas nukirptas“ elg-2026-132: pamatuota per anksti (po 2,5 s 926 = 926), ne klaida.
+
+## 2027-01-02 vidurdienis: tarp turų (21 turas sausio 6–8 d.)
+- **Mainai** 01-01 17:30 (pirmieji sausio, datų tvarka per Naujuosius veikia): Dominykas atidavė Horton-Tucker, Nkamhoua ir 100 kr., gavo Hayes-Davis ir Mills (Dovydas). Kreditai = BN visoms 10 komandų (Dominykas 340, Dovydas 100).
+- **Traumos** (BN 01-02, visa lentelė iš naršyklės): Baldwin Jr. ASV klube (`cl` 1–20 t. CZV), Hunter ne paraiškoje, Akobundu-Ehiogu išnuomotas (`kind: season`), 8 nežaidžiantys trenerio sprendimu „Abejotinas“ (tikimybė lieka 8–10 %). Neperimta: Campazzo „Uncertain“ ir Dorsey „Doubtful“ (mūsų šaltiniai tikslesni). „Ready“ sąraše tik 20 ture žaidę: nekeliami.
+- BN vidurkiai 312 iš 312, 20 t. FPTS be pataisų, Instagram be naujų įrašų, `dom.py` tuščias (vietinių lygų rungtynių po 20 t. dar nebuvo). `MKT` skaičiai statymų skill'e nepasikeitė.
+- Prognozių bandymai šios dienos ryte: pirma rungtynė po pertraukos, Elo dvikovoms, savo grįžimo išėmimas, visi atmesti (idejos.md).
+- 21 turo teisėjų ir ekspertų patarimų dar nėra; prieš turą pakartoti dom.py ir redo.py.
